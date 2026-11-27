@@ -4,17 +4,18 @@
 
 - Node.js LTS 22.12 or newer and pnpm. The installed Vitest version requires Node 22.12 or newer.
 - Organizer-approved Stripe sandbox credentials before real Stripe integration tasks.
-- Supabase and AI provider credentials for their corresponding later tasks.
+- AI provider credentials for the analysis tasks. No database account is needed locally.
 
 ## Install and run the foundation
 
 ```powershell
 pnpm install
-Copy-Item .env.example .env
+Copy-Item .env.example .env   # set DEMO_PASSWORD and SESSION_SECRET (32+ characters)
+pnpm db:setup
 pnpm dev
 ```
 
-The T01 health endpoint runs without external credentials: <http://localhost:3000/api/health>. The Supabase database schema/client are added in T03. Keep `.env` local and never commit it.
+Run `pnpm db:setup` before `pnpm dev`, then sign in at <http://localhost:3000/dashboard> with `DEMO_PASSWORD`. Keep `.env` local and never commit it.
 
 ## Mock defaults
 
@@ -24,9 +25,9 @@ The T01 health endpoint runs without external credentials: <http://localhost:300
 
 Use only the organizer sandbox. Exporter sandbox variables handle sample payments; platform sandbox variables handle ExportQuote billing. Do not use personal Stripe credentials or live keys. Once T21–T24 exist, follow the Stripe CLI commands and webhook routes added in those tasks. Never expose server keys to browser code.
 
-## Supabase
+## Database
 
-T03 adds Drizzle migrations and the pooled connection. Configure `DATABASE_URL` from Supabase's pooled connection string. `postgres-js` must use `prepare: false`.
+Leave `DATABASE_URL` empty to use the embedded PGlite database in `PGLITE_DATA_DIR` (default `./.data/pglite`). For a hosted deployment, set `DATABASE_URL` to any Postgres connection string (pooled strings work: `postgres-js` runs with `prepare: false`). Run `pnpm db:setup` once to migrate and seed; it is safe to rerun.
 
 ## Missing credentials
 

@@ -42,3 +42,6 @@ next-env.d.ts
 .vitest/
 coverage/
 *.tsbuildinfo
+
+# embedded local database
+/.data/
