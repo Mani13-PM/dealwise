@@ -14,12 +14,13 @@ import {
   type ImportReport,
 } from "@/lib/pim";
 import { DEMO_MERCHANT_SLUG } from "./constants";
+import { seedDemoCustomers } from "./customers";
 import { productIllustration } from "./images";
 
 export { DEMO_MERCHANT_SLUG };
 
 /**
- * Fictional demo data. The merchant, its products and contact details are
+ * Fictional demo data. The merchant, its products, customers and contact details are
  * invented (.example domains); no real person or business is represented.
  */
 export const DEMO_MERCHANT = {
@@ -93,7 +94,7 @@ export interface SeedResult {
   catalogue: ImportReport;
 }
 
-/** Creates or refreshes the fictional demo merchant, catalogue and illustrations. Safe to run repeatedly. */
+/** Creates or refreshes the fictional demo merchant, catalogue, illustrations and customers. Safe to run repeatedly. */
 export async function seedDemo(db: Db, opts: { cataloguePath?: string } = {}): Promise<SeedResult> {
   const [merchant] = await db
     .insert(merchants)
@@ -125,5 +126,7 @@ export async function seedDemo(db: Db, opts: { cataloguePath?: string } = {}): P
       await addProductImage(db, merchantId, item.id, bytes, { alt: `${item.name} in ${colour} (illustration)`, trustedSvg: true });
     }
   }
+
+  await seedDemoCustomers(db, merchantId, DEMO_MERCHANT.baseCurrency, items);
   return { merchantId, catalogue };
 }

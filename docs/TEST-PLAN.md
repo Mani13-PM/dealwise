@@ -33,7 +33,7 @@ below in the same commit.
 | DW-01 | Merchant workspace and fashion catalogue | 23 | Pass | Typecheck, lint, build, browser |
 | DW-02 | Product images | 7 | Pass | Typecheck, lint, build, browser |
 | DW-03 | Product search and detail API | 23 | Pass | Typecheck, lint, build, live HTTP, mutation |
-| DW-04 | CRM-lite | — | Not started | |
+| DW-04 | CRM-lite | 26 | Pass | Typecheck, lint, build, browser, mutation |
 | DW-05 | Sales rules engine | — | Not started | |
 | DW-06 | Conversations, messages and leads | — | Not started | |
 | DW-07 | AI agent core | — | Not started | |
@@ -131,3 +131,43 @@ filter, 400 on a bad price, 404 on an unknown product and shop, no
 
 Mutation checks: ignoring stock for size filters, dropping the sold-out
 filter, and ignoring colour each turned the suite red.
+
+## DW-04 CRM-lite
+
+Files: `src/lib/crm/crm.integration.test.ts`, `src/lib/crm/identity.test.ts`,
+`src/lib/crm/customer-form.test.ts`.
+
+| # | Test | Proves | Result |
+| --- | --- | --- | --- |
+| 1 | Seeds 5 fictional customers with fictional contact details | Demo buyers use `.example` emails and 555-01xx / Ofcom drama phone numbers only | Pass |
+| 2 | Re-seeding adds no customers or orders | Setup is idempotent | Pass |
+| 3 | Matches a customer by email in any case | Verified email identifies a returning buyer | Pass |
+| 4 | Matches the same customer by phone in any format | Verified phone identifies the same buyer | Pass |
+| 5 | Returns nothing for an unknown or invalid identity | No false matches | Pass |
+| 6 | Never matches another merchant's customer | Merchant isolation | Pass |
+| 7 | Creates one new customer per new number, however it is written | One customer per new WhatsApp number | Pass |
+| 8 | Creates exactly one customer when two messages arrive at once | No duplicates under concurrency | Pass |
+| 9 | Returns the existing customer for a known number | Returning WhatsApp buyers are recognised | Pass |
+| 10 | Rejects an invalid number | Bad sender ids never create customers | Pass |
+| 11 | Returns past orders, newest first, with what was bought | Order history with variant, size, colour, quantity | Pass |
+| 12 | Counts only paid orders towards lifetime value | Unpaid orders are listed but not counted | Pass |
+| 13 | Applies the wholesale discount in the seeded history | 12 × $135 less 10% = $1,458 | Pass |
+| 14 | Returns nothing for another merchant's customer | Merchant isolation | Pass |
+| 15 | Lists customers with paid orders, lifetime value and last order date | Customers screen data | Pass |
+| 16 | Saves notes, preferences and type | Notes saved; preferences trimmed and de-duplicated | Pass |
+| 17 | Rejects notes over 2,000 characters | Validation | Pass |
+| 18 | Will not update another merchant's customer | Merchant isolation on writes | Pass |
+| 19 | Promotes a new customer to repeat after a purchase, but leaves wholesale alone | Customer type after payment | Pass |
+| 20 | Issues unique, increasing order numbers per merchant, even concurrently | ORD-1001… and Q-1001… numbering | Pass |
+| 21–24 | Identity helpers: email and phone normalisation, phone masking, fictional-data checks | Matching inputs and masked display | Pass |
+| 25–26 | Customer form: comma lists to preferences, invalid type passed to validation | Editor maps cleanly to the update | Pass |
+
+Browser check: Customers in the nav, 5 customers listed, phones masked to the
+last 4 digits, wholesale lifetime value $1,458.00, order history on the
+customer page, notes and occasions saved and still there after reload, an
+unknown customer shows "not found", signed-out visitors are sent to sign in,
+no console errors.
+
+Mutation checks: counting unpaid orders in lifetime value, updating without
+the merchant check, and promoting wholesale customers each turned the suite
+red.
