@@ -1,10 +1,10 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { createdAt, updatedAt } from "./columns";
+import { bytea, createdAt, updatedAt } from "./columns";
 import { merchants } from "./merchant";
 
 // ---------------------------------------------------------------------------
-// PIM-lite: attributes, families, products, variants, versions.
+// PIM-lite: attributes, families, products, variants, images, versions.
 // Modelled on the PIM concepts of attribute families and typed attributes;
 // written from scratch for this project.
 // ---------------------------------------------------------------------------
@@ -153,6 +153,26 @@ export const productVariants = pgTable(
     uniqueIndex("product_variants_product_size_colour").on(t.productId, t.size, t.colour),
     check("product_variants_stock", sql`${t.stock} >= 0`),
   ],
+);
+
+export const productImages = pgTable(
+  "product_images",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    merchantId: uuid("merchant_id")
+      .notNull()
+      .references(() => merchants.id, { onDelete: "cascade" }),
+    productId: uuid("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    position: integer("position").notNull().default(0),
+    contentType: text("content_type").notNull(),
+    bytes: bytea("bytes").notNull(),
+    byteLength: integer("byte_length").notNull(),
+    alt: text("alt").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [index("product_images_product").on(t.productId, t.position)],
 );
 
 export type ProductChange = { field: string; from: unknown; to: unknown };

@@ -7,11 +7,14 @@ import {
   assignAttributeToFamily,
   createAttribute,
   ensureFamily,
+  addProductImage,
   importCatalogueCsv,
+  listProducts,
   type AttributeDefinitionInput,
   type ImportReport,
 } from "@/lib/pim";
 import { DEMO_MERCHANT_SLUG } from "./constants";
+import { productIllustration } from "./images";
 
 export { DEMO_MERCHANT_SLUG };
 
@@ -90,7 +93,7 @@ export interface SeedResult {
   catalogue: ImportReport;
 }
 
-/** Creates or refreshes the fictional demo merchant and catalogue. Safe to run repeatedly. */
+/** Creates or refreshes the fictional demo merchant, catalogue and illustrations. Safe to run repeatedly. */
 export async function seedDemo(db: Db, opts: { cataloguePath?: string } = {}): Promise<SeedResult> {
   const [merchant] = await db
     .insert(merchants)
@@ -112,5 +115,15 @@ export async function seedDemo(db: Db, opts: { cataloguePath?: string } = {}): P
   const csv = await readFile(opts.cataloguePath ?? path.join(process.cwd(), "fixtures", "catalogue.csv"), "utf8");
   const catalogue = await importCatalogueCsv(db, merchantId, csv, { dryRun: false, source: "seed", actor: "system" });
 
+
+  // Generated illustrations (no real product photos) for products that have no images yet.
+  const items = await listProducts(db, merchantId, { includeInactive: true });
+  for (const item of items.filter((p) => p.imageIds.length === 0)) {
+    const views = item.colours.length > 1 ? item.colours.slice(0, 2) : [item.colours[0] ?? "Ivory", item.colours[0] ?? "Ivory"];
+    for (const [index, colour] of views.entries()) {
+      const bytes = productIllustration({ name: item.name, category: item.category, colour, accent: index === 0 ? "gold" : "ivory" });
+      await addProductImage(db, merchantId, item.id, bytes, { alt: `${item.name} in ${colour} (illustration)`, trustedSvg: true });
+    }
+  }
   return { merchantId, catalogue };
 }

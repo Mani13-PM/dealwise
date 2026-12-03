@@ -62,7 +62,11 @@ export default async function CataloguePage() {
                         {p.sku}
                       </Link>
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="flex items-center gap-2 px-3 py-2">
+                      {p.imageIds[0] ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- served from our own image route
+                        <img src={`/api/images/${p.imageIds[0]}`} alt="" className="h-10 w-8 rounded object-cover" />
+                      ) : null}
                       {p.name}
                       {p.active ? null : <span className="ml-2 text-xs text-muted-foreground">(archived)</span>}
                     </td>

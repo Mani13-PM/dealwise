@@ -2,7 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createAttribute, assignAttributeToFamily, ensureFamily, getFamilyAttributes, importCatalogueCsv, PimError, saveProduct, type ImportReport } from "@/lib/pim";
+import {
+  addProductImage,
+  assignAttributeToFamily,
+  createAttribute,
+  deleteProductImage,
+  ensureFamily,
+  getFamilyAttributes,
+  importCatalogueCsv,
+  makeMainImage,
+  MAX_IMAGE_BYTES,
+  MAX_IMAGES_PER_PRODUCT,
+  PimError,
+  saveProduct,
+  type ImportReport,
+} from "@/lib/pim";
 import { parseProductForm } from "@/lib/pim/forms/product-form";
 import { MAX_CSV_BYTES } from "@/lib/pim/csv";
 import { getDb, getDemoMerchant } from "@/server/db";
@@ -139,4 +153,50 @@ export async function createAttributeAction(_prev: AttributeFormState, formData:
     if (error instanceof PimError) return { errors: error.issues };
     throw error;
   }
+}
+
+export interface ImageFormState {
+  errors: string[];
+  uploaded?: number;
+}
+
+/** Uploads one or more images to a product. Bytes are checked server-side; the browser's file type is ignored. */
+export async function uploadImagesAction(_prev: ImageFormState, formData: FormData): Promise<ImageFormState> {
+  await requireSession();
+  const merchant = await getDemoMerchant();
+  const productId = String(formData.get("productId") ?? "");
+  const sku = String(formData.get("sku") ?? "");
+  const files = formData.getAll("images").filter((f): f is File => typeof f === "object" && f !== null && "arrayBuffer" in f && f.size > 0);
+  if (files.length === 0) return { errors: ["Choose at least one image"] };
+  const errors: string[] = [];
+  let uploaded = 0;
+  for (const file of files.slice(0, MAX_IMAGES_PER_PRODUCT)) {
+    if (file.size > MAX_IMAGE_BYTES) {
+      errors.push(`${file.name}: images must be 2 MB or smaller`);
+      continue;
+    }
+    try {
+      await addProductImage(getDb(), merchant.id, productId, new Uint8Array(await file.arrayBuffer()), { alt: String(formData.get("alt") ?? "") });
+      uploaded += 1;
+    } catch (error) {
+      if (error instanceof PimError) errors.push(`${file.name}: ${error.issues.join("; ")}`);
+      else throw error;
+    }
+  }
+  revalidatePath(`/dashboard/catalogue/${encodeURIComponent(sku)}`);
+  return { errors, uploaded };
+}
+
+export async function deleteImageAction(formData: FormData): Promise<void> {
+  await requireSession();
+  const merchant = await getDemoMerchant();
+  await deleteProductImage(getDb(), merchant.id, String(formData.get("imageId") ?? ""));
+  revalidatePath(`/dashboard/catalogue/${encodeURIComponent(String(formData.get("sku") ?? ""))}`);
+}
+
+export async function makeMainImageAction(formData: FormData): Promise<void> {
+  await requireSession();
+  const merchant = await getDemoMerchant();
+  await makeMainImage(getDb(), merchant.id, String(formData.get("imageId") ?? ""));
+  revalidatePath(`/dashboard/catalogue/${encodeURIComponent(String(formData.get("sku") ?? ""))}`);
 }

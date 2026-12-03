@@ -5,6 +5,7 @@ import {
   pimAttributes,
   pimFamilies,
   pimFamilyAttributes,
+  productImages,
   productVariants,
   productVersions,
   products,
@@ -44,6 +45,8 @@ export interface ProductSummary extends ProductSnapshot {
   /** Live inventory per variant, in variant order. */
   stock: VariantStock[];
   availability: Availability;
+  /** Image ids in display order; the first is the main image. */
+  imageIds: string[];
 }
 
 export function availabilityOf(product: { active: boolean; madeToOrder: boolean }, stock: { stock: number }[]): Availability {
@@ -250,7 +253,14 @@ export async function listProducts(db: Executor, merchantId: string, opts: { inc
     .orderBy(asc(products.sku));
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.product.id);
-  const variants = await db.select().from(productVariants).where(inArray(productVariants.productId, ids)).orderBy(asc(productVariants.position));
+  const [variants, images] = await Promise.all([
+    db.select().from(productVariants).where(inArray(productVariants.productId, ids)).orderBy(asc(productVariants.position)),
+    db
+      .select({ id: productImages.id, productId: productImages.productId })
+      .from(productImages)
+      .where(inArray(productImages.productId, ids))
+      .orderBy(asc(productImages.position), asc(productImages.createdAt)),
+  ]);
   return rows.map(({ product, familyCode }) => {
     const own = variants.filter((v) => v.productId === product.id);
     const stock = own.map((v) => ({ id: v.id, sku: v.sku, size: v.size, colour: v.colour, stock: v.stock }));
@@ -262,6 +272,7 @@ export async function listProducts(db: Executor, merchantId: string, opts: { inc
       updatedAt: product.updatedAt,
       stock,
       availability: availabilityOf(product, stock),
+      imageIds: images.filter((i) => i.productId === product.id).map((i) => i.id),
     };
   });
 }

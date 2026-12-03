@@ -6,3 +6,4 @@ export * from "./csv";
 export * from "./service";
 export * from "./import";
 export * from "./provider";
+export * from "./images";

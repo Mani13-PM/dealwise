@@ -4,6 +4,7 @@ import { Notice } from "@/components/ui/field";
 import { formatMoney, isCurrency, type Currency } from "@/lib/money";
 import { getProduct, listFamilies, listProductHistory, PRODUCT_CURRENCIES } from "@/lib/pim";
 import { getDb, getDemoMerchant } from "@/server/db";
+import { ImageManager } from "../image-manager";
 import { ProductForm } from "../product-form";
 import { editorLocales, toFormValues } from "../values";
 
@@ -50,6 +51,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
           </p>
         </div>
         {created ? <Notice>Product created.</Notice> : null}
+        <ImageManager productId={product.id} sku={product.sku} name={product.name} imageIds={product.imageIds} />
         <ProductForm
           mode="edit"
           values={toFormValues(product)}
