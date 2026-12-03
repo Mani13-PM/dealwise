@@ -28,11 +28,11 @@ The primary demo is Meera Textiles and Anna Müller of Grünwald Living in Hambu
 
 ## GitHub delivery workflow
 
-`docs/IMPLEMENTATION-PLAN.md` is the authoritative execution order. It maps each T-task to a stable `EQ-*` ticket, branch name, dependency gate, and pull request (PR). `TASKS.md` remains the source of truth for task acceptance criteria.
+`docs/TICKETS.md` is the authoritative execution order for the Dealwise AI Assistant pivot. It lists each `DW-*` ticket with its branch, scope, dependencies and integration tests, and supersedes the earlier `EQ-*` plan in `docs/IMPLEMENTATION-PLAN.md` and the tasks in `TASKS.md` (kept for reference).
 
 - One ticket has one owner, one branch, and one PR. Complete PRs serially in the documented order; do not begin dependent implementation before its merge gate passes.
-- Name branches `chore/eq-000-bootstrap`, `feat/eq-003-demo-login`, or `fix/eq-029-reliability`, as assigned by the plan. Use a conventional commit scoped to the ticket, for example `feat(eq-003): add demo login`.
-- Every PR must use `.github/pull_request_template.md`, link its `EQ-*` ticket, state database/API changes explicitly, list test commands and results, and name deferred work. Do not put secrets, real buyer data, raw webhook bodies, or screenshots containing them in issues, commits, or PRs.
+- Name branches as assigned in `docs/TICKETS.md`, for example `feat/dw-04-crm-lite`. Use a conventional commit scoped to the ticket, for example `feat(dw-04): add CRM-lite customers`.
+- Every PR must use `.github/pull_request_template.md`, link its `DW-*` ticket, state database/API changes explicitly, list test commands and results, and name deferred work. Do not put secrets, real buyer data, raw webhook bodies, or screenshots containing them in issues, commits, or PRs.
 - Schema, state-machine, public-route, and Stripe payload changes require an ADR note in the PR and user approval if they change a contract locked by an earlier task.
 - Review each PR against its acceptance criteria. Use Arnold only as development-only feedback after the PR exists; a human verifies every finding before a change is made or merged.
 

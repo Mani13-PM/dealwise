@@ -6,8 +6,8 @@
 
 Closes #
 
-- Stable ticket: `EQ-`
-- Task: `T`
+- Stable ticket: `DW-`
+- PRD requirements: 
 
 ## Scope
 
