@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
-import { merchants, pimAttributes } from "@/lib/db/schema";
+import { merchants, pimAttributes, salesPolicies } from "@/lib/db/schema";
 import {
   assignAttributeToFamily,
   createAttribute,
@@ -23,7 +23,7 @@ export { DEMO_MERCHANT_SLUG };
  * Fictional demo data. The merchant, its products, customers and contact details are
  * invented (.example domains); no real person or business is represented.
  */
-export const DEMO_MERCHANT = {
+const DEMO_MERCHANT_PROFILE = {
   slug: DEMO_MERCHANT_SLUG,
   name: "Saffron Thread London",
   tagline: "Indian occasion wear, shipped worldwide",
@@ -31,11 +31,12 @@ export const DEMO_MERCHANT = {
   baseCurrency: "USD",
   defaultLocale: "en",
   contactEmail: "hello@saffronthread.example",
-  countriesServed: ["US", "CA", "GB", "IE", "AU", "NZ", "SG", "AE", "DE", "FR", "NL"],
   shippingPolicy: "Tracked express shipping worldwide. Orders dispatch after the lead time shown on each product and usually arrive within 7 days.",
   returnsPolicy: "Ready-to-ship pieces can be returned unworn within 14 days of delivery. Made-to-order pieces are final sale.",
   fictional: true,
 };
+
+export const DEMO_MERCHANT = { ...DEMO_MERCHANT_PROFILE, countriesServed: ["US", "CA", "GB", "IE", "AU", "NZ", "SG", "AE", "DE", "FR", "NL"] };
 
 const ETHNICWEAR_ATTRIBUTES: { def: AttributeDefinitionInput; group: string; required: boolean }[] = [
   {
@@ -99,7 +100,8 @@ export async function seedDemo(db: Db, opts: { cataloguePath?: string } = {}): P
   const [merchant] = await db
     .insert(merchants)
     .values(DEMO_MERCHANT)
-    .onConflictDoUpdate({ target: merchants.slug, set: { ...DEMO_MERCHANT, updatedAt: new Date() } })
+    // Refresh the profile but keep settings the seller may have changed (countries served).
+    .onConflictDoUpdate({ target: merchants.slug, set: { ...DEMO_MERCHANT_PROFILE, updatedAt: new Date() } })
     .returning({ id: merchants.id });
   const merchantId = merchant.id;
 
@@ -127,6 +129,8 @@ export async function seedDemo(db: Db, opts: { cataloguePath?: string } = {}): P
     }
   }
 
+  // PRD default sales rules; a seller's later changes are kept.
+  await db.insert(salesPolicies).values({ merchantId }).onConflictDoNothing();
   await seedDemoCustomers(db, merchantId, DEMO_MERCHANT.baseCurrency, items);
   return { merchantId, catalogue };
 }

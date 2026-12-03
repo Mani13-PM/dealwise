@@ -34,7 +34,7 @@ below in the same commit.
 | DW-02 | Product images | 7 | Pass | Typecheck, lint, build, browser |
 | DW-03 | Product search and detail API | 23 | Pass | Typecheck, lint, build, live HTTP, mutation |
 | DW-04 | CRM-lite | 26 | Pass | Typecheck, lint, build, browser, mutation |
-| DW-05 | Sales rules engine | — | Not started | |
+| DW-05 | Sales rules engine | 47 | Pass | Typecheck, lint, build, browser, mutation |
 | DW-06 | Conversations, messages and leads | — | Not started | |
 | DW-07 | AI agent core | — | Not started | |
 | DW-08 | Storefront and chat widget | — | Not started | |
@@ -171,3 +171,61 @@ no console errors.
 Mutation checks: counting unpaid orders in lifetime value, updating without
 the merchant check, and promoting wholesale customers each turned the suite
 red.
+
+## DW-05 Sales rules engine
+
+Files: `src/lib/rules/engine.test.ts` (rules, no database),
+`src/lib/rules/policy.integration.test.ts`, `src/lib/rules/policy-form.test.ts`.
+Each row of PRD section 6 has at least one test.
+
+| # | Test | Proves | Result |
+| --- | --- | --- | --- |
+| 1 | Prices a listed product at the catalogue price | Prices come from the catalogue, with product version and variant | Pass |
+| 2 | Rounds discounts half up in whole cents | Money is exact | Pass |
+| 3 | Allows up to 5% without the seller | Automatic discount limit | Pass |
+| 4 | Sends anything above 5% to the seller | 5.01% needs approval | Pass |
+| 5 | Refuses a discount above what the seller may approve | Approval ceiling (30%) | Pass |
+| 6 | Refuses impossible discounts and quantities, and an empty cart | Input checks | Pass |
+| 7 | Refuses any line below the product's minimum price | Minimum selling price | Pass |
+| 8 | Still refuses it after seller approval | Approval cannot break the floor | Pass |
+| 9 | Allows a discount that lands exactly on the minimum price once approved | Boundary | Pass |
+| 10 | Refuses bulk pricing below 10 pieces | MOQ | Pass |
+| 11 | Sends 10 or more pieces at bulk pricing to the seller | MOQ approval | Pass |
+| 12 | Counts pieces across lines | MOQ over the whole cart | Pass |
+| 13 | Lets 20 pieces at 10% off through once the seller approves | Demo bulk quote prices to $2,430.00 | Pass |
+| 14 | Sends custom orders to the seller | Custom order rule | Pass |
+| 15 | Sends special price requests to the seller | Special price rule | Pass |
+| 16 | Keeps any discount for a repeat or wholesale buyer as a draft | Repeat buyers: draft only | Pass |
+| 17 | Lets a repeat buyer buy at the listed price | No needless approvals | Pass |
+| 18 | Follows the seller's settings when an approval rule is switched off | Rules are configurable | Pass |
+| 19 | Turns approval into allowed once the seller has approved | Approved quotes can be paid | Pass |
+| 20 | Never offers an out-of-stock variant, even after approval | Out-of-stock rule | Pass |
+| 21 | Refuses more pieces than are in stock | Stock check | Pass |
+| 22 | Refuses an inactive product | Inactive products | Pass |
+| 23 | Allows made-to-order items without stock and adds the lead time | 21 days + 7 transit = 1 Jan 2027 | Pass |
+| 24 | Warns, without blocking, when delivery is later than the date needed | Late-delivery warning | Pass |
+| 25 | Does not warn when delivery lands on the date needed | Boundary (added after a mutation survived) | Pass |
+| 26 | Hands an unsupported destination to the seller | Escalation with handoff | Pass |
+| 27 | Allows a supported destination and an unknown one | No false escalations | Pass |
+| 28 | Refuses products priced in another currency | USD only | Pass |
+| 29 | Reports stock, destination, minimum price, MOQ, then discount; the first refusal wins | Evaluation order | Pass |
+| 30 | Explains every reason in plain words | Reasons are readable | Pass |
+| 31 | Is deterministic for the same input | Same input, same decision | Pass |
+| 32 | Adds days across month and year ends | Delivery dates | Pass |
+| 33 | Seeds the PRD defaults for the demo shop | 5%, MOQ 10, approvals on | Pass |
+| 34 | Includes the countries the shop serves | Destination data | Pass |
+| 35 | Creates the default policy for a merchant that has none | Every merchant has rules | Pass |
+| 36 | Saves a merchant's changes without touching another merchant | Policy per merchant | Pass |
+| 37 | Keeps the seller's settings when the demo is seeded again | Regression test: re-seeding used to reset countries served | Pass |
+| 38–44 | Settings validation: approval limit at least the automatic limit, 90% cap, no negatives, bulk at least 2, quote validity 1–90 days, transit 0–60 days, valid country codes | Bad settings are explained | Pass |
+| 45 | Limits are also enforced by the database | Defence in depth | Pass |
+| 46–47 | Rules form: percentages to basis points, checkboxes, country list; readable errors | Form maps cleanly to the policy | Pass |
+
+Browser check: Sales rules in the nav, defaults shown (5%, 10 pieces), an
+automatic limit above the approval limit is explained, 7.5%, countries and a
+switched-off toggle are saved and still there after reload, no console errors.
+
+Mutation checks: letting approval override refusals, an inclusive minimum
+price, dropping wholesale from draft-only, and requiring approval at exactly
+5% each turned the suite red. Warning on the exact needed date survived at
+first; test 25 was added and now catches it.
