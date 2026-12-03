@@ -62,3 +62,25 @@ attr.<code>,attr.<code>@<locale>
 
 The demo catalogue (`fixtures/catalogue.csv`) holds 15 fictional products for a
 fictional merchant.
+
+## Search and detail API (DW-03)
+
+Buyers, the storefront and the AI agent read the catalogue through
+`searchProducts` and `getProductDetail` in `src/lib/pim/search.ts`, also served
+publicly over HTTP:
+
+- `GET /api/shops/{merchant}/products?q=&category=&colour=&size=&occasion=&maxPrice=&includeOutOfStock=&limit=`
+  returns `{ products: ProductCard[] }`, best match first (default 6, at most 20).
+- `GET /api/shops/{merchant}/products/{sku}` returns `{ product: ProductDetail }`,
+  or 404 when the product does not exist or is inactive.
+
+Rules:
+
+- Only active products are returned. Sold-out products are left out unless
+  `includeOutOfStock=true`.
+- `maxPrice` is in major units of the shop's currency (`200` means $200.00).
+- A size filter needs that size in stock (in the requested colour, when one is
+  given). Free-size and made-to-order products count as available in any size.
+- Colour words match shades (`pink` finds Blush, Rose Gold and Dusty Pink).
+- Responses never include the minimum price or exact stock counts; variants
+  carry `available` and `lowStock` (2 or fewer left) instead.

@@ -14,7 +14,8 @@ requirement IDs below (PIM-01, AC-07, …) refer to it.
   to the ticket, e.g. `feat(dw-04): add CRM-lite customers`.
 - A ticket that changes the schema ships its own Drizzle migration named
   `NNNN_dwNN_<change>`; it never edits an earlier ticket's migration.
-- Each ticket adds integration tests named after the ticket (`describe("DW-04 …")`)
+- Each ticket adds integration tests named after the ticket (`describe("DW-04 …")`),
+  records them in [TEST-PLAN.md](TEST-PLAN.md)
   and leaves `pnpm typecheck`, `pnpm lint` and `pnpm test` green on its own.
 - Fictional data only. No secrets, real buyer data or raw webhook bodies in code,
   tests, commits or PRs. Nothing is pushed until the owner asks.

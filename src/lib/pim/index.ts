@@ -7,3 +7,4 @@ export * from "./service";
 export * from "./import";
 export * from "./provider";
 export * from "./images";
+export * from "./search";
