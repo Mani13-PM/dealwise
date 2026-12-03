@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySession } from "@/lib/auth/session";
 
 /**
- * Optimistic auth check for the exporter dashboard. Public routes (/enquire,
+ * Optimistic auth check for the merchant dashboard. Public routes (/enquire,
  * /pay/*, /api/webhooks/*, /api/health, /login) are outside the matcher.
  */
 export async function proxy(request: NextRequest) {

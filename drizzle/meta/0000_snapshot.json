@@ -1,11 +1,11 @@
 {
-  "id": "7cce539d-bd57-43d8-9052-a0cbdef82f15",
+  "id": "b44dc3fa-3548-4ad0-ba37-de3ebea94f3e",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.exporters": {
-      "name": "exporters",
+    "public.merchants": {
+      "name": "merchants",
       "schema": "",
       "columns": {
         "id": {
@@ -27,8 +27,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "address_lines": {
-          "name": "address_lines",
+        "tagline": {
+          "name": "tagline",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -45,27 +45,7 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'EUR'"
-        },
-        "default_incoterm": {
-          "name": "default_incoterm",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'FOB'"
-        },
-        "port_of_loading": {
-          "name": "port_of_loading",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "standard_sample_qty": {
-          "name": "standard_sample_qty",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 5
+          "default": "'USD'"
         },
         "default_locale": {
           "name": "default_locale",
@@ -74,11 +54,40 @@
           "notNull": true,
           "default": "'en'"
         },
-        "stripe_platform_customer_id": {
-          "name": "stripe_platform_customer_id",
+        "contact_email": {
+          "name": "contact_email",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true,
+          "default": "''"
+        },
+        "countries_served": {
+          "name": "countries_served",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "shipping_policy": {
+          "name": "shipping_policy",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "returns_policy": {
+          "name": "returns_policy",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "fictional": {
+          "name": "fictional",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
         },
         "created_at": {
           "name": "created_at",
@@ -99,8 +108,8 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "exporters_slug_unique": {
-          "name": "exporters_slug_unique",
+        "merchants_slug_unique": {
+          "name": "merchants_slug_unique",
           "nullsNotDistinct": false,
           "columns": [
             "slug"
@@ -122,8 +131,8 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "exporter_id": {
-          "name": "exporter_id",
+        "merchant_id": {
+          "name": "merchant_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -184,11 +193,11 @@
         }
       },
       "indexes": {
-        "pim_attributes_exporter_code": {
-          "name": "pim_attributes_exporter_code",
+        "pim_attributes_merchant_code": {
+          "name": "pim_attributes_merchant_code",
           "columns": [
             {
-              "expression": "exporter_id",
+              "expression": "merchant_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -207,12 +216,12 @@
         }
       },
       "foreignKeys": {
-        "pim_attributes_exporter_id_exporters_id_fk": {
-          "name": "pim_attributes_exporter_id_exporters_id_fk",
+        "pim_attributes_merchant_id_merchants_id_fk": {
+          "name": "pim_attributes_merchant_id_merchants_id_fk",
           "tableFrom": "pim_attributes",
-          "tableTo": "exporters",
+          "tableTo": "merchants",
           "columnsFrom": [
-            "exporter_id"
+            "merchant_id"
           ],
           "columnsTo": [
             "id"
@@ -238,8 +247,8 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "exporter_id": {
-          "name": "exporter_id",
+        "merchant_id": {
+          "name": "merchant_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -265,11 +274,11 @@
         }
       },
       "indexes": {
-        "pim_families_exporter_code": {
-          "name": "pim_families_exporter_code",
+        "pim_families_merchant_code": {
+          "name": "pim_families_merchant_code",
           "columns": [
             {
-              "expression": "exporter_id",
+              "expression": "merchant_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -288,12 +297,12 @@
         }
       },
       "foreignKeys": {
-        "pim_families_exporter_id_exporters_id_fk": {
-          "name": "pim_families_exporter_id_exporters_id_fk",
+        "pim_families_merchant_id_merchants_id_fk": {
+          "name": "pim_families_merchant_id_merchants_id_fk",
           "tableFrom": "pim_families",
-          "tableTo": "exporters",
+          "tableTo": "merchants",
           "columnsFrom": [
-            "exporter_id"
+            "merchant_id"
           ],
           "columnsTo": [
             "id"
@@ -389,8 +398,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.price_tiers": {
-      "name": "price_tiers",
+    "public.product_variants": {
+      "name": "product_variants",
       "schema": "",
       "columns": {
         "id": {
@@ -400,34 +409,75 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
+        "merchant_id": {
+          "name": "merchant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
         "product_id": {
           "name": "product_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
-        "min_qty": {
-          "name": "min_qty",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "unit_price": {
-          "name": "unit_price",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "currency": {
-          "name": "currency",
+        "sku": {
+          "name": "sku",
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "size": {
+          "name": "size",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "colour": {
+          "name": "colour",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "stock": {
+          "name": "stock",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
         }
       },
       "indexes": {
-        "price_tiers_product_min_qty": {
-          "name": "price_tiers_product_min_qty",
+        "product_variants_merchant_sku": {
+          "name": "product_variants_merchant_sku",
+          "columns": [
+            {
+              "expression": "merchant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sku",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "product_variants_product_size_colour": {
+          "name": "product_variants_product_size_colour",
           "columns": [
             {
               "expression": "product_id",
@@ -436,7 +486,13 @@
               "nulls": "last"
             },
             {
-              "expression": "min_qty",
+              "expression": "size",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "colour",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -449,9 +505,22 @@
         }
       },
       "foreignKeys": {
-        "price_tiers_product_id_products_id_fk": {
-          "name": "price_tiers_product_id_products_id_fk",
-          "tableFrom": "price_tiers",
+        "product_variants_merchant_id_merchants_id_fk": {
+          "name": "product_variants_merchant_id_merchants_id_fk",
+          "tableFrom": "product_variants",
+          "tableTo": "merchants",
+          "columnsFrom": [
+            "merchant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "product_variants_product_id_products_id_fk": {
+          "name": "product_variants_product_id_products_id_fk",
+          "tableFrom": "product_variants",
           "tableTo": "products",
           "columnsFrom": [
             "product_id"
@@ -467,140 +536,9 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "price_tiers_values": {
-          "name": "price_tiers_values",
-          "value": "\"price_tiers\".\"min_qty\" > 0 AND \"price_tiers\".\"unit_price\" >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.pricing_settings": {
-      "name": "pricing_settings",
-      "schema": "",
-      "columns": {
-        "exporter_id": {
-          "name": "exporter_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "currency": {
-          "name": "currency",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "print_setup_per_colour": {
-          "name": "print_setup_per_colour",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "print_per_unit_per_colour": {
-          "name": "print_per_unit_per_colour",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sample_print_setup": {
-          "name": "sample_print_setup",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fob_charge_per_unit": {
-          "name": "fob_charge_per_unit",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fob_min_charge": {
-          "name": "fob_min_charge",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "courier_by_region": {
-          "name": "courier_by_region",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "quote_validity_days": {
-          "name": "quote_validity_days",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sample_pack_price": {
-          "name": "sample_pack_price",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "discount_auto_max_bps": {
-          "name": "discount_auto_max_bps",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 500
-        },
-        "discount_approval_max_bps": {
-          "name": "discount_approval_max_bps",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1200
-        },
-        "discount_allow_samples": {
-          "name": "discount_allow_samples",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "auto_send_in_band": {
-          "name": "auto_send_in_band",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "pricing_settings_exporter_id_exporters_id_fk": {
-          "name": "pricing_settings_exporter_id_exporters_id_fk",
-          "tableFrom": "pricing_settings",
-          "tableTo": "exporters",
-          "columnsFrom": [
-            "exporter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "pricing_settings_amounts_non_negative": {
-          "name": "pricing_settings_amounts_non_negative",
-          "value": "\"pricing_settings\".\"print_setup_per_colour\" >= 0 AND \"pricing_settings\".\"print_per_unit_per_colour\" >= 0 AND \"pricing_settings\".\"sample_print_setup\" >= 0 AND \"pricing_settings\".\"fob_charge_per_unit\" >= 0 AND \"pricing_settings\".\"fob_min_charge\" >= 0 AND \"pricing_settings\".\"sample_pack_price\" >= 0"
-        },
-        "pricing_settings_discount_order": {
-          "name": "pricing_settings_discount_order",
-          "value": "0 <= \"pricing_settings\".\"discount_auto_max_bps\" AND \"pricing_settings\".\"discount_auto_max_bps\" <= \"pricing_settings\".\"discount_approval_max_bps\" AND \"pricing_settings\".\"discount_approval_max_bps\" <= 5000"
+        "product_variants_stock": {
+          "name": "product_variants_stock",
+          "value": "\"product_variants\".\"stock\" >= 0"
         }
       },
       "isRLSEnabled": false
@@ -715,8 +653,8 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "exporter_id": {
-          "name": "exporter_id",
+        "merchant_id": {
+          "name": "merchant_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -746,37 +684,39 @@
           "notNull": true,
           "default": "''"
         },
-        "material": {
-          "name": "material",
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fabric": {
+          "name": "fabric",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "default": "''"
         },
-        "dimensions": {
-          "name": "dimensions",
+        "style": {
+          "name": "style",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "default": "''"
         },
-        "gsm": {
-          "name": "gsm",
-          "type": "integer",
+        "occasions": {
+          "name": "occasions",
+          "type": "jsonb",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true,
+          "default": "'[]'::jsonb"
         },
-        "moq": {
-          "name": "moq",
-          "type": "integer",
+        "colours": {
+          "name": "colours",
+          "type": "jsonb",
           "primaryKey": false,
-          "notNull": true
-        },
-        "lead_time_days": {
-          "name": "lead_time_days",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "default": "'[]'::jsonb"
         },
         "currency": {
           "name": "currency",
@@ -784,17 +724,30 @@
           "primaryKey": false,
           "notNull": true
         },
-        "sample_unit_price": {
-          "name": "sample_unit_price",
+        "price": {
+          "name": "price",
           "type": "integer",
           "primaryKey": false,
           "notNull": true
         },
-        "floor_unit_price": {
-          "name": "floor_unit_price",
+        "min_price": {
+          "name": "min_price",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
+        },
+        "made_to_order": {
+          "name": "made_to_order",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "lead_time_days": {
+          "name": "lead_time_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
         },
         "active": {
           "name": "active",
@@ -840,11 +793,11 @@
         }
       },
       "indexes": {
-        "products_exporter_sku": {
-          "name": "products_exporter_sku",
+        "products_merchant_sku": {
+          "name": "products_merchant_sku",
           "columns": [
             {
-              "expression": "exporter_id",
+              "expression": "merchant_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -878,12 +831,12 @@
         }
       },
       "foreignKeys": {
-        "products_exporter_id_exporters_id_fk": {
-          "name": "products_exporter_id_exporters_id_fk",
+        "products_merchant_id_merchants_id_fk": {
+          "name": "products_merchant_id_merchants_id_fk",
           "tableFrom": "products",
-          "tableTo": "exporters",
+          "tableTo": "merchants",
           "columnsFrom": [
-            "exporter_id"
+            "merchant_id"
           ],
           "columnsTo": [
             "id"
@@ -909,13 +862,13 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "products_moq_positive": {
-          "name": "products_moq_positive",
-          "value": "\"products\".\"moq\" > 0"
+        "products_amounts": {
+          "name": "products_amounts",
+          "value": "\"products\".\"price\" >= 0 AND (\"products\".\"min_price\" IS NULL OR (\"products\".\"min_price\" >= 0 AND \"products\".\"min_price\" <= \"products\".\"price\"))"
         },
-        "products_amounts_non_negative": {
-          "name": "products_amounts_non_negative",
-          "value": "\"products\".\"sample_unit_price\" >= 0 AND (\"products\".\"floor_unit_price\" IS NULL OR \"products\".\"floor_unit_price\" >= 0)"
+        "products_lead_time": {
+          "name": "products_lead_time",
+          "value": "\"products\".\"lead_time_days\" BETWEEN 0 AND 365"
         },
         "products_completeness_range": {
           "name": "products_completeness_range",

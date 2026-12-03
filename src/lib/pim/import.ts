@@ -29,8 +29,8 @@ class DryRunRollback extends Error {}
  * With dryRun the same work runs and is rolled back, so the preview shows
  * exactly what an import would do.
  */
-export async function importCatalogueCsv(db: Db, exporterId: string, text: string, opts: { dryRun: boolean; source?: "csv" | "seed"; actor?: "exporter" | "system" }): Promise<ImportReport> {
-  const families = new Map<string, FamilyAttribute[]>((await listFamilies(db, exporterId)).map((f) => [f.code, f.attributes]));
+export async function importCatalogueCsv(db: Db, merchantId: string, text: string, opts: { dryRun: boolean; source?: "csv" | "seed"; actor?: "merchant" | "system" }): Promise<ImportReport> {
+  const families = new Map<string, FamilyAttribute[]>((await listFamilies(db, merchantId)).map((f) => [f.code, f.attributes]));
   const parsed = parseCatalogueCsv(text, (code) => families.get(code));
   const counts = { created: 0, updated: 0, unchanged: 0, error: 0 };
   if (parsed.fileErrors.length) return { dryRun: opts.dryRun, fileErrors: parsed.fileErrors, rows: [], counts };
@@ -46,7 +46,7 @@ export async function importCatalogueCsv(db: Db, exporterId: string, text: strin
           }
           let result: SaveResult;
           try {
-            result = await saveProductInTx(tx, exporterId, row.input, { actor: opts.actor ?? "exporter", source: opts.source ?? "csv" });
+            result = await saveProductInTx(tx, merchantId, row.input, { actor: opts.actor ?? "merchant", source: opts.source ?? "csv" });
           } catch (error) {
             if (error instanceof PimError) {
               reports.push({ line: row.line, sku: row.sku, status: "error", errors: error.issues });
@@ -57,7 +57,7 @@ export async function importCatalogueCsv(db: Db, exporterId: string, text: strin
           reports.push({
             line: row.line,
             sku: row.sku,
-            status: result.status,
+            status: result.status === "unchanged" && result.stockChanged ? "updated" : result.status,
             errors: [],
             version: result.version,
             changedFields: result.changes.map((c) => c.field),

@@ -2,8 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
-import { exporters, pimAttributes } from "@/lib/db/schema";
-import { MEERA_PRICING_SETTINGS } from "@/lib/pricing";
+import { merchants, pimAttributes } from "@/lib/db/schema";
 import {
   assignAttributeToFamily,
   createAttribute,
@@ -12,94 +11,106 @@ import {
   type AttributeDefinitionInput,
   type ImportReport,
 } from "@/lib/pim";
-import { savePricingSettings } from "@/lib/settings/pricing";
+import { DEMO_MERCHANT_SLUG } from "./constants";
 
-import { DEMO_EXPORTER_SLUG } from "./constants";
-export { DEMO_EXPORTER_SLUG };
+export { DEMO_MERCHANT_SLUG };
 
-/** Fictional demo exporter from the spec. */
-const MEERA = {
-  slug: DEMO_EXPORTER_SLUG,
-  name: "Meera Textiles",
-  addressLines: "Unit 7, Example Textile Park, Tiruppur, Tamil Nadu",
-  country: "IN",
-  baseCurrency: "EUR",
-  defaultIncoterm: "FOB",
-  portOfLoading: "Chennai",
-  standardSampleQty: 5,
+/**
+ * Fictional demo data. The merchant, its products and contact details are
+ * invented (.example domains); no real person or business is represented.
+ */
+export const DEMO_MERCHANT = {
+  slug: DEMO_MERCHANT_SLUG,
+  name: "Saffron Thread London",
+  tagline: "Indian occasion wear, shipped worldwide",
+  country: "GB",
+  baseCurrency: "USD",
   defaultLocale: "en",
+  contactEmail: "hello@saffronthread.example",
+  countriesServed: ["US", "CA", "GB", "IE", "AU", "NZ", "SG", "AE", "DE", "FR", "NL"],
+  shippingPolicy: "Tracked express shipping worldwide. Orders dispatch after the lead time shown on each product and usually arrive within 7 days.",
+  returnsPolicy: "Ready-to-ship pieces can be returned unworn within 14 days of delivery. Made-to-order pieces are final sale.",
+  fictional: true,
 };
 
-const TOTE_ATTRIBUTES: { def: AttributeDefinitionInput; group: string; required: boolean }[] = [
-  { def: { code: "marketing_name", label: "Marketing name", type: "text", localizable: true }, group: "content", required: true },
-  { def: { code: "care_instructions", label: "Care instructions", type: "textarea", localizable: true }, group: "content", required: false },
+const ETHNICWEAR_ATTRIBUTES: { def: AttributeDefinitionInput; group: string; required: boolean }[] = [
   {
     def: {
-      code: "colour_options",
-      label: "Fabric colours",
-      type: "multiselect",
+      code: "neckline",
+      label: "Neckline",
+      type: "select",
       options: [
-        { code: "natural", label: "Natural" },
-        { code: "black", label: "Black" },
-        { code: "navy", label: "Navy" },
-        { code: "red", label: "Red" },
+        { code: "round", label: "Round" },
+        { code: "v_neck", label: "V-neck" },
+        { code: "sweetheart", label: "Sweetheart" },
+        { code: "boat", label: "Boat" },
+        { code: "off_shoulder", label: "Off-shoulder" },
       ],
     },
-    group: "specs",
+    group: "design",
     required: true,
   },
-  { def: { code: "max_print_colours", label: "Max print colours", type: "integer", validation: { min: 1, max: 6 } }, group: "specs", required: true },
-  { def: { code: "print_area", label: "Max print area (width)", type: "measurement", validation: { units: ["cm", "mm"] } }, group: "specs", required: true },
-  { def: { code: "handle_length", label: "Handle length", type: "measurement", validation: { units: ["cm", "mm"] } }, group: "specs", required: false },
   {
     def: {
-      code: "certifications",
-      label: "Certifications",
-      type: "multiselect",
+      code: "sleeve_length",
+      label: "Sleeve length",
+      type: "select",
       options: [
-        { code: "oeko_tex", label: "OEKO-TEX Standard 100" },
-        { code: "gots", label: "GOTS" },
+        { code: "sleeveless", label: "Sleeveless" },
+        { code: "short", label: "Short" },
+        { code: "elbow", label: "Elbow" },
+        { code: "three_quarter", label: "Three-quarter" },
+        { code: "full", label: "Full" },
       ],
     },
-    group: "compliance",
+    group: "design",
     required: false,
   },
+  {
+    def: {
+      code: "embellishment",
+      label: "Embellishment",
+      type: "multiselect",
+      options: [
+        { code: "thread", label: "Thread embroidery" },
+        { code: "sequins", label: "Sequins" },
+        { code: "mirror", label: "Mirror work" },
+        { code: "zari", label: "Zari" },
+        { code: "gota", label: "Gota patti" },
+      ],
+    },
+    group: "design",
+    required: true,
+  },
+  { def: { code: "care_instructions", label: "Care instructions", type: "textarea", localizable: false }, group: "content", required: false },
 ];
 
 export interface SeedResult {
-  exporterId: string;
+  merchantId: string;
   catalogue: ImportReport;
 }
 
-/** Creates or refreshes the demo exporter, pricing, tote-bag family and catalogue. Safe to run repeatedly. */
+/** Creates or refreshes the fictional demo merchant and catalogue. Safe to run repeatedly. */
 export async function seedDemo(db: Db, opts: { cataloguePath?: string } = {}): Promise<SeedResult> {
-  const [exporter] = await db
-    .insert(exporters)
-    .values(MEERA)
-    .onConflictDoUpdate({ target: exporters.slug, set: { ...MEERA, updatedAt: new Date() } })
-    .returning({ id: exporters.id });
+  const [merchant] = await db
+    .insert(merchants)
+    .values(DEMO_MERCHANT)
+    .onConflictDoUpdate({ target: merchants.slug, set: { ...DEMO_MERCHANT, updatedAt: new Date() } })
+    .returning({ id: merchants.id });
+  const merchantId = merchant.id;
 
-  const { discount, portOfLoading: _port, ...rest } = MEERA_PRICING_SETTINGS;
-  void _port;
-  await savePricingSettings(db, exporter.id, {
-    ...rest,
-    discountAutoMaxBps: discount.autoMaxBps,
-    discountApprovalMaxBps: discount.approvalMaxBps,
-    discountAllowSamples: discount.allowSampleDiscount,
-    autoSendInBand: false,
-  });
-
-  const family = await ensureFamily(db, exporter.id, "tote_bags", "Cotton bags");
-  for (const [index, { def, group, required }] of TOTE_ATTRIBUTES.entries()) {
+  const family = await ensureFamily(db, merchantId, "ethnicwear", "Indian occasion wear");
+  for (const [index, { def, group, required }] of ETHNICWEAR_ATTRIBUTES.entries()) {
     const [existing] = await db
       .select({ id: pimAttributes.id })
       .from(pimAttributes)
-      .where(and(eq(pimAttributes.exporterId, exporter.id), eq(pimAttributes.code, def.code)));
-    const attributeId = existing?.id ?? (await createAttribute(db, exporter.id, def, index)).id;
+      .where(and(eq(pimAttributes.merchantId, merchantId), eq(pimAttributes.code, def.code)));
+    const attributeId = existing?.id ?? (await createAttribute(db, merchantId, def, index)).id;
     await assignAttributeToFamily(db, family.id, attributeId, { groupCode: group, required, position: index });
   }
 
   const csv = await readFile(opts.cataloguePath ?? path.join(process.cwd(), "fixtures", "catalogue.csv"), "utf8");
-  const catalogue = await importCatalogueCsv(db, exporter.id, csv, { dryRun: false, source: "seed", actor: "system" });
-  return { exporterId: exporter.id, catalogue };
+  const catalogue = await importCatalogueCsv(db, merchantId, csv, { dryRun: false, source: "seed", actor: "system" });
+
+  return { merchantId, catalogue };
 }

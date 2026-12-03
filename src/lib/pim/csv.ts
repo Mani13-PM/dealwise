@@ -1,20 +1,20 @@
 import Papa from "papaparse";
 import { isCurrency, minorToDecimalString, MoneyError, parseDecimalToMinor, type Currency } from "@/lib/money";
 import { LOCALE_PATTERN, ATTRIBUTE_CODE_PATTERN, type FamilyAttribute } from "./attributes";
-import { formatIssues, productInputSchema, type ProductInput } from "./product-input";
+import { formatIssues, PRODUCT_CURRENCIES, productInputSchema, type ProductCurrency, type ProductInput } from "./product-input";
 import type { ProductSnapshot } from "./snapshot";
 
 /**
  * Catalogue CSV format (one product per row):
  *
- *   sku,name,family,description,material,dimensions,gsm,moq,lead_time_days,
- *   currency,sample_unit_price,floor_unit_price,tiers,active,
+ *   sku,name,family,category,description,fabric,style,occasions,colours,
+ *   currency,price,min_price,made_to_order,lead_time_days,variants,active,
  *   attr.<code>,attr.<code>@<locale>, …
  *
- * - Money columns are plain decimals in the row's currency ("2.20").
- * - tiers is "minQty:price|minQty:price", e.g. "200:2.20|500:1.95|2000:1.70".
- * - multiselect values are "a|b"; measurements are "38 cm"; prices "3.00 EUR";
- *   booleans are true/false/yes/no/1/0.
+ * - Money columns are plain decimals in the row's currency ("220.00").
+ * - variants is "size/colour:stock|…", e.g. "S/Pink:2|M/Pink:4|L/Pink:0".
+ * - occasions and colours are "a|b"; booleans are true/false/yes/no/1/0.
+ * - Attribute cells: multiselect "a|b", measurement "38 cm", price "3.00 USD".
  * Parsing uses strings only; money never passes through floating point.
  */
 
@@ -22,16 +22,18 @@ export const CORE_COLUMNS = [
   "sku",
   "name",
   "family",
+  "category",
   "description",
-  "material",
-  "dimensions",
-  "gsm",
-  "moq",
-  "lead_time_days",
+  "fabric",
+  "style",
+  "occasions",
+  "colours",
   "currency",
-  "sample_unit_price",
-  "floor_unit_price",
-  "tiers",
+  "price",
+  "min_price",
+  "made_to_order",
+  "lead_time_days",
+  "variants",
   "active",
 ] as const;
 
@@ -97,25 +99,26 @@ function parseBool(text: string, label: string, errors: string[], fallback: bool
   return fallback;
 }
 
-export function parseTiers(text: string, currency: Currency, errors: string[]): { minQty: number; unitPrice: number }[] {
-  const tiers: { minQty: number; unitPrice: number }[] = [];
+export function parseVariants(text: string, errors: string[]): { size: string; colour: string; stock: number }[] {
+  const variants: { size: string; colour: string; stock: number }[] = [];
   const parts = text.split("|").map((p) => p.trim()).filter(Boolean);
   if (parts.length === 0) {
-    errors.push("tiers: at least one tier is required, e.g. 200:2.20|500:1.95");
-    return tiers;
+    errors.push("variants: at least one variant is required, e.g. S/Pink:2|M/Pink:4");
+    return variants;
   }
   for (const part of parts) {
-    const match = /^(\d+)\s*[:=]\s*(\S+)$/.exec(part);
+    const match = /^([^/:|]+)\/([^/:|]+):\s*(\S+)$/.exec(part);
     if (!match) {
-      errors.push(`tiers: "${part}" should look like 500:1.95`);
+      errors.push(`variants: "${part}" should look like M/Pink:4`);
       continue;
     }
-    const minQty = parseInteger(match[1], `tiers (${part})`, errors);
-    const unitPrice = parseMoney(match[2], currency, `tiers (${part})`, errors);
-    if (minQty !== null && unitPrice !== null) tiers.push({ minQty, unitPrice });
+    const stock = parseInteger(match[3], `variants (${part})`, errors);
+    if (stock !== null) variants.push({ size: match[1].trim(), colour: match[2].trim(), stock });
   }
-  return tiers;
+  return variants;
 }
+
+const splitList = (text: string) => text.split("|").map((v) => v.trim()).filter(Boolean);
 
 function parseAttributeCell(def: FamilyAttribute, text: string, label: string, errors: string[]): unknown {
   const value = text.trim();
@@ -170,7 +173,7 @@ export function parseCatalogueCsv(text: string, families: FamilyLookup): ParseRe
     transformHeader: (h) => h.trim(),
   });
   const headers = parsed.meta.fields ?? [];
-  for (const required of ["sku", "name", "moq", "lead_time_days", "currency", "sample_unit_price", "tiers"]) {
+  for (const required of ["sku", "name", "category", "currency", "price", "lead_time_days", "variants"]) {
     if (!headers.includes(required)) fileErrors.push(`Missing column "${required}"`);
   }
   const unknownHeaders = headers.filter((h) => !(CORE_COLUMNS as readonly string[]).includes(h) && !/^attr\.[a-z][a-z0-9_]*(@[a-z]{2}(-[A-Z]{2})?)?$/.test(h));
@@ -197,8 +200,9 @@ export function parseCatalogueCsv(text: string, families: FamilyLookup): ParseRe
     if (mismatch) return { line, sku, errors: [mismatch] };
 
     const currencyText = cell("currency").trim().toUpperCase();
-    if (!isCurrency(currencyText)) errors.push(`currency: "${cell("currency")}" is not supported`);
-    const currency: Currency = isCurrency(currencyText) ? currencyText : "EUR";
+    const supported = (PRODUCT_CURRENCIES as readonly string[]).includes(currencyText);
+    if (!supported) errors.push(`currency: "${cell("currency")}" is not supported (use ${PRODUCT_CURRENCIES.join(", ")})`);
+    const currency: ProductCurrency = supported ? (currencyText as ProductCurrency) : "USD";
 
     const familyCode = cell("family").trim() || null;
     const familyAttributes = familyCode ? families(familyCode) : undefined;
@@ -226,18 +230,20 @@ export function parseCatalogueCsv(text: string, families: FamilyLookup): ParseRe
       sku,
       name: cell("name"),
       familyCode,
+      category: cell("category"),
       description: cell("description"),
-      material: cell("material"),
-      dimensions: cell("dimensions"),
-      gsm: parseInteger(cell("gsm"), "gsm", errors, { optional: true }),
-      moq: parseInteger(cell("moq"), "moq", errors),
-      leadTimeDays: parseInteger(cell("lead_time_days"), "lead_time_days", errors),
+      fabric: cell("fabric"),
+      style: cell("style"),
+      occasions: splitList(cell("occasions")),
+      colours: splitList(cell("colours")),
       currency,
-      sampleUnitPrice: parseMoney(cell("sample_unit_price"), currency, "sample_unit_price", errors),
-      floorUnitPrice: parseMoney(cell("floor_unit_price"), currency, "floor_unit_price", errors, { optional: true }),
+      price: parseMoney(cell("price"), currency, "price", errors),
+      minPrice: parseMoney(cell("min_price"), currency, "min_price", errors, { optional: true }),
+      madeToOrder: parseBool(cell("made_to_order"), "made_to_order", errors, false),
+      leadTimeDays: parseInteger(cell("lead_time_days"), "lead_time_days", errors),
       active: parseBool(cell("active"), "active", errors, true),
       attributes: { common, locales },
-      tiers: parseTiers(cell("tiers"), currency, errors),
+      variants: parseVariants(cell("variants"), errors),
     };
 
     if (sku) {
@@ -282,7 +288,7 @@ function formatAttribute(def: FamilyAttribute | undefined, value: unknown): stri
 }
 
 /** Serialises products to the same CSV format the importer reads. */
-export function toCatalogueCsv(items: ProductSnapshot[], families: FamilyLookup): string {
+export function toCatalogueCsv(items: (ProductSnapshot & { stock: { sku: string; stock: number }[] })[], families: FamilyLookup): string {
   const attrHeaders = new Set<string>();
   for (const item of items) {
     for (const code of Object.keys(item.attributes.common)) attrHeaders.add(`attr.${code}`);
@@ -295,16 +301,18 @@ export function toCatalogueCsv(items: ProductSnapshot[], families: FamilyLookup)
       sku: item.sku,
       name: item.name,
       family: item.familyCode ?? "",
+      category: item.category,
       description: item.description,
-      material: item.material,
-      dimensions: item.dimensions,
-      gsm: item.gsm === null ? "" : String(item.gsm),
-      moq: String(item.moq),
-      lead_time_days: String(item.leadTimeDays),
+      fabric: item.fabric,
+      style: item.style,
+      occasions: item.occasions.join("|"),
+      colours: item.colours.join("|"),
       currency: item.currency,
-      sample_unit_price: minorToDecimalString(item.sampleUnitPrice, item.currency),
-      floor_unit_price: item.floorUnitPrice === null ? "" : minorToDecimalString(item.floorUnitPrice, item.currency),
-      tiers: item.tiers.map((t) => `${t.minQty}:${minorToDecimalString(t.unitPrice, item.currency)}`).join("|"),
+      price: minorToDecimalString(item.price, item.currency),
+      min_price: item.minPrice === null ? "" : minorToDecimalString(item.minPrice, item.currency),
+      made_to_order: item.madeToOrder ? "true" : "false",
+      lead_time_days: String(item.leadTimeDays),
+      variants: item.variants.map((v) => `${v.size}/${v.colour}:${item.stock.find((s) => s.sku === v.sku)?.stock ?? 0}`).join("|"),
       active: item.active ? "true" : "false",
     };
     for (const header of attrHeaders) {

@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ExportQuote",
+  title: "Dealwise AI Assistant",
   description: "From overseas enquiry to paid sample order.",
 };
 

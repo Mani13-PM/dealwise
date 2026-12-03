@@ -1,30 +1,31 @@
-import type { Currency } from "@/lib/money";
-import type { PricingProduct } from "@/lib/pricing";
 import type { ProductAttributeValues, ProductChange } from "@/lib/db/schema";
 import { isEmptyValue, validateAttributeValue, type FamilyAttribute } from "./attributes";
-import type { ProductInput } from "./product-input";
+import type { ProductCurrency, ProductInput } from "./product-input";
 
 /**
- * A product snapshot is the complete, immutable state of a product at one
- * version. Quotes store (productId, version) and can always rebuild their
- * inputs from product_versions.
+ * A product snapshot is the complete, immutable commercial state of a product
+ * at one version. Quote and order lines store (productId, version), so the
+ * facts a buyer was shown can always be rebuilt from product_versions.
  */
 export interface ProductSnapshot {
   sku: string;
   name: string;
   familyCode: string | null;
   description: string;
-  material: string;
-  dimensions: string;
-  gsm: number | null;
-  moq: number;
+  category: string;
+  fabric: string;
+  style: string;
+  occasions: string[];
+  colours: string[];
+  currency: ProductCurrency;
+  price: number;
+  minPrice: number | null;
+  madeToOrder: boolean;
   leadTimeDays: number;
-  currency: Currency;
-  sampleUnitPrice: number;
-  floorUnitPrice: number | null;
   active: boolean;
   attributes: ProductAttributeValues;
-  tiers: { minQty: number; unitPrice: number }[];
+  /** Variant identity only; stock is live inventory and does not create versions. */
+  variants: { sku: string; size: string; colour: string }[];
 }
 
 export interface VersionedSnapshot extends ProductSnapshot {
@@ -38,17 +39,19 @@ export function snapshotFromInput(input: ProductInput): ProductSnapshot {
     name: input.name,
     familyCode: input.familyCode,
     description: input.description,
-    material: input.material,
-    dimensions: input.dimensions,
-    gsm: input.gsm,
-    moq: input.moq,
-    leadTimeDays: input.leadTimeDays,
+    category: input.category,
+    fabric: input.fabric,
+    style: input.style,
+    occasions: input.occasions,
+    colours: input.colours,
     currency: input.currency,
-    sampleUnitPrice: input.sampleUnitPrice,
-    floorUnitPrice: input.floorUnitPrice,
+    price: input.price,
+    minPrice: input.minPrice,
+    madeToOrder: input.madeToOrder,
+    leadTimeDays: input.leadTimeDays,
     active: input.active,
     attributes: normaliseAttributes(input.attributes),
-    tiers: input.tiers.map((t) => ({ minQty: t.minQty, unitPrice: t.unitPrice })),
+    variants: input.variants.map((v) => ({ sku: v.sku, size: v.size, colour: v.colour })),
   };
 }
 
@@ -67,18 +70,6 @@ export function normaliseAttributes(values: { common?: Record<string, unknown>; 
     if (Object.keys(bag).length) locales[locale] = bag;
   }
   return { common: clean(values.common), locales };
-}
-
-export function toPricingProduct(snapshot: ProductSnapshot): PricingProduct {
-  return {
-    sku: snapshot.sku,
-    name: snapshot.name,
-    currency: snapshot.currency,
-    moq: snapshot.moq,
-    sampleUnitPrice: snapshot.sampleUnitPrice,
-    floorUnitPrice: snapshot.floorUnitPrice,
-    tiers: snapshot.tiers,
-  };
 }
 
 function stable(value: unknown): string {
@@ -124,7 +115,7 @@ export interface AttributeCheck {
 /**
  * Validates family attribute values and computes completeness: the share of
  * required family attributes that have a value (localizable ones in the
- * exporter's default locale).
+ * merchant's default locale).
  */
 export function checkAttributes(values: ProductAttributeValues, familyAttributes: FamilyAttribute[] | null, defaultLocale: string): AttributeCheck {
   const errors: string[] = [];

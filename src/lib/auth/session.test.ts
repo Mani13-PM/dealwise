@@ -6,14 +6,14 @@ const SECRET = "test-secret-that-is-at-least-32-characters";
 describe("session tokens", () => {
   it("round-trips a valid token", async () => {
     const token = await signSession(SECRET, 1000);
-    expect(await verifySession(token, SECRET, 1001)).toEqual({ sub: "demo-exporter", exp: 1000 + SESSION_TTL_SECONDS });
+    expect(await verifySession(token, SECRET, 1001)).toEqual({ sub: "demo-merchant", exp: 1000 + SESSION_TTL_SECONDS });
   });
 
   it("rejects expired, tampered and wrongly signed tokens", async () => {
     const token = await signSession(SECRET, 1000);
     expect(await verifySession(token, SECRET, 1000 + SESSION_TTL_SECONDS)).toBeNull();
     const [body, sig] = token.split(".");
-    const forged = btoa(JSON.stringify({ sub: "demo-exporter", exp: 9_999_999_999 })).replace(/=+$/, "");
+    const forged = btoa(JSON.stringify({ sub: "demo-merchant", exp: 9_999_999_999 })).replace(/=+$/, "");
     expect(await verifySession(`${forged}.${sig}`, SECRET, 1001)).toBeNull();
     expect(await verifySession(`${body}.${sig}x`, SECRET, 1001)).toBeNull();
     expect(await verifySession(token, `${SECRET}-other`, 1001)).toBeNull();

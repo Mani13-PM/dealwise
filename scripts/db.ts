@@ -1,7 +1,7 @@
 /**
  * Database CLI.
  *   pnpm db:migrate   apply migrations
- *   pnpm db:seed      seed the demo exporter, pricing rules and catalogue (idempotent)
+ *   pnpm db:seed      seed the demo merchant, pricing rules and catalogue (idempotent)
  *   pnpm db:setup     both
  * Uses DATABASE_URL when it is a postgres:// URL, otherwise the embedded PGlite in PGLITE_DATA_DIR.
  */
@@ -25,7 +25,7 @@ async function main() {
     if (command === "seed" || command === "setup") {
       const { catalogue } = await seedDemo(handle.db);
       const { created, updated, unchanged, error } = catalogue.counts;
-      console.log(`Seeded Meera Textiles. Catalogue: ${created} created, ${updated} updated, ${unchanged} unchanged, ${error} rejected.`);
+      console.log(`Seeded the fictional demo store. Catalogue: ${created} created, ${updated} updated, ${unchanged} unchanged, ${error} rejected.`);
       for (const row of catalogue.rows.filter((r) => r.status === "error")) console.log(`  line ${row.line} ${row.sku}: ${row.errors.join("; ")}`);
       if (error > 0) process.exitCode = 1;
     }

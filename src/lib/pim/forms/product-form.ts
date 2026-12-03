@@ -1,15 +1,16 @@
-import { isCurrency, MoneyError, parseDecimalToMinor, type Currency } from "@/lib/money";
+import { MoneyError, parseDecimalToMinor, type Currency } from "@/lib/money";
 import type { FamilyAttribute } from "../attributes";
-import type { ProductInputRaw } from "../product-input";
+import { PRODUCT_CURRENCIES, type ProductCurrency, type ProductInputRaw } from "../product-input";
 
 /**
  * Converts the product editor's FormData into a ProductInputRaw. Money fields
  * arrive as decimal strings and are converted to minor units with string
  * arithmetic. Field names:
  *
- *   sku, name, familyCode, description, material, dimensions, gsm, moq,
- *   leadTimeDays, currency, sampleUnitPrice, floorUnitPrice, active,
- *   tiers.<i>.minQty, tiers.<i>.unitPrice,
+ *   sku, name, familyCode, category, description, fabric, style,
+ *   occasions (comma separated), colours (comma separated), currency, price,
+ *   minPrice, madeToOrder, leadTimeDays, active,
+ *   variants.<i>.size, variants.<i>.colour, variants.<i>.stock,
  *   attr.<code> (repeated for multiselect), attr.<code>@<locale>,
  *   attr.<code>.amount + attr.<code>.unit (measurement), attr.<code>.amount (price)
  */
@@ -58,23 +59,33 @@ export function parseProductForm(
 ): { input?: ProductInputRaw; errors: string[] } {
   const errors: string[] = [];
   const currencyText = str(form, "currency").toUpperCase();
-  const currency: Currency = isCurrency(currencyText) ? currencyText : "EUR";
-  if (!isCurrency(currencyText)) errors.push("Currency is not supported");
+  const supported = (PRODUCT_CURRENCIES as readonly string[]).includes(currencyText);
+  const currency = (supported ? currencyText : "USD") as ProductCurrency & Currency;
+  if (!supported) errors.push("Currency is not supported");
 
-  const tierIndexes = new Set<number>();
+  const variantIndexes = new Set<number>();
   for (const key of Array.from(form.keys() as Iterable<string>)) {
-    const match = /^tiers\.(\d{1,2})\.(minQty|unitPrice)$/.exec(key);
-    if (match) tierIndexes.add(Number(match[1]));
+    const match = /^variants\.(\d{1,3})\.(size|colour|stock)$/.exec(key);
+    if (match) variantIndexes.add(Number(match[1]));
   }
-  const tiers: { minQty: number; unitPrice: number }[] = [];
-  for (const index of [...tierIndexes].sort((a, b) => a - b)) {
-    const qtyText = str(form, `tiers.${index}.minQty`);
-    const priceText = str(form, `tiers.${index}.unitPrice`);
-    if (qtyText === "" && priceText === "") continue;
-    const minQty = intField(form, `tiers.${index}.minQty`, `Tier ${index + 1} quantity`, errors);
-    const unitPrice = moneyField(priceText, currency, `Tier ${index + 1} price`, errors);
-    if (typeof minQty === "number" && typeof unitPrice === "number") tiers.push({ minQty, unitPrice });
+  const variants: { size: string; colour: string; stock: number }[] = [];
+  for (const index of [...variantIndexes].sort((a, b) => a - b)) {
+    const size = str(form, `variants.${index}.size`);
+    const colour = str(form, `variants.${index}.colour`);
+    const stockText = str(form, `variants.${index}.stock`);
+    if (size === "" && colour === "" && stockText === "") continue;
+    if (!size || !colour) {
+      errors.push(`Variant ${index + 1} needs a size and a colour`);
+      continue;
+    }
+    const stock = stockText === "" ? 0 : intField(form, `variants.${index}.stock`, `Variant ${index + 1} stock`, errors);
+    if (typeof stock === "number") variants.push({ size, colour, stock });
   }
+  const list = (name: string) =>
+    str(form, name)
+      .split(",")
+      .map((v) => v.trim())
+      .filter(Boolean);
 
   const common: Record<string, unknown> = {};
   const localeValues: Record<string, Record<string, unknown>> = {};
@@ -126,11 +137,10 @@ export function parseProductForm(
     }
   }
 
-  const moq = intField(form, "moq", "MOQ", errors);
   const leadTimeDays = intField(form, "leadTimeDays", "Lead time", errors);
-  const gsm = intField(form, "gsm", "GSM", errors, true);
-  const sampleUnitPrice = moneyField(str(form, "sampleUnitPrice"), currency, "Sample unit price", errors);
-  const floorUnitPrice = moneyField(str(form, "floorUnitPrice"), currency, "Floor price", errors, true);
+  const price = moneyField(str(form, "price"), currency, "Price", errors);
+  const minPrice = moneyField(str(form, "minPrice"), currency, "Minimum price", errors, true);
+  const checked = (name: string) => form.getAll(name).some((v) => v === "on" || v === "true");
 
   if (errors.length) return { errors };
   return {
@@ -139,18 +149,20 @@ export function parseProductForm(
       sku: str(form, "sku"),
       name: str(form, "name"),
       familyCode: str(form, "familyCode") || null,
+      category: str(form, "category"),
       description: str(form, "description"),
-      material: str(form, "material"),
-      dimensions: str(form, "dimensions"),
-      gsm: gsm ?? null,
-      moq: moq as number,
-      leadTimeDays: leadTimeDays as number,
+      fabric: str(form, "fabric"),
+      style: str(form, "style"),
+      occasions: list("occasions"),
+      colours: list("colours"),
       currency,
-      sampleUnitPrice: sampleUnitPrice as number,
-      floorUnitPrice: floorUnitPrice ?? null,
-      active: form.get("active") === "on" || form.get("active") === "true",
+      price: price as number,
+      minPrice: minPrice ?? null,
+      madeToOrder: checked("madeToOrder"),
+      leadTimeDays: leadTimeDays as number,
+      active: checked("active"),
       attributes: { common, locales: localeValues },
-      tiers,
+      variants,
     },
   };
 }

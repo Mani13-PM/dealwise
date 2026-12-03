@@ -4,10 +4,9 @@ import { requireSession } from "@/server/session";
 import { logout } from "../login/actions";
 
 const NAV = [
-  { href: "/dashboard/catalogue", label: "Catalogue" },
+  { href: "/dashboard/catalogue", label: "Products" },
   { href: "/dashboard/catalogue/attributes", label: "Attributes" },
   { href: "/dashboard/catalogue/import", label: "Import" },
-  { href: "/dashboard/settings/pricing", label: "Pricing rules" },
 ] as const;
 
 async function Guarded({ children }: { children: ReactNode }) {
@@ -21,7 +20,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
       <header className="border-b bg-background">
         <div className="mx-auto flex w-full max-w-6xl items-center gap-6 px-6 py-3">
           <Link href="/dashboard/catalogue" className="font-semibold">
-            ExportQuote
+            Dealwise AI Assistant
           </Link>
           <nav className="flex gap-4 text-sm text-muted-foreground">
             {NAV.map((item) => (

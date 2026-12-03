@@ -1,1 +1,1 @@
-export const DEMO_EXPORTER_SLUG = "meera-textiles";
+export const DEMO_MERCHANT_SLUG = "saffron-thread";

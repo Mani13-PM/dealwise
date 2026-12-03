@@ -1,5 +1,5 @@
 /**
- * Signed session tokens for the single demo exporter. Format:
+ * Signed session tokens for the single demo merchant. Format:
  * base64url(JSON payload) + "." + base64url(HMAC-SHA256). Uses Web Crypto so
  * the same code runs in the proxy and in server code.
  */
@@ -8,7 +8,7 @@ export const SESSION_COOKIE = "eq_session";
 export const SESSION_TTL_SECONDS = 12 * 60 * 60;
 
 export interface SessionPayload {
-  sub: "demo-exporter";
+  sub: "demo-merchant";
   exp: number;
 }
 
@@ -40,7 +40,7 @@ async function hmacKey(secret: string): Promise<CryptoKey> {
 }
 
 export async function signSession(secret: string, nowSeconds = Math.floor(Date.now() / 1000)): Promise<string> {
-  const payload: SessionPayload = { sub: "demo-exporter", exp: nowSeconds + SESSION_TTL_SECONDS };
+  const payload: SessionPayload = { sub: "demo-merchant", exp: nowSeconds + SESSION_TTL_SECONDS };
   const body = base64url(encoder.encode(JSON.stringify(payload)));
   const signature = new Uint8Array(await crypto.subtle.sign("HMAC", await hmacKey(secret), encoder.encode(body)));
   return `${body}.${base64url(signature)}`;
@@ -56,7 +56,7 @@ export async function verifySession(token: string | undefined, secret: string, n
     const valid = await crypto.subtle.verify("HMAC", await hmacKey(secret), fromBase64url(signature), encoder.encode(body));
     if (!valid) return null;
     const payload = JSON.parse(new TextDecoder().decode(fromBase64url(body))) as SessionPayload;
-    if (payload.sub !== "demo-exporter" || typeof payload.exp !== "number" || payload.exp <= nowSeconds) return null;
+    if (payload.sub !== "demo-merchant" || typeof payload.exp !== "number" || payload.exp <= nowSeconds) return null;
     return payload;
   } catch {
     return null;

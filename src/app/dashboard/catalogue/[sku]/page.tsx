@@ -1,20 +1,20 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Notice } from "@/components/ui/field";
-import { formatMoney, isCurrency, SUPPORTED_CURRENCIES, type Currency } from "@/lib/money";
-import { getProduct, listFamilies, listProductHistory } from "@/lib/pim";
-import { getDb, getDemoExporter } from "@/server/db";
+import { formatMoney, isCurrency, type Currency } from "@/lib/money";
+import { getProduct, listFamilies, listProductHistory, PRODUCT_CURRENCIES } from "@/lib/pim";
+import { getDb, getDemoMerchant } from "@/server/db";
 import { ProductForm } from "../product-form";
 import { editorLocales, toFormValues } from "../values";
 
-const MONEY_FIELDS = new Set(["sampleUnitPrice", "floorUnitPrice"]);
+const MONEY_FIELDS = new Set(["price", "minPrice"]);
 
 /** Human-readable value for the history panel. */
 function describe(field: string, value: unknown, currency: Currency): string {
   if (value === null || value === undefined || value === "") return "—";
   if (MONEY_FIELDS.has(field) && typeof value === "number") return formatMoney(value, currency);
-  if (field === "tiers" && Array.isArray(value)) {
-    return (value as { minQty: number; unitPrice: number }[]).map((t) => `${t.minQty}+: ${formatMoney(t.unitPrice, currency)}`).join(" · ");
+  if (field === "variants" && Array.isArray(value)) {
+    return (value as { size: string; colour: string }[]).map((v) => `${v.size}/${v.colour}`).join(", ");
   }
   if (Array.isArray(value)) return value.join(", ");
   if (typeof value === "object") {
@@ -30,10 +30,10 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
   const { sku } = await params;
   const { created } = await searchParams;
   const db = getDb();
-  const exporter = await getDemoExporter();
-  const product = await getProduct(db, exporter.id, decodeURIComponent(sku));
+  const merchant = await getDemoMerchant();
+  const product = await getProduct(db, merchant.id, decodeURIComponent(sku));
   if (!product) notFound();
-  const [families, history] = await Promise.all([listFamilies(db, exporter.id), listProductHistory(db, product.id)]);
+  const [families, history] = await Promise.all([listFamilies(db, merchant.id), listProductHistory(db, product.id)]);
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
@@ -54,8 +54,8 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
           mode="edit"
           values={toFormValues(product)}
           families={families}
-          locales={editorLocales(exporter.defaultLocale, Object.keys(product.attributes.locales))}
-          currencies={SUPPORTED_CURRENCIES}
+          locales={editorLocales(merchant.defaultLocale, Object.keys(product.attributes.locales))}
+          currencies={PRODUCT_CURRENCIES}
         />
       </div>
       <aside className="flex flex-col gap-3">

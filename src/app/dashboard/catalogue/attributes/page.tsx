@@ -1,12 +1,12 @@
 import { listFamilies } from "@/lib/pim";
-import { getDb, getDemoExporter } from "@/server/db";
+import { getDb, getDemoMerchant } from "@/server/db";
 import { AttributeForm } from "./attribute-form";
 
-export const metadata = { title: "Attributes · ExportQuote" };
+export const metadata = { title: "Attributes · Dealwise AI Assistant" };
 
 export default async function AttributesPage() {
-  const exporter = await getDemoExporter();
-  const families = await listFamilies(getDb(), exporter.id);
+  const merchant = await getDemoMerchant();
+  const families = await listFamilies(getDb(), merchant.id);
   return (
     <div className="flex flex-col gap-6">
       <div>

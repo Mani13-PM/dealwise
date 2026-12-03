@@ -5,42 +5,42 @@ import { redirect } from "next/navigation";
 import { createAttribute, assignAttributeToFamily, ensureFamily, getFamilyAttributes, importCatalogueCsv, PimError, saveProduct, type ImportReport } from "@/lib/pim";
 import { parseProductForm } from "@/lib/pim/forms/product-form";
 import { MAX_CSV_BYTES } from "@/lib/pim/csv";
-import { getDb, getDemoExporter } from "@/server/db";
+import { getDb, getDemoMerchant } from "@/server/db";
 import { requireSession } from "@/server/session";
 
 // Server Functions are reachable by direct POST, so every one re-checks the session.
 
 export interface ProductFormState {
   errors: string[];
-  saved?: { version: number; status: string; completeness: number; missingRequired: string[] };
+  saved?: { version: number; status: string; stockChanged: boolean; completeness: number; missingRequired: string[] };
 }
 
 export async function saveProductAction(_prev: ProductFormState, formData: FormData): Promise<ProductFormState> {
   await requireSession();
   const db = getDb();
-  const exporter = await getDemoExporter();
+  const merchant = await getDemoMerchant();
   const familyCode = String(formData.get("familyCode") ?? "").trim();
   let familyAttributes = null;
   if (familyCode) {
     try {
-      familyAttributes = (await getFamilyAttributes(db, exporter.id, familyCode)).attributes;
+      familyAttributes = (await getFamilyAttributes(db, merchant.id, familyCode)).attributes;
     } catch (error) {
       if (error instanceof PimError) return { errors: error.issues };
       throw error;
     }
   }
-  const locales = String(formData.get("locales") ?? exporter.defaultLocale)
+  const locales = String(formData.get("locales") ?? merchant.defaultLocale)
     .split(",")
     .map((l) => l.trim())
     .filter((l) => /^[a-z]{2}(-[A-Z]{2})?$/.test(l));
-  const parsed = parseProductForm(formData, familyAttributes, locales.length ? locales : [exporter.defaultLocale]);
+  const parsed = parseProductForm(formData, familyAttributes, locales.length ? locales : [merchant.defaultLocale]);
   if (!parsed.input) return { errors: parsed.errors };
 
   const expected = Number(formData.get("expectedVersion"));
   const isNew = formData.get("mode") === "create";
   try {
-    const result = await saveProduct(db, exporter.id, parsed.input, {
-      actor: "exporter",
+    const result = await saveProduct(db, merchant.id, parsed.input, {
+      actor: "merchant",
       source: "ui",
       expectedVersion: isNew ? 0 : Number.isSafeInteger(expected) ? expected : undefined,
     });
@@ -49,7 +49,7 @@ export async function saveProductAction(_prev: ProductFormState, formData: FormD
     revalidatePath(`/dashboard/catalogue/${encodeURIComponent(parsed.input.sku.toUpperCase())}`);
     return {
       errors: [],
-      saved: { version: result.version, status: result.status, completeness: result.completeness, missingRequired: result.missingRequired },
+      saved: { version: result.version, status: result.status, stockChanged: result.stockChanged, completeness: result.completeness, missingRequired: result.missingRequired },
     };
   } catch (error) {
     if (error instanceof PimError) {
@@ -68,7 +68,7 @@ export interface ImportState {
 
 export async function importCsvAction(_prev: ImportState, formData: FormData): Promise<ImportState> {
   await requireSession();
-  const exporter = await getDemoExporter();
+  const merchant = await getDemoMerchant();
   const intent = formData.get("intent") === "apply" ? "apply" : "preview";
 
   let csv = typeof formData.get("csv") === "string" ? String(formData.get("csv")) : "";
@@ -80,7 +80,7 @@ export async function importCsvAction(_prev: ImportState, formData: FormData): P
   }
   if (!csv.trim()) return { errors: ["Paste CSV text or choose a .csv file."] };
 
-  const report = await importCatalogueCsv(getDb(), exporter.id, csv, { dryRun: intent === "preview" });
+  const report = await importCatalogueCsv(getDb(), merchant.id, csv, { dryRun: intent === "preview" });
   if (intent === "apply") revalidatePath("/dashboard/catalogue");
   return { csv, report, errors: [] };
 }
@@ -93,7 +93,7 @@ export interface AttributeFormState {
 export async function createAttributeAction(_prev: AttributeFormState, formData: FormData): Promise<AttributeFormState> {
   await requireSession();
   const db = getDb();
-  const exporter = await getDemoExporter();
+  const merchant = await getDemoMerchant();
   const type = String(formData.get("type") ?? "text");
   const options = String(formData.get("options") ?? "")
     .split(/\r?\n/)
@@ -112,7 +112,7 @@ export async function createAttributeAction(_prev: AttributeFormState, formData:
     return /^-?\d+$/.test(text) ? Number(text) : undefined;
   };
   try {
-    const attribute = await createAttribute(db, exporter.id, {
+    const attribute = await createAttribute(db, merchant.id, {
       code: String(formData.get("code") ?? "").trim(),
       label: String(formData.get("label") ?? "").trim(),
       type: type as never,
@@ -126,7 +126,7 @@ export async function createAttributeAction(_prev: AttributeFormState, formData:
     });
     const familyCode = String(formData.get("familyCode") ?? "").trim();
     if (familyCode) {
-      const family = await ensureFamily(db, exporter.id, familyCode, familyCode);
+      const family = await ensureFamily(db, merchant.id, familyCode, familyCode);
       await assignAttributeToFamily(db, family.id, attribute.id, {
         groupCode: String(formData.get("groupCode") ?? "general").trim() || "general",
         required: formData.get("required") === "on",

@@ -1,17 +1,32 @@
 import { z } from "zod";
-import { SUPPORTED_CURRENCIES } from "@/lib/money";
 import { LOCALE_PATTERN, ATTRIBUTE_CODE_PATTERN } from "./attributes";
 
 export const SKU_PATTERN = /^[A-Z0-9][A-Z0-9._-]{0,63}$/;
+export const PRODUCT_CURRENCIES = ["USD", "GBP", "EUR"] as const;
+export type ProductCurrency = (typeof PRODUCT_CURRENCIES)[number];
 
-const minor = z.number().int().nonnegative().max(1_000_000_000_00);
+const minor = z.number().int().nonnegative().max(1_000_000_00);
+const label = (max: number) => z.string().trim().min(1).max(max);
+const attributeBag = z.record(z.string().regex(ATTRIBUTE_CODE_PATTERN), z.unknown());
 
-export const priceTierInputSchema = z.object({
-  minQty: z.number().int().positive().max(10_000_000),
-  unitPrice: minor,
+/** Variant SKU: product SKU + size + colour, upper-case, safe characters only. */
+export function variantSku(productSku: string, size: string, colour: string): string {
+  const part = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]+/g, "").slice(0, 12) || "X";
+  return `${productSku}-${part(size)}-${part(colour)}`.slice(0, 64);
+}
+
+export const variantInputSchema = z.object({
+  size: label(20),
+  colour: label(40),
+  stock: z.number().int().nonnegative().max(1_000_000),
 });
 
-const attributeBag = z.record(z.string().regex(ATTRIBUTE_CODE_PATTERN), z.unknown());
+const listOf = (max: number) =>
+  z
+    .array(label(40))
+    .max(max)
+    .default([])
+    .transform((items) => [...new Set(items)]);
 
 export const productInputSchema = z
   .object({
@@ -19,14 +34,16 @@ export const productInputSchema = z
     name: z.string().trim().min(1, "Name is required").max(200),
     familyCode: z.string().trim().regex(ATTRIBUTE_CODE_PATTERN).nullable().default(null),
     description: z.string().trim().max(5000).default(""),
-    material: z.string().trim().max(200).default(""),
-    dimensions: z.string().trim().max(100).default(""),
-    gsm: z.number().int().positive().max(2000).nullable().default(null),
-    moq: z.number().int().positive().max(10_000_000),
+    category: z.string().trim().min(1, "Category is required").max(60),
+    fabric: z.string().trim().max(100).default(""),
+    style: z.string().trim().max(100).default(""),
+    occasions: listOf(10),
+    colours: listOf(20),
+    currency: z.enum(PRODUCT_CURRENCIES),
+    price: minor,
+    minPrice: minor.nullable().default(null),
+    madeToOrder: z.boolean().default(false),
     leadTimeDays: z.number().int().nonnegative().max(365),
-    currency: z.enum(SUPPORTED_CURRENCIES),
-    sampleUnitPrice: minor,
-    floorUnitPrice: minor.nullable().default(null),
     active: z.boolean().default(true),
     attributes: z
       .object({
@@ -34,25 +51,26 @@ export const productInputSchema = z
         locales: z.record(z.string().regex(LOCALE_PATTERN), attributeBag).default({}),
       })
       .default({ common: {}, locales: {} }),
-    tiers: z.array(priceTierInputSchema).min(1, "At least one price tier is required").max(20),
+    variants: z.array(variantInputSchema).min(1, "Add at least one size and colour").max(100),
   })
   .superRefine((p, ctx) => {
-    const minQtys = p.tiers.map((t) => t.minQty);
-    if (new Set(minQtys).size !== minQtys.length) {
-      ctx.addIssue({ code: "custom", path: ["tiers"], message: "Each tier needs a different minimum quantity" });
+    const keys = p.variants.map((v) => `${v.size.toLowerCase()}|${v.colour.toLowerCase()}`);
+    if (new Set(keys).size !== keys.length) {
+      ctx.addIssue({ code: "custom", path: ["variants"], message: "Each size and colour pair can appear only once" });
     }
-    const lowest = Math.min(...minQtys);
-    if (lowest > p.moq) {
-      ctx.addIssue({ code: "custom", path: ["tiers"], message: `The lowest tier (${lowest}) must start at or below the MOQ (${p.moq})` });
+    const skus = p.variants.map((v) => variantSku(p.sku, v.size, v.colour));
+    if (new Set(skus).size !== skus.length) {
+      ctx.addIssue({ code: "custom", path: ["variants"], message: "Two variants produce the same SKU; use more distinct size or colour names" });
     }
-    if (p.floorUnitPrice !== null) {
-      const cheapest = Math.min(...p.tiers.map((t) => t.unitPrice));
-      if (p.floorUnitPrice > cheapest) {
-        ctx.addIssue({ code: "custom", path: ["floorUnitPrice"], message: "The floor price cannot be above the cheapest tier price" });
-      }
+    if (p.minPrice !== null && p.minPrice > p.price) {
+      ctx.addIssue({ code: "custom", path: ["minPrice"], message: "The minimum price cannot be above the retail price" });
     }
   })
-  .transform((p) => ({ ...p, tiers: [...p.tiers].sort((a, b) => a.minQty - b.minQty) }));
+  .transform((p) => {
+    const variants = p.variants.map((v, position) => ({ ...v, sku: variantSku(p.sku, v.size, v.colour), position }));
+    const colours = p.colours.length ? p.colours : [...new Set(variants.map((v) => v.colour))];
+    return { ...p, colours, variants };
+  });
 
 export type ProductInput = z.output<typeof productInputSchema>;
 export type ProductInputRaw = z.input<typeof productInputSchema>;

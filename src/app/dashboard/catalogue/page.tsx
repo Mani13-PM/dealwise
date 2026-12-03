@@ -2,21 +2,23 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { formatMoney, type Currency } from "@/lib/money";
 import { listProducts } from "@/lib/pim";
-import { getDb, getDemoExporter } from "@/server/db";
+import { getDb, getDemoMerchant } from "@/server/db";
 
-export const metadata = { title: "Catalogue · ExportQuote" };
+export const metadata = { title: "Products · Dealwise AI Assistant" };
+
+const AVAILABILITY: Record<string, string> = { in_stock: "In stock", made_to_order: "Made to order", out_of_stock: "Out of stock" };
 
 export default async function CataloguePage() {
-  const exporter = await getDemoExporter();
-  const items = await listProducts(getDb(), exporter.id, { includeInactive: true });
+  const merchant = await getDemoMerchant();
+  const items = await listProducts(getDb(), merchant.id, { includeInactive: true });
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Catalogue</h1>
+          <h1 className="text-xl font-semibold">Products</h1>
           <p className="text-sm text-muted-foreground">
-            {items.length} products for {exporter.name}. Quotes always price from a saved product version.
+            {items.length} products for {merchant.name}. The assistant, storefront and quotes all read from this catalogue.
           </p>
         </div>
         <div className="ml-auto flex gap-2">
@@ -41,13 +43,12 @@ export default async function CataloguePage() {
               <tr>
                 <th className="px-3 py-2">SKU</th>
                 <th className="px-3 py-2">Product</th>
-                <th className="px-3 py-2">Size</th>
-                <th className="px-3 py-2 text-right">MOQ</th>
-                <th className="px-3 py-2">Price tiers</th>
-                <th className="px-3 py-2 text-right">Sample</th>
+                <th className="px-3 py-2">Category</th>
+                <th className="px-3 py-2 text-right">Price</th>
+                <th className="px-3 py-2">Sizes in stock</th>
+                <th className="px-3 py-2">Availability</th>
                 <th className="px-3 py-2 text-right">Lead time</th>
                 <th className="px-3 py-2 text-right">Complete</th>
-                <th className="px-3 py-2">Status</th>
                 <th className="px-3 py-2 text-right">Version</th>
               </tr>
             </thead>
@@ -61,19 +62,21 @@ export default async function CataloguePage() {
                         {p.sku}
                       </Link>
                     </td>
-                    <td className="px-3 py-2">{p.name}</td>
+                    <td className="px-3 py-2">
+                      {p.name}
+                      {p.active ? null : <span className="ml-2 text-xs text-muted-foreground">(archived)</span>}
+                    </td>
+                    <td className="px-3 py-2 text-muted-foreground">{p.category}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{formatMoney(p.price, currency)}</td>
                     <td className="px-3 py-2 text-muted-foreground">
-                      {p.dimensions}
-                      {p.gsm ? `, ${p.gsm} gsm` : ""}
+                      {p.stock
+                        .filter((v) => v.stock > 0)
+                        .map((v) => `${v.size} ${v.colour} (${v.stock})`)
+                        .join(", ") || "None"}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{p.moq.toLocaleString("en-GB")}</td>
-                    <td className="px-3 py-2 tabular-nums text-muted-foreground">
-                      {p.tiers.map((t) => `${t.minQty.toLocaleString("en-GB")}+: ${formatMoney(t.unitPrice, currency)}`).join(" · ")}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{formatMoney(p.sampleUnitPrice, currency)}</td>
+                    <td className="px-3 py-2">{AVAILABILITY[p.availability]}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{p.leadTimeDays} days</td>
                     <td className="px-3 py-2 text-right tabular-nums">{p.completeness}%</td>
-                    <td className="px-3 py-2">{p.active ? "Active" : "Archived"}</td>
                     <td className="px-3 py-2 text-right tabular-nums">v{p.version}</td>
                   </tr>
                 );

@@ -1,76 +1,81 @@
 import { describe, expect, it } from "vitest";
 import type { FamilyAttribute } from "./attributes";
-import { parseCatalogueCsv, parseTiers, safeCell } from "./csv";
+import { parseCatalogueCsv, parseVariants, safeCell } from "./csv";
 
-const family: FamilyAttribute[] = [
-  { code: "colour_options", label: "Colours", type: "multiselect", localizable: false, options: [{ code: "natural", label: "Natural" }], validation: {}, groupCode: "specs", required: false, position: 0 },
-  { code: "unit_weight", label: "Weight", type: "measurement", localizable: false, options: [], validation: { units: ["g"] }, groupCode: "specs", required: false, position: 1 },
-  { code: "label_price", label: "Label price", type: "price", localizable: false, options: [], validation: {}, groupCode: "specs", required: false, position: 2 },
-];
-const lookup = (code: string) => (code === "bags" ? family : undefined);
+const families = (code: string): FamilyAttribute[] | undefined =>
+  code === "ethnicwear"
+    ? [{ code: "embellishment", label: "Embellishment", type: "multiselect", localizable: false, options: [{ code: "thread", label: "Thread" }, { code: "zari", label: "Zari" }], validation: {}, groupCode: "design", required: true, position: 0 }]
+    : undefined;
 
-describe("parseTiers", () => {
-  it("parses string money without floats", () => {
+const HEADER = "sku,name,family,category,currency,price,min_price,lead_time_days,variants,attr.embellishment";
+
+describe("DW-01 parseVariants", () => {
+  it("parses size/colour:stock", () => {
     const errors: string[] = [];
-    expect(parseTiers("200:2.20 | 500:1.95|2000=1.7", "EUR", errors)).toEqual([
-      { minQty: 200, unitPrice: 220 },
-      { minQty: 500, unitPrice: 195 },
-      { minQty: 2000, unitPrice: 170 },
+    expect(parseVariants("S/Pink:2| M/Dusty Pink : 4", errors)).toEqual([
+      { size: "S", colour: "Pink", stock: 2 },
+      { size: "M", colour: "Dusty Pink", stock: 4 },
     ]);
     expect(errors).toEqual([]);
   });
 
-  it("explains bad tiers", () => {
+  it("explains bad variants", () => {
     const errors: string[] = [];
-    parseTiers("200:2.205|x:1", "EUR", errors);
-    expect(errors).toHaveLength(2);
+    parseVariants("M-Pink:2|L/Red:x", errors);
+    expect(errors.join(" ")).toMatch(/should look like M\/Pink:4[\s\S]*not a whole number/);
+    const none: string[] = [];
+    parseVariants("", none);
+    expect(none[0]).toMatch(/at least one variant/);
   });
 });
 
-describe("parseCatalogueCsv", () => {
-  it("parses typed attribute cells", () => {
-    const csv =
-      "sku,name,family,moq,lead_time_days,currency,sample_unit_price,tiers,attr.colour_options,attr.unit_weight,attr.label_price\n" +
-      "b-1,Bag,bags,10,5,EUR,1.00,10:0.90,natural,120 g,4.99 EUR\n";
-    const { rows, fileErrors } = parseCatalogueCsv(csv, lookup);
+describe("DW-01 parseCatalogueCsv", () => {
+  it("parses a row with money as strings and builds variant SKUs", () => {
+    const { rows, fileErrors } = parseCatalogueCsv(`${HEADER}\nlg-1,Lehenga,ethnicwear,Lehenga,USD,220.00,195.50,4,S/Pink:2|M/Pink:0,thread|zari\n`, families);
     expect(fileErrors).toEqual([]);
     expect(rows[0].errors).toEqual([]);
-    expect(rows[0].input?.sku).toBe("B-1");
-    expect(rows[0].input?.attributes.common).toEqual({
-      colour_options: ["natural"],
-      unit_weight: { amount: "120", unit: "g" },
-      label_price: { amount: 499, currency: "EUR" },
+    expect(rows[0].input).toMatchObject({
+      sku: "LG-1",
+      price: 22000,
+      minPrice: 19550,
+      colours: ["Pink"],
+      variants: [
+        { sku: "LG-1-S-PINK", size: "S", colour: "Pink", stock: 2 },
+        { sku: "LG-1-M-PINK", size: "M", colour: "Pink", stock: 0 },
+      ],
+      attributes: { common: { embellishment: ["thread", "zari"] } },
     });
   });
 
   it("handles a UTF-8 BOM and quoted commas", () => {
-    const csv = "﻿sku,name,moq,lead_time_days,currency,sample_unit_price,tiers\nA-1,\"Bag, large\",10,5,EUR,1,10:1\n";
-    const { rows } = parseCatalogueCsv(csv, lookup);
-    expect(rows[0].input?.name).toBe("Bag, large");
+    const { rows } = parseCatalogueCsv(`﻿${HEADER}\nLG-2,"Lehenga, pastel",ethnicwear,Lehenga,USD,220,,4,S/Pink:1,thread\n`, families);
+    expect(rows[0].input?.name).toBe("Lehenga, pastel");
   });
 
-  it("flags unknown family and wrong attributes", () => {
-    const csv = "sku,name,family,moq,lead_time_days,currency,sample_unit_price,tiers,attr.colour_options\nA-1,Bag,nope,10,5,EUR,1,10:1,natural\nA-2,Bag,,10,5,XYZ,1,10:1,natural\n";
-    const { rows } = parseCatalogueCsv(csv, lookup);
-    expect(rows[0].errors.join(" ")).toContain('no family called "nope"');
-    expect(rows[1].errors.join(" ")).toContain("currency");
-    expect(rows[1].errors.join(" ")).toContain("not an attribute");
+  it("flags bad currency, minimum above price, duplicate variants and unknown family", () => {
+    const { rows } = parseCatalogueCsv(
+      `${HEADER}\nA,One,ethnicwear,Lehenga,INR,10,,1,S/Pink:1,thread\nB,Two,ethnicwear,Lehenga,USD,10,12,1,S/Pink:1,thread\nC,Three,ethnicwear,Lehenga,USD,10,,1,S/Pink:1|s/pink:2,thread\nD,Four,gowns,Gown,USD,10,,1,S/Pink:1,\n`,
+      families,
+    );
+    expect(rows[0].errors.join(" ")).toContain("currency");
+    expect(rows[1].errors.join(" ")).toContain("minimum price cannot be above");
+    expect(rows[2].errors.join(" ")).toContain("only once");
+    expect(rows[3].errors.join(" ")).toContain('no family called "gowns"');
   });
-});
 
-describe("column count", () => {
+  it("rejects missing and unknown columns", () => {
+    expect(parseCatalogueCsv("sku,name,colour_code\nA,B,C\n", families).fileErrors.join(" ")).toMatch(/Missing column "category"[\s\S]*Unknown columns: colour_code/);
+  });
+
   it("rejects a row with an unquoted comma instead of shifting columns", () => {
-    const csv = "sku,name,moq,lead_time_days,currency,sample_unit_price,tiers\nA-1,Bag,10,5,EUR,1,10:1,50\nA-2,Bag,10,5,EUR,1,10:1\n";
-    const { rows } = parseCatalogueCsv(csv, lookup);
+    const { rows } = parseCatalogueCsv(`${HEADER}\nLG-3,Lehenga, pastel,ethnicwear,Lehenga,USD,220,,4,S/Pink:1,thread\n`, families);
     expect(rows[0].errors[0]).toContain("more columns than the header");
-    expect(rows[1].errors).toEqual([]);
   });
 });
 
 describe("safeCell", () => {
   it("neutralises formula injection", () => {
-    expect(safeCell("=HYPERLINK(\"x\")")).toBe("'=HYPERLINK(\"x\")");
-    expect(safeCell("+1")).toBe("'+1");
-    expect(safeCell("Natural cotton")).toBe("Natural cotton");
+    expect(safeCell("=HYPERLINK(1)")).toBe("'=HYPERLINK(1)");
+    expect(safeCell("Lehenga")).toBe("Lehenga");
   });
 });

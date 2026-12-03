@@ -11,17 +11,19 @@ export interface ProductFormValues {
   sku: string;
   name: string;
   familyCode: string;
+  category: string;
   description: string;
-  material: string;
-  dimensions: string;
-  gsm: string;
-  moq: string;
-  leadTimeDays: string;
+  fabric: string;
+  style: string;
+  occasions: string;
+  colours: string;
   currency: string;
-  sampleUnitPrice: string;
-  floorUnitPrice: string;
+  price: string;
+  minPrice: string;
+  madeToOrder: boolean;
+  leadTimeDays: string;
   active: boolean;
-  tiers: { minQty: string; unitPrice: string }[];
+  variants: { size: string; colour: string; stock: string }[];
   attributes: { common: Record<string, unknown>; locales: Record<string, Record<string, unknown>> };
   version: number;
 }
@@ -34,12 +36,13 @@ interface Props {
   currencies: readonly string[];
 }
 
-const GROUP_LABELS: Record<string, string> = { content: "Content", specs: "Specifications", compliance: "Compliance", general: "General" };
+const GROUP_LABELS: Record<string, string> = { design: "Design", content: "Content", general: "General" };
+const EMPTY_VARIANT = { size: "", colour: "", stock: "" };
 
 export function ProductForm({ mode, values, families, locales, currencies }: Props) {
   const [state, action, pending] = useActionState<ProductFormState, FormData>(saveProductAction, { errors: [] });
   const [familyCode, setFamilyCode] = useState(values.familyCode);
-  const [tiers, setTiers] = useState(values.tiers.length ? values.tiers : [{ minQty: "", unitPrice: "" }]);
+  const [variants, setVariants] = useState(values.variants.length ? values.variants : [EMPTY_VARIANT]);
   const familyAttributes = families.find((f) => f.code === familyCode)?.attributes ?? [];
   const groups = [...new Set(familyAttributes.map((a) => a.groupCode))];
   const version = state.saved?.version ?? values.version;
@@ -53,7 +56,7 @@ export function ProductForm({ mode, values, families, locales, currencies }: Pro
       <ErrorList errors={state.errors} />
       {state.saved ? (
         <Notice>
-          {state.saved.status === "unchanged" ? "No changes to save." : `Saved as version ${state.saved.version}.`} Completeness {state.saved.completeness}%
+          {state.saved.status === "unchanged" ? (state.saved.stockChanged ? "Stock updated." : "No changes to save.") : `Saved as version ${state.saved.version}.`} Completeness {state.saved.completeness}%
           {state.saved.missingRequired.length ? ` (missing: ${state.saved.missingRequired.join(", ")})` : ""}.
         </Notice>
       ) : null}
@@ -75,11 +78,20 @@ export function ProductForm({ mode, values, families, locales, currencies }: Pro
             ))}
           </Select>
         </Field>
-        <Field label="Material">
-          <Input name="material" defaultValue={values.material} maxLength={200} />
+        <Field label="Category" hint="e.g. Lehenga, Anarkali, Saree">
+          <Input name="category" defaultValue={values.category} required maxLength={60} />
         </Field>
-        <Field label="Dimensions">
-          <Input name="dimensions" defaultValue={values.dimensions} maxLength={100} placeholder="38 × 42 cm" />
+        <Field label="Fabric">
+          <Input name="fabric" defaultValue={values.fabric} maxLength={100} />
+        </Field>
+        <Field label="Style">
+          <Input name="style" defaultValue={values.style} maxLength={100} placeholder="Contemporary" />
+        </Field>
+        <Field label="Occasions" hint="Comma separated" className="sm:col-span-2">
+          <Input name="occasions" defaultValue={values.occasions} placeholder="Wedding, Sangeet" />
+        </Field>
+        <Field label="Colours" hint="Comma separated; defaults to the variant colours">
+          <Input name="colours" defaultValue={values.colours} />
         </Field>
         <Field label="Description" className="sm:col-span-3">
           <Textarea name="description" defaultValue={values.description} maxLength={5000} />
@@ -87,15 +99,6 @@ export function ProductForm({ mode, values, families, locales, currencies }: Pro
       </section>
 
       <section className="grid gap-4 sm:grid-cols-4">
-        <Field label="GSM">
-          <Input name="gsm" inputMode="numeric" defaultValue={values.gsm} />
-        </Field>
-        <Field label="MOQ (pieces)">
-          <Input name="moq" inputMode="numeric" defaultValue={values.moq} required />
-        </Field>
-        <Field label="Lead time (days)">
-          <Input name="leadTimeDays" inputMode="numeric" defaultValue={values.leadTimeDays} required />
-        </Field>
         <Field label="Currency">
           <Select name="currency" defaultValue={values.currency}>
             {currencies.map((c) => (
@@ -103,50 +106,44 @@ export function ProductForm({ mode, values, families, locales, currencies }: Pro
             ))}
           </Select>
         </Field>
-        <Field label="Sample unit price" hint="Plain decimal, e.g. 3.00">
-          <Input name="sampleUnitPrice" inputMode="decimal" defaultValue={values.sampleUnitPrice} required />
+        <Field label="Retail price" hint="Per piece, e.g. 220.00">
+          <Input name="price" inputMode="decimal" defaultValue={values.price} required />
         </Field>
-        <Field label="Floor unit price" hint="Lowest goods price a discount may reach">
-          <Input name="floorUnitPrice" inputMode="decimal" defaultValue={values.floorUnitPrice} />
+        <Field label="Minimum price" hint="Lowest per-piece price any offer may reach">
+          <Input name="minPrice" inputMode="decimal" defaultValue={values.minPrice} />
         </Field>
-        <label className="flex items-center gap-2 self-end pb-2 text-sm">
-          <input type="checkbox" name="active" defaultChecked={values.active} /> Active (can be quoted)
+        <Field label="Lead time (days)" hint="Dispatch, or making time if made to order">
+          <Input name="leadTimeDays" inputMode="numeric" defaultValue={values.leadTimeDays} required />
+        </Field>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="madeToOrder" defaultChecked={values.madeToOrder} /> Made to order (can sell without stock)
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="active" defaultChecked={values.active} /> Active (shown and sold)
         </label>
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-semibold">Price tiers (ex-works, per piece)</h2>
+        <h2 className="text-sm font-semibold">Variants (size, colour, stock)</h2>
+        <p className="text-xs text-muted-foreground">Each size and colour gets its own SKU. Stock changes do not create a new product version.</p>
         <div className="flex flex-col gap-2">
-          {tiers.map((tier, index) => (
-            <div key={index} className="flex items-center gap-2">
-              <Input
-                aria-label={`Tier ${index + 1} minimum quantity`}
-                name={`tiers.${index}.minQty`}
-                inputMode="numeric"
-                placeholder="From qty"
-                defaultValue={tier.minQty}
-                className="w-32"
-              />
-              <span className="text-sm text-muted-foreground">pieces and up at</span>
-              <Input
-                aria-label={`Tier ${index + 1} unit price`}
-                name={`tiers.${index}.unitPrice`}
-                inputMode="decimal"
-                placeholder="1.95"
-                defaultValue={tier.unitPrice}
-                className="w-28"
-              />
-              {tiers.length > 1 ? (
-                <Button type="button" variant="ghost" size="sm" onClick={() => setTiers(tiers.filter((_, i) => i !== index))}>
+          {variants.map((variant, index) => (
+            <div key={index} className="flex flex-wrap items-center gap-2">
+              <Input aria-label={`Variant ${index + 1} size`} name={`variants.${index}.size`} placeholder="M" defaultValue={variant.size} className="w-28" />
+              <Input aria-label={`Variant ${index + 1} colour`} name={`variants.${index}.colour`} placeholder="Pink" defaultValue={variant.colour} className="w-40" />
+              <Input aria-label={`Variant ${index + 1} stock`} name={`variants.${index}.stock`} inputMode="numeric" placeholder="0" defaultValue={variant.stock} className="w-24" />
+              <span className="text-xs text-muted-foreground">in stock</span>
+              {variants.length > 1 ? (
+                <Button type="button" variant="ghost" size="sm" onClick={() => setVariants(variants.filter((_, i) => i !== index))}>
                   Remove
                 </Button>
               ) : null}
             </div>
           ))}
         </div>
-        {tiers.length < 20 ? (
-          <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setTiers([...tiers, { minQty: "", unitPrice: "" }])}>
-            Add tier
+        {variants.length < 100 ? (
+          <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setVariants([...variants, EMPTY_VARIANT])}>
+            Add variant
           </Button>
         ) : null}
       </section>

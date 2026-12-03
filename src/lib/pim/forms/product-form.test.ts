@@ -3,10 +3,9 @@ import type { FamilyAttribute } from "../attributes";
 import { parseProductForm } from "./product-form";
 
 const attrs: FamilyAttribute[] = [
-  { code: "marketing_name", label: "Marketing name", type: "text", localizable: true, options: [], validation: {}, groupCode: "content", required: true, position: 0 },
-  { code: "colour_options", label: "Colours", type: "multiselect", localizable: false, options: [{ code: "natural", label: "Natural" }, { code: "black", label: "Black" }], validation: {}, groupCode: "specs", required: true, position: 1 },
-  { code: "print_area", label: "Print area", type: "measurement", localizable: false, options: [], validation: { units: ["cm"] }, groupCode: "specs", required: false, position: 2 },
-  { code: "max_print_colours", label: "Max colours", type: "integer", localizable: false, options: [], validation: {}, groupCode: "specs", required: false, position: 3 },
+  { code: "neckline", label: "Neckline", type: "select", localizable: false, options: [{ code: "round", label: "Round" }], validation: {}, groupCode: "design", required: true, position: 0 },
+  { code: "embellishment", label: "Embellishment", type: "multiselect", localizable: false, options: [{ code: "thread", label: "Thread" }, { code: "zari", label: "Zari" }], validation: {}, groupCode: "design", required: true, position: 1 },
+  { code: "tagline", label: "Tagline", type: "text", localizable: true, options: [], validation: {}, groupCode: "content", required: false, position: 2 },
 ];
 
 function form(entries: [string, string][]) {
@@ -15,68 +14,74 @@ function form(entries: [string, string][]) {
   return fd;
 }
 
-describe("parseProductForm", () => {
-  it("parses money as strings and builds attributes", () => {
+describe("DW-01 parseProductForm", () => {
+  it("parses money as strings, variants, lists and attributes", () => {
     const { input, errors } = parseProductForm(
       form([
-        ["sku", "ct-009"],
-        ["name", "Bag"],
-        ["familyCode", "tote_bags"],
-        ["moq", "200"],
-        ["leadTimeDays", "25"],
-        ["currency", "EUR"],
-        ["sampleUnitPrice", "3.00"],
-        ["floorUnitPrice", ""],
+        ["sku", "lg-200"],
+        ["name", "Lehenga"],
+        ["familyCode", "ethnicwear"],
+        ["category", "Lehenga"],
+        ["occasions", "Wedding, Sangeet ,"],
+        ["colours", ""],
+        ["leadTimeDays", "4"],
+        ["currency", "USD"],
+        ["price", "220.00"],
+        ["minPrice", ""],
+        ["madeToOrder", "false"],
         ["active", "on"],
-        ["tiers.0.minQty", "200"],
-        ["tiers.0.unitPrice", "2.20"],
-        ["tiers.1.minQty", ""],
-        ["tiers.1.unitPrice", ""],
-        ["tiers.2.minQty", "500"],
-        ["tiers.2.unitPrice", "1.95"],
-        ["attr.marketing_name@de", "Tragetasche"],
-        ["attr.marketing_name@en", ""],
-        ["attr.colour_options", "natural"],
-        ["attr.colour_options", "black"],
-        ["attr.print_area.amount", "30"],
-        ["attr.print_area.unit", "cm"],
-        ["attr.max_print_colours", "4"],
+        ["variants.0.size", "S"],
+        ["variants.0.colour", "Pink"],
+        ["variants.0.stock", "2"],
+        ["variants.1.size", ""],
+        ["variants.1.colour", ""],
+        ["variants.1.stock", ""],
+        ["variants.2.size", "M"],
+        ["variants.2.colour", "Pink"],
+        ["variants.2.stock", ""],
+        ["attr.neckline", "round"],
+        ["attr.embellishment", "thread"],
+        ["attr.embellishment", "zari"],
+        ["attr.tagline@en", "Light and bright"],
       ]),
       attrs,
-      ["en", "de"],
+      ["en"],
     );
     expect(errors).toEqual([]);
     expect(input).toMatchObject({
-      sku: "ct-009",
-      sampleUnitPrice: 300,
-      floorUnitPrice: null,
+      sku: "lg-200",
+      price: 22000,
+      minPrice: null,
+      madeToOrder: false,
       active: true,
-      tiers: [
-        { minQty: 200, unitPrice: 220 },
-        { minQty: 500, unitPrice: 195 },
+      occasions: ["Wedding", "Sangeet"],
+      variants: [
+        { size: "S", colour: "Pink", stock: 2 },
+        { size: "M", colour: "Pink", stock: 0 },
       ],
-      attributes: {
-        common: { colour_options: ["natural", "black"], print_area: { amount: "30", unit: "cm" }, max_print_colours: 4 },
-        locales: { de: { marketing_name: "Tragetasche" } },
-      },
+      attributes: { common: { neckline: "round", embellishment: ["thread", "zari"] }, locales: { en: { tagline: "Light and bright" } } },
     });
   });
 
   it("collects readable errors", () => {
     const { input, errors } = parseProductForm(
       form([
-        ["currency", "EUR"],
-        ["moq", "2.5"],
-        ["sampleUnitPrice", "3,00"],
-        ["tiers.0.minQty", "100"],
-        ["tiers.0.unitPrice", "abc"],
+        ["currency", "USD"],
+        ["price", "3,00"],
+        ["variants.0.size", "M"],
+        ["variants.0.colour", ""],
+        ["variants.1.size", "L"],
+        ["variants.1.colour", "Red"],
+        ["variants.1.stock", "two"],
       ]),
       null,
       ["en"],
     );
     expect(input).toBeUndefined();
-    expect(errors.join(" | ")).toMatch(/MOQ must be a whole number[\s\S]*Lead time is required/);
-    expect(errors.join(" ")).toContain("Sample unit price");
-    expect(errors.join(" ")).toContain("Tier 1 price");
+    const text = errors.join(" | ");
+    expect(text).toContain("Variant 1 needs a size and a colour");
+    expect(text).toContain("Variant 2 stock must be a whole number");
+    expect(text).toContain("Lead time is required");
+    expect(text).toContain("Price");
   });
 });
