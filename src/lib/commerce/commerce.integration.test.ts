@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { DbHandle } from "@/lib/db/client";
-import { conversations, orders, salesPolicies } from "@/lib/db/schema";
+import { buyerAccounts, conversations, customers, merchants, orderLineItems, orders, productVariants, products, salesPolicies } from "@/lib/db/schema";
 import { listProducts } from "@/lib/pim/service";
 import { seedDemo } from "@/lib/demo/seed";
 import { createTestDb } from "@/test/db";
-import { addToCart, getCart, openPayLink, setCartDiscount, startCheckout } from "./index";
+import { addToCart, getCart, openPayLink, setCartDiscount, setCartQuantity, startCheckout } from "./index";
 import { FakeStripe } from "@/lib/stripe";
 import { FakeSetupGateway, runStripeSetup, WEBHOOK_EVENTS } from "@/lib/stripe/setup";
 
@@ -147,6 +147,169 @@ describe("DW-09 cart and checkout", () => {
     await handle.db.update(salesPolicies).set({ maxAutoDiscountBps: 500 }).where(eq(salesPolicies.merchantId, merchantId));
     expect(result).toEqual({ kind: "unavailable" });
     expect(gateway.created).toHaveLength(0);
+  });
+
+  it("returns no cart before anything is added and refuses an unknown conversation", async () => {
+    expect(await getCart(handle.db, merchantId, (await conversation("no-cart")).id)).toBeNull();
+    await expect(getCart(handle.db, merchantId, crypto.randomUUID())).rejects.toMatchObject({ code: "not_found" });
+    await expect(addToCart(handle.db, merchantId, crypto.randomUUID(), { sku, size, colour, quantity: 1 })).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("refuses out-of-range quantities and unknown products, sizes and colours", async () => {
+    const conv = await conversation("bad-input");
+    for (const quantity of [0, 51, 1.5]) {
+      await expect(addToCart(handle.db, merchantId, conv.id, { sku, size, colour, quantity })).rejects.toMatchObject({ code: "refused" });
+    }
+    await expect(addToCart(handle.db, merchantId, conv.id, { sku: "NO-SUCH-SKU", size, colour, quantity: 1 })).rejects.toMatchObject({ code: "not_found" });
+    await expect(addToCart(handle.db, merchantId, conv.id, { sku, size: "XXXXL", colour, quantity: 1 })).rejects.toMatchObject({ code: "not_found" });
+    await expect(addToCart(handle.db, merchantId, conv.id, { sku, size, colour: "Ultraviolet", quantity: 1 })).rejects.toMatchObject({ code: "not_found" });
+    expect((await getCart(handle.db, merchantId, conv.id))?.lines ?? []).toHaveLength(0);
+  });
+
+  it("merges a repeated item into one line, matching SKU, size and colour without case", async () => {
+    const conv = await conversation("merge");
+    await addToCart(handle.db, merchantId, conv.id, { sku, size, colour, quantity: 1 });
+    const cart = await addToCart(handle.db, merchantId, conv.id, { sku: sku.toLowerCase(), size: size.toUpperCase(), colour: colour.toUpperCase(), quantity: 1 });
+    expect(cart.lines).toHaveLength(1);
+    expect(cart.lines[0].quantity).toBe(2);
+    expect(cart.lines[0].lineTotal).toBe(cart.lines[0].unitPrice * 2);
+  });
+
+  it("changes and removes cart lines, re-pricing from the catalogue and refusing bad changes", async () => {
+    const products = await listProducts(handle.db, merchantId);
+    const pairs = products.flatMap((product) => product.stock.filter((variant) => variant.stock >= 3).map((variant) => ({ sku: product.sku, size: variant.size, colour: variant.colour, stock: variant.stock })));
+    if (pairs.length < 2) throw new Error("Seeded catalogue needs two variants with stock of at least 3.");
+    const [first, second] = pairs;
+    const conv = await conversation("quantities");
+    await addToCart(handle.db, merchantId, conv.id, { sku: first.sku, size: first.size, colour: first.colour, quantity: 1 });
+    const both = await addToCart(handle.db, merchantId, conv.id, { sku: second.sku, size: second.size, colour: second.colour, quantity: 1 });
+    const [lineA, lineB] = both.lines;
+
+    for (const quantity of [-1, 51, 2.5]) {
+      await expect(setCartQuantity(handle.db, merchantId, conv.id, lineA.id, quantity)).rejects.toMatchObject({ code: "refused" });
+    }
+    await expect(setCartQuantity(handle.db, merchantId, conv.id, crypto.randomUUID(), 1)).rejects.toMatchObject({ code: "not_found" });
+    await expect(setCartQuantity(handle.db, merchantId, conv.id, lineA.id, first.stock + 1)).rejects.toMatchObject({ code: "refused" });
+
+    const doubled = await setCartQuantity(handle.db, merchantId, conv.id, lineA.id, 2);
+    const changed = doubled.lines.find((line) => line.sku === first.sku && line.size === first.size && line.colour === first.colour)!;
+    expect(changed.quantity).toBe(2);
+    expect(doubled.subtotal).toBe(doubled.lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0));
+
+    const onlyA = await setCartQuantity(handle.db, merchantId, conv.id, doubled.lines.find((line) => line.sku === second.sku && line.size === second.size && line.colour === second.colour)!.id, 0);
+    expect(onlyA.lines).toHaveLength(1);
+    expect(onlyA.lines[0]).toMatchObject({ sku: first.sku, quantity: 2 });
+    expect(lineB.id).not.toBe(onlyA.lines[0].id);
+
+    const empty = await setCartQuantity(handle.db, merchantId, conv.id, onlyA.lines[0].id, 0);
+    expect(empty).toMatchObject({ lines: [], subtotal: 0, discountTotal: 0, total: 0 });
+    await expect(setCartDiscount(handle.db, merchantId, conv.id, 5)).rejects.toMatchObject({ code: "empty" });
+    await expect(startCheckout(handle.db, merchantId, conv.id)).rejects.toMatchObject({ code: "empty" });
+  });
+
+  it("refuses discounts outside 0% to 90% before touching the cart", async () => {
+    const conv = await conversation("discount-range");
+    await addToCart(handle.db, merchantId, conv.id, { sku, size, colour, quantity: 1 });
+    for (const percent of [-1, 91, Number.NaN, Number.POSITIVE_INFINITY]) {
+      await expect(setCartDiscount(handle.db, merchantId, conv.id, percent)).rejects.toMatchObject({ code: "refused" });
+    }
+  });
+
+  it("links a signed-in buyer's order to their customer and buyer account and prefills their email", async () => {
+    const [customer] = await handle.db.insert(customers).values({ merchantId, name: "Asha Test", email: `asha-${crypto.randomUUID()}@mail.example` }).returning();
+    const [account] = await handle.db.insert(buyerAccounts).values({ merchantId, email: customer.email!, passwordHash: "not-used-in-this-test", customerId: customer.id }).returning();
+    const conv = await conversation("signed-in");
+    await handle.db.update(conversations).set({ customerId: customer.id }).where(eq(conversations.id, conv.id));
+    await addToCart(handle.db, merchantId, conv.id, { sku, size, colour, quantity: 1 });
+    const started = await startCheckout(handle.db, merchantId, conv.id);
+    const [order] = await handle.db.select().from(orders).where(eq(orders.id, started.orderId));
+    expect(order).toMatchObject({ customerId: customer.id, buyerAccountId: account.id });
+    const gateway = new FakeStripe();
+    expect((await openPayLink(handle.db, merchantId, started.payCode, { gateway, appBaseUrl: "https://shop.example/some/path" })).kind).toBe("redirect");
+    expect(gateway.created[0].params.customer_email).toBe(customer.email);
+    expect(gateway.created[0].params.success_url).toBe(`https://shop.example/pay/${started.payCode}/thanks?session_id={CHECKOUT_SESSION_ID}`);
+  });
+
+  describe("pay links that must not create a Stripe session", () => {
+    async function pendingOrder(label: string) {
+      const conv = await conversation(label);
+      await addToCart(handle.db, merchantId, conv.id, { sku, size, colour, quantity: 1 });
+      return startCheckout(handle.db, merchantId, conv.id);
+    }
+    const open = (code: string, gateway = new FakeStripe()) => openPayLink(handle.db, merchantId, code, { gateway, appBaseUrl: "https://shop.example" });
+
+    it("treats malformed and unknown codes as not found", async () => {
+      const gateway = new FakeStripe();
+      for (const code of ["", "abc", "abcdefghijkl", "ABCDEFGHIJK1", "ABCDEFGHIJKLM"]) expect(await open(code, gateway)).toEqual({ kind: "not_found" });
+      expect(await open("ABCDEFGHIJKL", gateway)).toEqual({ kind: "not_found" });
+      expect(gateway.created).toHaveLength(0);
+    });
+
+    it("treats cancelled orders as expired and marks a lapsed order expired once", async () => {
+      const cancelled = await pendingOrder("pay-cancelled");
+      await handle.db.update(orders).set({ status: "cancelled" }).where(eq(orders.id, cancelled.orderId));
+      expect(await open(cancelled.payCode)).toEqual({ kind: "expired" });
+
+      const lapsed = await pendingOrder("pay-lapsed");
+      await handle.db.update(orders).set({ payExpiresAt: new Date(Date.now() - 1000) }).where(eq(orders.id, lapsed.orderId));
+      expect(await open(lapsed.payCode)).toEqual({ kind: "expired" });
+      expect((await handle.db.select().from(orders).where(eq(orders.id, lapsed.orderId)))[0].status).toBe("expired");
+      expect(await open(lapsed.payCode)).toEqual({ kind: "expired" });
+    });
+
+    it("refuses refunded orders, lines that lost their product, inactive products and short stock", async () => {
+      const refunded = await pendingOrder("pay-refunded");
+      await handle.db.update(orders).set({ status: "refunded" }).where(eq(orders.id, refunded.orderId));
+      expect(await open(refunded.payCode)).toEqual({ kind: "unavailable" });
+
+      const orphan = await pendingOrder("pay-orphan-line");
+      await handle.db.update(orderLineItems).set({ variantId: null }).where(eq(orderLineItems.orderId, orphan.orderId));
+      expect(await open(orphan.payCode)).toEqual({ kind: "unavailable" });
+
+      const inactive = await pendingOrder("pay-inactive");
+      const [line] = await handle.db.select().from(orderLineItems).where(eq(orderLineItems.orderId, inactive.orderId));
+      await handle.db.update(products).set({ active: false }).where(eq(products.id, line.productId!));
+      try {
+        expect(await open(inactive.payCode)).toEqual({ kind: "unavailable" });
+      } finally {
+        await handle.db.update(products).set({ active: true }).where(eq(products.id, line.productId!));
+      }
+
+      const short = await pendingOrder("pay-short-stock");
+      const [shortLine] = await handle.db.select().from(orderLineItems).where(eq(orderLineItems.orderId, short.orderId));
+      const [variant] = await handle.db.select().from(productVariants).where(eq(productVariants.id, shortLine.variantId!));
+      const [product] = await handle.db.select().from(products).where(eq(products.id, shortLine.productId!));
+      if (!product.madeToOrder) {
+        await handle.db.update(productVariants).set({ stock: 0 }).where(eq(productVariants.id, variant.id));
+        try {
+          expect(await open(short.payCode)).toEqual({ kind: "unavailable" });
+        } finally {
+          await handle.db.update(productVariants).set({ stock: variant.stock }).where(eq(productVariants.id, variant.id));
+        }
+      }
+    });
+
+    it("reports a paid previous session as confirming instead of opening a second one", async () => {
+      const order = await pendingOrder("pay-confirming");
+      const gateway = new FakeStripe();
+      expect((await open(order.payCode, gateway)).kind).toBe("redirect");
+      gateway.complete(gateway.created[0].id);
+      expect(await open(order.payCode, gateway)).toEqual({ kind: "confirming" });
+      expect(gateway.created).toHaveLength(1);
+    });
+
+    it("refuses when the seller serves no countries", async () => {
+      const order = await pendingOrder("pay-no-countries");
+      const [merchant] = await handle.db.select().from(merchants).where(eq(merchants.id, merchantId));
+      await handle.db.update(merchants).set({ countriesServed: [] }).where(eq(merchants.id, merchantId));
+      const gateway = new FakeStripe();
+      try {
+        expect(await open(order.payCode, gateway)).toEqual({ kind: "unavailable" });
+      } finally {
+        await handle.db.update(merchants).set({ countriesServed: merchant.countriesServed }).where(eq(merchants.id, merchantId));
+      }
+      expect(gateway.created).toHaveLength(0);
+    });
   });
 
   it("creates Stripe setup objects once and refreshes existing webhook event subscriptions", async () => {

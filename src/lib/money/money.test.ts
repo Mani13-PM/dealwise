@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   applyBasisPointsHalfUp,
+  assertMinor,
+  currencyExponent,
   formatMoney,
+  isCurrency,
+  mulMinor,
+  sumMinor,
   minorToDecimalString,
   MoneyError,
   parseDecimalToMinor,
@@ -52,5 +57,47 @@ describe("applyBasisPointsHalfUp", () => {
 
   it("rejects negative input", () => {
     expect(() => applyBasisPointsHalfUp(-1, 100)).toThrow(MoneyError);
+    expect(() => applyBasisPointsHalfUp(100, -1)).toThrow(MoneyError);
+  });
+
+  it("rejects fractional basis points and an intermediate past the safe-integer limit", () => {
+    expect(() => applyBasisPointsHalfUp(100, 2.5)).toThrow(MoneyError);
+    expect(() => applyBasisPointsHalfUp(Number.MAX_SAFE_INTEGER, 10_000)).toThrow(MoneyError);
+  });
+});
+
+describe("checked arithmetic", () => {
+  it("accepts only safe integers of minor units", () => {
+    expect(assertMinor(0)).toBe(0);
+    expect(assertMinor(-250)).toBe(-250);
+    for (const bad of [1.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1]) {
+      expect(() => assertMinor(bad)).toThrow(MoneyError);
+    }
+  });
+
+  it("multiplies and sums without floating point drift", () => {
+    expect(mulMinor(1999, 3)).toBe(5997);
+    expect(sumMinor([1999, 1, 0])).toBe(2000);
+    expect(sumMinor([])).toBe(0);
+  });
+
+  it("refuses fractional counts, fractional addends and overflowing results", () => {
+    expect(() => mulMinor(1999, 1.5)).toThrow(MoneyError);
+    expect(() => mulMinor(Number.MAX_SAFE_INTEGER, 2)).toThrow(MoneyError);
+    expect(() => sumMinor([100, 0.5])).toThrow(MoneyError);
+    expect(() => sumMinor([Number.MAX_SAFE_INTEGER, 1])).toThrow(MoneyError);
+  });
+});
+
+describe("currencies", () => {
+  it("knows the supported currencies and their exponents", () => {
+    expect(isCurrency("USD")).toBe(true);
+    expect(isCurrency("usd")).toBe(false);
+    expect(isCurrency("JPY")).toBe(false);
+    expect(currencyExponent("USD")).toBe(2);
+  });
+
+  it("refuses more decimal places than the currency allows", () => {
+    expect(() => parseDecimalToMinor("1.999", "USD")).toThrow(/more than 2 decimal places/);
   });
 });

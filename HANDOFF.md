@@ -24,7 +24,8 @@ The code integration and planned Vercel Production Branch is
 the default documentation branch or stale `master` baseline for feature code
 or deployment. First deployment remains separate from this merge and still
 requires owner approval. DW-13, DW-14 and DW-18 worktrees are local and not
-pushed. Docs PR #1 remains open.
+pushed. Docs PR #1 was closed unmerged on 5 Dec 2026: its commits were already
+in `feat/dw-20-buyer-accounts` through the stacked DW-06 to DW-11 branches.
 
 ## How to pick up the next ticket
 
@@ -35,7 +36,8 @@ pushed. Docs PR #1 remains open.
 3. Write the ticket's tests first (listed at the end of its pseudocode file),
    then the code. Schema changes get their own migration:
    `pnpm drizzle-kit generate --name dw11_<change>`.
-4. Done when `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build` are
+4. Done when `pnpm typecheck`, `pnpm lint`, `pnpm test:coverage` (which runs
+   every test and checks the coverage thresholds) and `pnpm build` are
    green (and `pnpm test:e2e` for screen changes), one mutation check fails a test, and the ticket's section is added
    to `docs/TEST-PLAN.md` and its status updated in `docs/TICKETS.md`.
 5. DW-09 is merged. After DW-11, stop and ask the owner before deployment.
@@ -100,11 +102,16 @@ mutation check disabled the flagging branch and the regression test failed as
 expected; the branch was restored and the webhook tests passed again. No live
 Stripe calls were made. PR #3 is merged; the work is not deployed.
 
-Test coverage is not measured yet. The 242 passing tests are unit and
-integration results, not a claim that every file or branch has a test. There
-is no coverage provider, report or threshold configured in Vitest. Follow up
-by adding V8 coverage with all `src` files included, recording the baseline,
-then adding focused tests for the uncovered paths before setting thresholds.
+Test coverage is measured (branch `chore/test-coverage`): `pnpm test:coverage`
+runs Vitest with V8 coverage of every `src` file and fails below the
+thresholds in `vitest.config.mts`. Baseline 62.0/50.4/62.0/64.2
+(statements/branches/functions/lines, 242 tests); after focused tests for
+webhooks, cart and pay links, the Stripe gateway, identity, money and chat
+cards it is 66.3/55.3/65.4/67.1 with 293 tests, and 93.5/88.6/92.9/95.1 for
+`src/lib/{commerce,stripe,buyers,auth,money,rules}`. Thresholds sit just under
+those. `.github/workflows/ci.yml` runs typecheck, lint and coverage on pushes
+to work branches and on PRs. Details: the Coverage section of
+`docs/TEST-PLAN.md`. Raise thresholds as tickets add tests; never lower them.
 
 DW-11 PR #3 is merged. The integration and planned Vercel Production Branch
 is `feat/dw-20-buyer-accounts`; `master` remains the old `mini-pim` baseline

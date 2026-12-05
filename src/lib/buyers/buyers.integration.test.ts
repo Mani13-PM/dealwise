@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { findCustomerByVerifiedIdentity } from "@/lib/crm";
 import type { DbHandle } from "@/lib/db/client";
-import { buyerAccounts, customers } from "@/lib/db/schema";
+import { buyerAccounts, conversations, customers } from "@/lib/db/schema";
 import { seedDemo } from "@/lib/demo/seed";
 import { handleChatMessages, handleChatPost, newVisitorId, readVisitorId, signVisitorId, VISITOR_COOKIE, type ChatContext, type ChatEvent, type ChatMessage } from "@/lib/storefront";
 import { createTestDb } from "@/test/db";
@@ -173,6 +173,21 @@ describe("DW-20 sign up, sign in, sign out", () => {
   });
 });
 
+describe("DW-20 attaching a buyer to a browser's chat", () => {
+  it("does nothing without a visitor id or a chat, and keeps a buyer's own chat on the same visitor id", async () => {
+    const account = await signUp(handle.db, merchantId, { name: "Ira", email: email("ira"), password: "a long enough password" });
+    expect(await attachBuyerToVisitor(handle.db, merchantId, null, account.customerId)).toBeNull();
+    expect(await attachBuyerToVisitor(handle.db, merchantId, newVisitorId(), account.customerId)).toBeNull();
+
+    const visitor = newVisitorId();
+    const [conversation] = await handle.db.insert(conversations).values({ merchantId, channel: "web", externalId: visitor }).returning();
+    // First sign-in links the guest chat; signing in again on the same browser keeps it.
+    expect(await attachBuyerToVisitor(handle.db, merchantId, visitor, account.customerId)).toBeNull();
+    expect((await handle.db.select().from(conversations).where(eq(conversations.id, conversation.id)))[0].customerId).toBe(account.customerId);
+    expect(await attachBuyerToVisitor(handle.db, merchantId, visitor, account.customerId)).toBeNull();
+  });
+});
+
 describe("DW-20 sessions", () => {
   it("treats a tampered, foreign, expired or revoked cookie as a guest", async () => {
     const account = await signUp(handle.db, merchantId, { name: "Sam", email: email("sam"), password: "a long enough password" });
@@ -277,5 +292,22 @@ describe("DW-20 demo buyers", () => {
 
   it("does nothing without a demo password", async () => {
     await expect(seedDemoBuyers(handle.db, merchantId, undefined)).resolves.toBe(0);
+  });
+
+  it("refuses a demo password that is too short", async () => {
+    await expect(seedDemoBuyers(handle.db, merchantId, "short")).rejects.toThrow(/DEMO_BUYER_PASSWORD/);
+  });
+
+  it("gives no demo sign-in to a real (non-fictional) customer with a demo email", async () => {
+    const [demo] = await handle.db.select().from(customers).where(eq(customers.email, "priya.shah@mail.example"));
+    await handle.db.delete(buyerAccounts).where(eq(buyerAccounts.customerId, demo.id));
+    await handle.db.update(customers).set({ fictional: false }).where(eq(customers.id, demo.id));
+    try {
+      await seedDemoBuyers(handle.db, merchantId, DEMO_PASSWORD);
+      expect(await handle.db.select().from(buyerAccounts).where(eq(buyerAccounts.customerId, demo.id))).toHaveLength(0);
+    } finally {
+      await handle.db.update(customers).set({ fictional: true }).where(eq(customers.id, demo.id));
+      await seedDemoBuyers(handle.db, merchantId, DEMO_PASSWORD);
+    }
   });
 });

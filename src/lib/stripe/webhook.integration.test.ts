@@ -200,6 +200,116 @@ describe("DW-11 Stripe webhook", () => {
     expect(await handle.db.select().from(usageEvents).where(eq(usageEvents.orderId, partial.order.id))).toHaveLength(1);
   });
 
+  it("needs a signature header and at least one configured secret", async () => {
+    const body = Buffer.from(JSON.stringify({ id: "evt_unsigned" }));
+    expect(await receiveStripeWebhook(handle.db, body, null, { shop: SECRET })).toBe(400);
+    const signature = Stripe.webhooks.generateTestHeaderString({ payload: body.toString(), secret: SECRET });
+    expect(await receiveStripeWebhook(handle.db, body, signature, {})).toBe(500);
+    expect(await receiveStripeWebhook(handle.db, body, signature, { shop: "  ", billing: "" })).toBe(500);
+  });
+
+  it("accepts an event signed with the billing secret when the shop secret differs", async () => {
+    const fixture = await paidFixture("billing-secret");
+    const billingSecret = "whsec_dealwise_dw11_billing_secret";
+    const body = JSON.stringify(sessionEvent("checkout.session.completed", fixture));
+    const signature = Stripe.webhooks.generateTestHeaderString({ payload: body, secret: billingSecret });
+    expect(await receiveStripeWebhook(handle.db, Buffer.from(body), signature, { shop: SECRET, billing: billingSecret })).toBe(200);
+    expect(await receiveStripeWebhook(handle.db, Buffer.from(body), signature, { shop: SECRET })).toBe(400);
+    const [order] = await handle.db.select().from(orders).where(eq(orders.id, fixture.order.id));
+    expect(order.status).toBe("paid");
+  });
+
+  it("rolls back every business write and records a failed event when handling throws, then succeeds on retry", async () => {
+    const fixture = await paidFixture("handler-error");
+    // Signed but malformed: a numeric currency throws after stock was taken inside the transaction.
+    const broken = sessionEvent("checkout.session.completed", fixture, { currency: 840 });
+    expect(await send(broken)).toBe(500);
+    const [order] = await handle.db.select().from(orders).where(eq(orders.id, fixture.order.id));
+    const [stock] = await handle.db.select({ stock: productVariants.stock }).from(productVariants).where(eq(productVariants.id, fixture.line.variantId!));
+    const [row] = await handle.db.select().from(stripeEvents).where(eq(stripeEvents.id, broken.id));
+    expect(order.status).toBe("pending_payment");
+    expect(stock.stock).toBe(fixture.initialStock);
+    expect(await handle.db.select().from(usageEvents).where(eq(usageEvents.orderId, order.id))).toHaveLength(0);
+    expect(row).toMatchObject({ status: "failed", errorCode: "handler_error", account: "shop" });
+
+    // A Stripe retry of the same event id with a good body is processed, not skipped.
+    expect(await send({ ...sessionEvent("checkout.session.completed", fixture), id: broken.id })).toBe(200);
+    const [retried] = await handle.db.select().from(stripeEvents).where(eq(stripeEvents.id, broken.id));
+    expect(retried.status).toBe("processed");
+  });
+
+  it("marks delayed payments paid and flags delayed failures", async () => {
+    const delayed = await paidFixture("async-paid");
+    expect(await send(sessionEvent("checkout.session.completed", delayed, { payment_status: "unpaid" }))).toBe(200);
+    expect((await handle.db.select().from(orders).where(eq(orders.id, delayed.order.id)))[0].status).toBe("pending_payment");
+    expect(await send(sessionEvent("checkout.session.async_payment_succeeded", delayed))).toBe(200);
+    expect((await handle.db.select().from(orders).where(eq(orders.id, delayed.order.id)))[0].status).toBe("paid");
+
+    const failed = await paidFixture("async-failed");
+    expect(await send(sessionEvent("checkout.session.async_payment_failed", failed, { payment_status: "unpaid" }))).toBe(200);
+    const [failedOrder] = await handle.db.select().from(orders).where(eq(orders.id, failed.order.id));
+    expect(failedOrder).toMatchObject({ status: "pending_payment" });
+    expect(failedOrder.flags).toEqual(["payment_failed_attempt"]);
+    // A second failure doesn't repeat the flag.
+    await send(sessionEvent("checkout.session.async_payment_failed", failed, { payment_status: "unpaid" }));
+    expect((await handle.db.select().from(orders).where(eq(orders.id, failed.order.id)))[0].flags).toEqual(["payment_failed_attempt"]);
+
+    // A late failure for an order that is already paid leaves it alone.
+    expect(await send(sessionEvent("checkout.session.async_payment_failed", delayed))).toBe(200);
+    const [stillPaid] = await handle.db.select().from(orders).where(eq(orders.id, delayed.order.id));
+    expect(stillPaid.status).toBe("paid");
+    expect(stillPaid.flags).not.toContain("payment_failed_attempt");
+  });
+
+  it("ignores subscription Checkout, unhandled event types and sessions whose order ids disagree", async () => {
+    const fixture = await paidFixture("ignored");
+    const subscription = sessionEvent("checkout.session.completed", fixture, { mode: "subscription" });
+    const unhandled = sessionEvent("customer.created", fixture);
+    const mismatched = sessionEvent("checkout.session.completed", fixture, { client_reference_id: crypto.randomUUID() });
+    const noMerchant = sessionEvent("checkout.session.completed", fixture, { metadata: { order_id: fixture.order.id } });
+    for (const event of [subscription, unhandled, mismatched, noMerchant]) expect(await send(event)).toBe(200);
+    const rows = await handle.db.select().from(stripeEvents);
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    expect(byId.get(subscription.id)).toMatchObject({ status: "ignored", account: "billing" });
+    expect(byId.get(unhandled.id)).toMatchObject({ status: "ignored", account: "shop" });
+    expect(byId.get(mismatched.id)?.status).toBe("ignored");
+    expect(byId.get(noMerchant.id)?.status).toBe("ignored");
+    expect((await handle.db.select().from(orders).where(eq(orders.id, fixture.order.id)))[0].status).toBe("pending_payment");
+  });
+
+  it("files invoice and subscription events under the billing account", async () => {
+    const event = (type: string) => ({ id: `evt_${crypto.randomUUID().replaceAll("-", "")}`, object: "event", api_version: "2026-11-18.endive", created: 1, livemode: false, pending_webhooks: 1, request: null, type, data: { object: { id: `obj_${crypto.randomUUID()}`, object: "invoice" } } });
+    const invoice = event("invoice.paid");
+    const subscription = event("customer.subscription.updated");
+    expect(await send(invoice)).toBe(200);
+    expect(await send(subscription)).toBe(200);
+    const rows = await handle.db.select().from(stripeEvents);
+    expect(rows.find((row) => row.id === invoice.id)).toMatchObject({ account: "billing", status: "ignored" });
+    expect(rows.find((row) => row.id === subscription.id)).toMatchObject({ account: "billing", status: "ignored" });
+  });
+
+  it("ignores payment failures and refunds that don't match an order", async () => {
+    const base = { object: "event", api_version: "2026-11-18.endive", created: 1, livemode: false, pending_webhooks: 1, request: null };
+    const failedNoMetadata = { ...base, id: `evt_${crypto.randomUUID().replaceAll("-", "")}`, type: "payment_intent.payment_failed", data: { object: { id: "pi_x", object: "payment_intent", metadata: {} } } };
+    const refundUnknown = { ...base, id: `evt_${crypto.randomUUID().replaceAll("-", "")}`, type: "charge.refunded", data: { object: { id: "ch_x", object: "charge", amount: 1000, amount_refunded: 1000, payment_intent: "pi_unknown_order" } } };
+    expect(await send(failedNoMetadata)).toBe(200);
+    expect(await send(refundUnknown)).toBe(200);
+    const rows = await handle.db.select().from(stripeEvents);
+    expect(rows.find((row) => row.id === failedNoMetadata.id)?.status).toBe("ignored");
+    expect(rows.find((row) => row.id === refundUnknown.id)?.status).toBe("ignored");
+  });
+
+  it("does not refund an order that was never paid", async () => {
+    const fixture = await paidFixture("refund-unpaid");
+    const paymentIntent = `pi_${crypto.randomUUID().replaceAll("-", "")}`;
+    await handle.db.update(orders).set({ stripePaymentIntentId: paymentIntent }).where(eq(orders.id, fixture.order.id));
+    const refund = { id: `evt_${crypto.randomUUID().replaceAll("-", "")}`, object: "event", api_version: "2026-11-18.endive", created: 1, livemode: false, pending_webhooks: 1, request: null, type: "charge.refunded", data: { object: { id: "ch_y", object: "charge", amount: fixture.total, amount_refunded: fixture.total, payment_intent: { id: paymentIntent } } } };
+    expect(await send(refund)).toBe(200);
+    const [order] = await handle.db.select().from(orders).where(eq(orders.id, fixture.order.id));
+    expect(order.status).toBe("pending_payment");
+    expect(await handle.db.select().from(usageEvents).where(eq(usageEvents.orderId, order.id))).toHaveLength(0);
+  });
+
   it("records unknown orders as ignored", async () => {
     const fixture = await paidFixture("unknown");
     const event = sessionEvent("checkout.session.completed", fixture);

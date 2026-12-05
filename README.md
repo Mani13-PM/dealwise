@@ -129,6 +129,7 @@ Open <http://localhost:3000> for the shop and <http://localhost:3000/dashboard> 
 
 ```powershell
 pnpm test        # unit and integration tests on an in-memory Postgres
+pnpm test:coverage  # the same with a coverage report and thresholds
 pnpm typecheck
 pnpm lint
 ```

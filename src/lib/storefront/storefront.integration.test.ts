@@ -3,7 +3,10 @@ import { getOrCreateConversation, appendMessage, setConversationStatus } from "@
 import type { DbHandle } from "@/lib/db/client";
 import { seedDemo } from "@/lib/demo/seed";
 import { createTestDb } from "@/test/db";
-import { CHAT_TEXT_MAX, handleChatMessages, handleChatPost, readVisitorId, signVisitorId, VISITOR_COOKIE, type ChatContext, type ChatEvent, type ChatMessage } from "./index";
+import { addToCart } from "@/lib/commerce";
+import { formatMoney } from "@/lib/money";
+import { listProducts } from "@/lib/pim/service";
+import { CHAT_TEXT_MAX, handleChatMessages, handleChatPost, isSameOrigin, readVisitorId, signVisitorId, toChatMessages, VISITOR_COOKIE, type ChatContext, type ChatEvent, type ChatMessage } from "./index";
 
 const SECRET = "test-secret-that-is-at-least-32-characters-long";
 const ORIGIN = "https://shop.example";
@@ -207,5 +210,42 @@ describe("DW-08 GET /api/chat/messages", () => {
   it("is never cached", async () => {
     const res = await browser().messages();
     expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+});
+
+describe("chat cards and origin checks", () => {
+  it("shows a bag card with its total and item count, and only same-site pay links", async () => {
+    const product = (await listProducts(handle.db, ctx.merchantId)).find((item) => item.stock.some((variant) => variant.stock >= 2));
+    const variant = product?.stock.find((item) => item.stock >= 2);
+    if (!product || !variant) throw new Error("Seeded catalogue has no variant with stock of at least 2.");
+    const conversation = await getOrCreateConversation(handle.db, ctx.merchantId, { channel: "web", externalId: `cards-${crypto.randomUUID()}` });
+    const cart = await addToCart(handle.db, ctx.merchantId, conversation.id, { sku: product.sku, size: variant.size, colour: variant.colour, quantity: 2 });
+    const { message } = await appendMessage(handle.db, ctx.merchantId, conversation.id, {
+      role: "assistant",
+      text: "Here is your bag.",
+      cards: [
+        { type: "cart", orderId: cart.id },
+        { type: "cart", orderId: crypto.randomUUID() },
+        { type: "payment", url: "/pay/ABCDEFGHIJKL" },
+        { type: "payment", url: "https://evil.example/pay/ABCDEFGHIJKL" },
+        { type: "payment", url: "/pay/../dashboard" },
+        { type: "quote", quoteId: crypto.randomUUID() },
+      ],
+    });
+    const [shown] = await toChatMessages(handle.db, ctx.merchantId, [message]);
+    expect(shown.cards).toEqual([
+      { type: "cart", href: "/bag", totalFormatted: formatMoney(cart.total, "USD", "en-US"), itemCount: 2 },
+      { type: "payment", href: "/pay/ABCDEFGHIJKL" },
+    ]);
+  });
+
+  it("matches the shop origin exactly and treats malformed origins as foreign", () => {
+    expect(isSameOrigin("https://shop.example", ORIGIN)).toBe(true);
+    expect(isSameOrigin("https://shop.example:443", ORIGIN)).toBe(true);
+    expect(isSameOrigin("http://shop.example", ORIGIN)).toBe(false);
+    expect(isSameOrigin("https://shop.example.evil.example", ORIGIN)).toBe(false);
+    expect(isSameOrigin("null", ORIGIN)).toBe(false);
+    expect(isSameOrigin("not a url", ORIGIN)).toBe(false);
+    expect(isSameOrigin(null, ORIGIN)).toBe(false);
   });
 });

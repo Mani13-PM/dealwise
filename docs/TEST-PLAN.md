@@ -11,6 +11,7 @@ below in the same commit.
 | Command | What it does |
 | --- | --- |
 | `pnpm test` | Runs every unit and integration test (Vitest). |
+| `pnpm test:coverage` | The same tests with V8 coverage of every file in `src`; fails below the thresholds in `vitest.config.mts`. Report in `coverage/` (open `coverage/index.html`). |
 | `pnpm vitest run <file>` | Runs one ticket's tests. |
 | `pnpm typecheck` / `pnpm lint` / `pnpm build` | Static checks and a production build. |
 | `pnpm test:e2e` | Browser tests (Playwright, Chromium). Starts its own dev server on port 3100 with a fresh database in `.data/e2e` and no AI key. First run: `pnpm exec playwright install chromium`. |
@@ -26,6 +27,66 @@ below in the same commit.
   broken and the suite must go red, to prove the tests guard it.
 - Stripe and WhatsApp are mocked in automated tests. No real keys, buyer data
   or raw webhook bodies appear in tests.
+- **CI** (`.github/workflows/ci.yml`) runs typecheck, lint and
+  `pnpm test:coverage` on every push to a work branch and every pull request,
+  and keeps the coverage report as a build artifact for 14 days.
+
+## Coverage
+
+Coverage shows which code the tests ran, not whether their assertions are
+good; the mutation checks cover that. Every file in `src` is counted, including
+files no test imports. Pages in `src/app` are mostly exercised by the browser
+tests, which are not counted, so the overall figure understates them.
+
+| Measured 5 Dec 2026 | Statements | Branches | Functions | Lines |
+| --- | --- | --- | --- | --- |
+| First baseline (242 tests) | 62.0% | 50.4% | 62.0% | 64.2% |
+| After coverage tests (293 tests) | 66.3% | 55.3% | 65.4% | 67.1% |
+| Money, checkout, webhooks, identity, rules (`src/lib/{commerce,stripe,buyers,auth,money,rules}`) | 93.5% | 88.6% | 92.9% | 95.1% |
+
+Thresholds sit just under these figures: 66/55/65/67 overall and 93/88/92/95
+for the money and identity folders. Raise them as tests are added; never lower
+them to make a change pass.
+
+Tests added from the report, highest risk first:
+
+- **Webhook** (`webhook.integration.test.ts`): missing signature (400), no
+  configured secret (500), an event signed with the billing secret, a handler
+  error rolls back stock and order changes and records a `failed` event that a
+  retry then processes, delayed payments succeed or are flagged once, late
+  failures leave a paid order alone, subscription and unhandled events are
+  ignored and filed under the right account, sessions whose order ids disagree
+  are ignored, and refunds for unknown or unpaid orders change nothing.
+- **Cart and pay links** (`commerce.integration.test.ts`): no cart before the
+  first item, unknown conversation, out-of-range quantities and discounts,
+  unknown product, size or colour, repeated items merge, quantity changes and
+  removal re-price from the catalogue, an emptied bag can't be discounted or
+  checked out, a signed-in buyer's order carries their customer and account
+  and prefills their email; pay links refuse malformed or unknown codes,
+  cancelled, lapsed and refunded orders, lines that lost their product,
+  inactive products, short stock, a seller with no countries, and report a
+  paid previous session as confirming.
+- **Stripe gateway** (`gateway.test.ts`): only sandbox keys are accepted,
+  `STRIPE_MODE` defaults to mock and never falls back, and the real gateway
+  (against a stubbed client) passes idempotency keys, tells paid from expired
+  sessions when expiry is refused, rethrows other errors and finds and caches
+  the free-delivery rate.
+- **Identity** (`buyers/session.test.ts`, `auth/session.test.ts`,
+  `buyers.integration.test.ts`): correctly signed tokens with the wrong
+  subject, version or expiry are refused, as are oversized, malformed and
+  tampered tokens; cookie flags; tampered password hashes never match and
+  foreign scrypt parameters are refused before hashing; attaching a buyer
+  keeps their own chat; demo sign-ins need a long password and only go to
+  fictional customers.
+- **Money** (`money.test.ts`): non-integer, unsafe and overflowing amounts are
+  refused by every checked operation.
+- **Chat** (`storefront.integration.test.ts`): bag cards show the total and
+  item count, payment cards only link to `/pay/<code>`, and Origin must match
+  exactly.
+
+Mutation checks: ignoring a paid previous Checkout Session, accepting any
+payment-card URL, and answering 200 after a webhook handler error each made a
+new test fail; the code was restored.
 
 ## Status
 

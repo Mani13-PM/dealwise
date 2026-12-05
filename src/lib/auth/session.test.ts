@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { passwordMatches, safeNextPath, signSession, verifySession, SESSION_TTL_SECONDS } from "./session";
+import { assertSessionSecret, passwordMatches, safeNextPath, signSession, verifySession, SESSION_TTL_SECONDS } from "./session";
 
 const SECRET = "test-secret-that-is-at-least-32-characters";
 
@@ -19,6 +19,35 @@ describe("session tokens", () => {
     expect(await verifySession(token, `${SECRET}-other`, 1001)).toBeNull();
     expect(await verifySession("garbage", SECRET, 1001)).toBeNull();
     expect(await verifySession(undefined, SECRET, 1001)).toBeNull();
+  });
+});
+
+describe("session token edge cases", () => {
+  async function signRaw(payload: unknown): Promise<string> {
+    const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const body = b64(new TextEncoder().encode(JSON.stringify(payload)));
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body)));
+    return `${body}.${b64(signature)}`;
+  }
+
+  it("requires a session secret of at least 32 characters", () => {
+    expect(() => assertSessionSecret(undefined)).toThrow(/SESSION_SECRET/);
+    expect(() => assertSessionSecret("x".repeat(31))).toThrow(/SESSION_SECRET/);
+    expect(assertSessionSecret(SECRET)).toBe(SECRET);
+  });
+
+  it("rejects correctly signed tokens with the wrong subject or a missing expiry", async () => {
+    expect(await verifySession(await signRaw({ sub: "demo-merchant", exp: 2000 }), SECRET, 1001)).toEqual({ sub: "demo-merchant", exp: 2000 });
+    expect(await verifySession(await signRaw({ sub: "buyer:someone", exp: 2000 }), SECRET, 1001)).toBeNull();
+    expect(await verifySession(await signRaw({ sub: "demo-merchant", exp: "2000" }), SECRET, 1001)).toBeNull();
+  });
+
+  it("rejects oversized tokens, extra segments and undecodable signatures", async () => {
+    const token = await signSession(SECRET, 1000);
+    expect(await verifySession(`${token}.extra`, SECRET, 1001)).toBeNull();
+    expect(await verifySession("a".repeat(1025), SECRET, 1001)).toBeNull();
+    expect(await verifySession(`${token.split(".")[0]}.!!!`, SECRET, 1001)).toBeNull();
   });
 });
 
