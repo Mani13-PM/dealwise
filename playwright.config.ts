@@ -1,12 +1,20 @@
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * Browser tests. They start their own dev server on port 3100 with a fresh
- * embedded database in .data/e2e and no AI key, so the assistant runs in
+ * Browser tests. They build the app and run the production server on port
+ * 3100 or E2E_PORT (what Vercel runs; the dev server reloads pages while it compiles), with a fresh
+ * embedded database in the system temp folder and no AI key, so the assistant runs in
  * scripted mode and the tests never call Claude or Stripe.
  */
-const PORT = 3100;
+// Several agents may run browser tests on this PC at once: give each run its own
+// port with E2E_PORT (default 3100). Each port gets its own database folder.
+const PORT = Number(process.env.E2E_PORT ?? 3100);
 const BASE_URL = `http://localhost:${PORT}`;
+// Outside the project: the dev server watches the project folder, and PGlite
+// writes on every request, which made pages reload in a loop.
+export const E2E_DATA_DIR = path.join(tmpdir(), `dealwise-e2e-pglite-${PORT}`);
 
 export default defineConfig({
   testDir: "./e2e",
@@ -18,16 +26,17 @@ export default defineConfig({
   use: { baseURL: BASE_URL, trace: "retain-on-failure" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: `pnpm exec tsx scripts/e2e-reset.ts && pnpm exec tsx scripts/db.ts setup && pnpm exec next dev --port ${PORT}`,
+    command: `pnpm exec tsx scripts/e2e-reset.ts && pnpm exec tsx scripts/db.ts setup && pnpm exec next build && pnpm exec next start --port ${PORT}`,
     url: `${BASE_URL}/api/health`,
-    timeout: 300_000,
+    timeout: 900_000,
     reuseExistingServer: false,
     env: {
-      PGLITE_DATA_DIR: "./.data/e2e",
+      PGLITE_DATA_DIR: E2E_DATA_DIR,
       DATABASE_URL: "",
       APP_BASE_URL: BASE_URL,
       SESSION_SECRET: "e2e-only-session-secret-0123456789abcdef",
       DEMO_PASSWORD: "e2e-demo-password",
+      DEMO_BUYER_PASSWORD: "e2e-demo-buyer-password",
       ANTHROPIC_API_KEY: "",
       STRIPE_MODE: "mock",
       WHATSAPP_MODE: "mock",

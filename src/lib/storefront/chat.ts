@@ -1,7 +1,8 @@
 import { and, asc, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 import { runAssistant, type AssistantMode, type ModelClient } from "@/lib/agent";
-import { appendMessage, getOrCreateConversation, listMessages, type Message } from "@/lib/conversations";
+import { BUYER_COOKIE, cookieFrom, readBuyerSession, type BuyerSession } from "@/lib/buyers";
+import { appendMessage, getOrCreateConversation, linkCustomer, listMessages, type Message } from "@/lib/conversations";
 import type { Db } from "@/lib/db/client";
 import { conversations, messages, type MessageCard } from "@/lib/db/schema";
 import { jsonError, json } from "@/lib/http/json";
@@ -107,6 +108,11 @@ async function findWebConversation(db: Db, merchantId: string, visitorId: string
 
 const postBody = z.object({ text: z.string() });
 
+/** A chat linked to a customer belongs only to that customer's signed-in session; a guest chat to whoever holds the cookie. */
+function ownedBy(conversation: { customerId: string | null }, buyer: BuyerSession | null): boolean {
+  return !conversation.customerId || conversation.customerId === buyer?.customerId;
+}
+
 // ---------------------------------------------------------------------------
 // POST /api/chat
 // ---------------------------------------------------------------------------
@@ -132,10 +138,19 @@ export async function handleChatPost(request: Request, ctx: ChatContext): Promis
   if (!text) return jsonError(400, "Type a message first.");
   if (text.length > CHAT_TEXT_MAX) return jsonError(400, `Messages can be up to ${CHAT_TEXT_MAX} characters.`);
 
+  const buyer = await readBuyerSession(ctx.db, ctx.merchantId, cookieFrom(request, BUYER_COOKIE), ctx.secret);
   const existing = readVisitorId(visitorCookieFrom(request), ctx.secret);
-  const visitorId = existing ?? newVisitorId();
-  const conversation = await getOrCreateConversation(ctx.db, ctx.merchantId, { channel: "web", externalId: visitorId });
-  // DW-20: a signed-in buyer's session links the conversation to their customer record here.
+  let visitorId = existing ?? newVisitorId();
+  let issueCookie = !existing;
+  let conversation = await getOrCreateConversation(ctx.db, ctx.merchantId, { channel: "web", externalId: visitorId });
+  if (!ownedBy(conversation, buyer)) {
+    // This chat belongs to a buyer who isn't signed in here: start a new one.
+    visitorId = newVisitorId();
+    issueCookie = true;
+    conversation = await getOrCreateConversation(ctx.db, ctx.merchantId, { channel: "web", externalId: visitorId });
+  }
+  // Only the signed-in session links a chat to a customer, and only to the buyer's own record.
+  if (buyer && !conversation.customerId) conversation = await linkCustomer(ctx.db, ctx.merchantId, conversation.id, buyer.customerId);
   const { message } = await appendMessage(ctx.db, ctx.merchantId, conversation.id, { role: "buyer", text });
   const [buyerMessage] = await toChatMessages(ctx.db, ctx.merchantId, [message]);
 
@@ -172,7 +187,7 @@ export async function handleChatPost(request: Request, ctx: ChatContext): Promis
   });
 
   const headers = new Headers({ "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
-  if (!existing) headers.append("Set-Cookie", visitorCookieHeader(signVisitorId(visitorId, ctx.secret), secureCookie(ctx.appOrigin)));
+  if (issueCookie) headers.append("Set-Cookie", visitorCookieHeader(signVisitorId(visitorId, ctx.secret), secureCookie(ctx.appOrigin)));
   return new Response(stream, { status: 200, headers });
 }
 
@@ -197,6 +212,10 @@ export async function handleChatMessages(request: Request, ctx: ChatContext): Pr
   const visitorId = readVisitorId(visitorCookieFrom(request), ctx.secret);
   const conversation = visitorId ? await findWebConversation(ctx.db, ctx.merchantId, visitorId) : null;
   if (!conversation) return json({ mode, messages: [] });
+  if (conversation.customerId) {
+    const buyer = await readBuyerSession(ctx.db, ctx.merchantId, cookieFrom(request, BUYER_COOKIE), ctx.secret);
+    if (!ownedBy(conversation, buyer)) return json({ mode, messages: [] });
+  }
 
   const rows =
     after === null

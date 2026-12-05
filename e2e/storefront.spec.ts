@@ -47,7 +47,7 @@ test.describe("DW-08 storefront and chat", () => {
 
     // The page streams, so the status is already sent; Next.js marks the page noindex instead.
     await page.goto("/p/ZZ-999");
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
     await expect(page.getByRole("heading", { name: "We couldn't find that" })).toBeVisible();
   });
 });

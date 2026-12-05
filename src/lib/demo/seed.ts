@@ -14,6 +14,7 @@ import {
   type ImportReport,
 } from "@/lib/pim";
 import { DEMO_MERCHANT_SLUG } from "./constants";
+import { seedDemoBuyers } from "@/lib/buyers/service";
 import { seedDemoCustomers } from "./customers";
 import { productIllustration } from "./images";
 
@@ -94,10 +95,12 @@ const ETHNICWEAR_ATTRIBUTES: { def: AttributeDefinitionInput; group: string; req
 export interface SeedResult {
   merchantId: string;
   catalogue: ImportReport;
+  /** Demo buyer sign-ins created or refreshed (0 when DEMO_BUYER_PASSWORD is unset). */
+  buyers: number;
 }
 
 /** Creates or refreshes the fictional demo merchant, catalogue, illustrations and customers. Safe to run repeatedly. */
-export async function seedDemo(db: Db, opts: { cataloguePath?: string } = {}): Promise<SeedResult> {
+export async function seedDemo(db: Db, opts: { cataloguePath?: string; buyerPassword?: string } = {}): Promise<SeedResult> {
   const [merchant] = await db
     .insert(merchants)
     .values(DEMO_MERCHANT)
@@ -133,5 +136,6 @@ export async function seedDemo(db: Db, opts: { cataloguePath?: string } = {}): P
   // PRD default sales rules; a seller's later changes are kept.
   await db.insert(salesPolicies).values({ merchantId }).onConflictDoNothing();
   await seedDemoCustomers(db, merchantId, DEMO_MERCHANT.baseCurrency, items);
-  return { merchantId, catalogue };
+  const buyers = await seedDemoBuyers(db, merchantId, opts.buyerPassword);
+  return { merchantId, catalogue, buyers };
 }

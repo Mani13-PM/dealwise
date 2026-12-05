@@ -1,6 +1,7 @@
 import { Marcellus } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
+import { getBuyer } from "@/server/buyer";
 import { getShop } from "@/server/shop";
 import { ChatWidget } from "./chat-widget";
 import { categoryHref, countryList } from "./shop-format";
@@ -29,6 +30,24 @@ async function CategoryNav() {
   );
 }
 
+async function AccountLink() {
+  const buyer = await getBuyer();
+  return (
+    <Link href={buyer ? "/account" : "/account/sign-in"} className="inline-flex min-h-11 items-center text-[15px] text-[#1E1A17] no-underline">
+      {buyer ? `Hi, ${buyer.name.split(" ")[0]}` : "Sign in"}
+    </Link>
+  );
+}
+
+/**
+ * The chat widget, remounted when the buyer signs in or out, so it never
+ * keeps showing a previous buyer's messages.
+ */
+async function Chat() {
+  const buyer = await getBuyer();
+  return <ChatWidget key={buyer?.accountId ?? "guest"} />;
+}
+
 export default function ShopLayout({ children }: LayoutProps<"/">) {
   return (
     <div className={`${marcellus.variable} flex min-h-screen flex-col bg-white text-[#1E1A17]`}>
@@ -53,12 +72,17 @@ export default function ShopLayout({ children }: LayoutProps<"/">) {
             <CategoryNav />
           </Suspense>
         </nav>
+        <div className="flex items-center gap-5">
+        <Suspense fallback={<span className="min-h-11" />}>
+          <AccountLink />
+        </Suspense>
         <Link href="/bag" className="inline-flex min-h-11 items-center gap-2 text-[15px] text-[#1E1A17] no-underline">
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0" />
           </svg>
           Bag
         </Link>
+        </div>
       </header>
       <main className="mx-auto box-border flex w-full max-w-[1280px] flex-1 flex-col gap-10 px-5 pb-16 pt-8 sm:px-10">
         <Suspense fallback={<p className="text-sm text-[#6B635B]">Loading…</p>}>{children}</Suspense>
@@ -73,7 +97,9 @@ export default function ShopLayout({ children }: LayoutProps<"/">) {
           </Link>
         </span>
       </footer>
-      <ChatWidget />
+      <Suspense fallback={null}>
+        <Chat />
+      </Suspense>
     </div>
   );
 }

@@ -39,7 +39,7 @@ below in the same commit.
 | DW-06 | Conversations, messages and leads | 20 | Pass | Typecheck, lint, build, mutation |
 | DW-07 | AI agent core | 20 | Pass | Typecheck, lint, build, mutation |
 | DW-08 | Shop website and chat widget | 11 + 2 browser | Pass | Typecheck, lint, build, mutation |
-| DW-20 | Buyer sign up and sign in | — | Not started | |
+| DW-20 | Buyer sign up and sign in | 13 + 2 browser | Pass | Typecheck, lint, build, mutation |
 | DW-09 | Cart and Stripe Checkout | — | Not started | |
 | DW-11 | Stripe webhook and order states | — | Not started | |
 | DW-12 | Usage meter | — | Not started | |
@@ -336,3 +336,40 @@ Notes:
   `noindex` robots tag rather than 404. B2 checks the tag and the page.
 - **Add to bag** is shown but disabled until DW-09 adds the cart; `/bag` is a
   placeholder. Chat product cards link to the product page.
+
+## DW-20 Buyer sign up and sign in
+
+Files: `src/lib/buyers/buyers.integration.test.ts` (PGlite, demo shop and
+demo buyer sign-ins seeded; chat through the real `/api/chat` handlers) and
+`e2e/buyer-accounts.spec.ts` (Playwright).
+
+| # | Test | Proves | Result |
+| --- | --- | --- | --- |
+| 1 | Hashes with scrypt and a random salt, and verifies only the right password | scrypt N=2^15, r=8, p=1; malformed hashes never match | Pass |
+| 2 | Signs up, then signs in with the same email in any case; cookie flags | Ticket test 1: HttpOnly, Secure, SameSite=Lax, 30 days | Pass |
+| 3 | Refuses a second account for the same email, a short password, a bad email and an empty name | Sign-up validation | Pass |
+| 4 | Same error for a wrong password and an unknown email, in similar time | Ticket test 2: no account enumeration | Pass |
+| 5 | Refuses the 6th attempt within 15 minutes, even with the right password | Ticket test 3; another network is unaffected | Pass |
+| 6 | Treats a tampered, foreign, expired or revoked cookie as a guest | Ticket test 7; bumping `session_version` signs out everywhere | Pass |
+| 7 | Sign-up with an existing customer's email gets a fresh record and chat shows none of that history | Ticket test 4 (G2) | Pass |
+| 8 | A signed-in demo buyer is greeted by name and the assistant uses her saved size | Ticket test 5: journey 3 on the website | Pass |
+| 9 | A name or email typed in chat by a guest links nothing | Typed identity still ignored | Pass |
+| 10 | Sign-out rotates the visitor cookie; the old chat isn't visible any more, even with the old cookie | Ticket test 6 (G1) | Pass |
+| 11 | Signing in as someone else on a browser whose chat belongs to another buyer starts a new chat | No shared history between buyers on one browser | Pass |
+| 12 | Seeds a sign-in for each fictional demo customer, linked to that customer, idempotently | Demo buyers | Pass |
+| 13 | Seeds nothing without a demo password | Demo sign-in off unless configured | Pass |
+| B1 | Wrong password, then sign in as Priya; account page; chat greets her by name; sign-out shows an empty chat | Journey 3 in the browser | Pass |
+| B2 | A new buyer signs up and lands on an empty account page | Sign-up in the browser | Pass |
+
+Mutation check: letting a chat linked to a customer stay visible without
+that customer's session (`ownedBy` always true) turns test 10 red.
+
+Notes:
+
+- A chat linked to a customer belongs only to that customer's signed-in
+  session. If the session is missing or belongs to someone else (expired
+  cookie, a different buyer signing in), the browser gets a new visitor id
+  and an empty chat. This goes slightly beyond the pseudocode, which only
+  rotated the visitor id on sign-out.
+- Demo buyer sign-ins are seeded only when `DEMO_BUYER_PASSWORD` is set
+  (at least 10 characters). There's no password reset (G25).

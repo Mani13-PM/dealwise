@@ -23,9 +23,10 @@ async function main() {
       console.log("Migrations applied.");
     }
     if (command === "seed" || command === "setup") {
-      const { catalogue } = await seedDemo(handle.db);
+      const { catalogue, buyers } = await seedDemo(handle.db, { buyerPassword: process.env.DEMO_BUYER_PASSWORD?.trim() || undefined });
       const { created, updated, unchanged, error } = catalogue.counts;
       console.log(`Seeded the fictional demo store. Catalogue: ${created} created, ${updated} updated, ${unchanged} unchanged, ${error} rejected.`);
+      console.log(buyers ? `Demo buyer sign-ins: ${buyers} (password from DEMO_BUYER_PASSWORD).` : "Demo buyer sign-ins are off: set DEMO_BUYER_PASSWORD to turn them on.");
       for (const row of catalogue.rows.filter((r) => r.status === "error")) console.log(`  line ${row.line} ${row.sku}: ${row.errors.join("; ")}`);
       if (error > 0) process.exitCode = 1;
     }
