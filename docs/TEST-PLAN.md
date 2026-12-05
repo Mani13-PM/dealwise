@@ -13,14 +13,15 @@ below in the same commit.
 | `pnpm test` | Runs every unit and integration test (Vitest). |
 | `pnpm vitest run <file>` | Runs one ticket's tests. |
 | `pnpm typecheck` / `pnpm lint` / `pnpm build` | Static checks and a production build. |
+| `pnpm test:e2e` | Browser tests (Playwright, Chromium). Starts its own dev server on port 3100 with a fresh database in `.data/e2e` and no AI key. First run: `pnpm exec playwright install chromium`. |
 
 - **Integration tests** run against a real Postgres engine (PGlite in memory),
   with every migration applied and the fictional demo shop seeded. They are
   named after their ticket (`describe("DW-03 …")`).
 - **API tests** call the real route handlers with a `Request` and assert on the
   HTTP status, headers and JSON body.
-- **Browser checks** drive the production build in headless Chrome
-  (Playwright) for tickets that change screens.
+- **Browser checks** drive the app in headless Chrome (Playwright, `e2e/`)
+  for tickets that change screens. They use scripted mode, never Claude or Stripe.
 - **Mutation checks**: for each ticket at least one key rule is deliberately
   broken and the suite must go red, to prove the tests guard it.
 - Stripe and WhatsApp are mocked in automated tests. No real keys, buyer data
@@ -37,7 +38,7 @@ below in the same commit.
 | DW-05 | Sales rules engine | 47 | Pass | Typecheck, lint, build, browser, mutation |
 | DW-06 | Conversations, messages and leads | 20 | Pass | Typecheck, lint, build, mutation |
 | DW-07 | AI agent core | 20 | Pass | Typecheck, lint, build, mutation |
-| DW-08 | Shop website and chat widget | — | Not started | |
+| DW-08 | Shop website and chat widget | 11 + 2 browser | Pass | Typecheck, lint, build, mutation |
 | DW-20 | Buyer sign up and sign in | — | Not started | |
 | DW-09 | Cart and Stripe Checkout | — | Not started | |
 | DW-11 | Stripe webhook and order states | — | Not started | |
@@ -298,3 +299,40 @@ uses the network or a key.
 | 20 | Replaces a turn that has been running for too long | Stale turns recovered | Pass |
 
 Mutation check: turning off the reply guard turns test 12 red.
+
+## DW-08 Shop website and chat widget
+
+Files: `src/lib/storefront/storefront.integration.test.ts` (PGlite, demo shop
+seeded; calls the real `POST /api/chat` and `GET /api/chat/messages`
+handlers with `Request` objects, scripted mode) and
+`e2e/storefront.spec.ts` (Playwright).
+
+| # | Test | Proves | Result |
+| --- | --- | --- | --- |
+| 1 | Round-trips a signed visitor id and rejects a tampered or foreign one | Visitor cookie can't be forged | Pass |
+| 2 | Stores the buyer message, runs scripted mode and streams a reply with product cards | Ticket test 1; cookie is HttpOnly, SameSite=Lax, Secure; cards resolve to real products the reply names | Pass |
+| 3 | Keeps one conversation per browser across messages | Chat keyed by the visitor cookie | Pass |
+| 4 | Does not run the assistant when the seller has taken over | Take-over respected on the web channel | Pass |
+| 5 | Rejects empty, too long and malformed messages | 1 to 2,000 characters, JSON only | Pass |
+| 6 | Refuses a POST from another origin or with no Origin header, and stores nothing | Ticket test 4 | Pass |
+| 7 | A second browser never sees the first browser's messages | Ticket test 2 | Pass |
+| 8 | A forged visitor cookie gets a fresh conversation, not someone else's | Knowing a raw id isn't enough | Pass |
+| 9 | Returns only messages after seq, oldest first, including seller replies | Ticket test 3; polling picks up seller replies (G7) | Pass |
+| 10 | Returns an empty list for a browser with no chat and rejects a bad seq | Input checked | Pass |
+| 11 | Messages are never cached | `Cache-Control: no-store` | Pass |
+| B1 | Home → product page → ask in chat → product cards appear → card opens its product | Ticket test 5 (browser) | Pass |
+| B2 | The chat survives a reload; an unknown product shows the not-found page | History reloads from the cookie; unknown SKU handled | Pass |
+
+Mutation check: removing the same-origin check turns test 6 red.
+
+Notes:
+
+- The chat stream is newline-delimited JSON: `buyer`, any `text` deltas (AI
+  mode only), then `reply` with the stored, guarded message (which replaces
+  the streamed text), or `handed_off` when the seller has taken over. The
+  pseudocode's `{handedOff: true}` JSON reply became a `handed_off` event so
+  the widget reads one format.
+- An unknown product page streams, so its HTTP status is 200 with a
+  `noindex` robots tag rather than 404. B2 checks the tag and the page.
+- **Add to bag** is shown but disabled until DW-09 adds the cart; `/bag` is a
+  placeholder. Chat product cards link to the product page.

@@ -13,7 +13,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env scripts/db.ts migrate",
     "db:seed": "tsx --env-file-if-exists=.env scripts/db.ts seed",
-    "db:setup": "tsx --env-file-if-exists=.env scripts/db.ts setup"
+    "db:setup": "tsx --env-file-if-exists=.env scripts/db.ts setup",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
@@ -35,6 +36,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/papaparse": "^5.5.2",

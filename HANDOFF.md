@@ -10,26 +10,29 @@ Update this file at the end of each ticket.
 | DW-01 to DW-05 | `feat/dw-01…05-*` | Done |
 | Docs, pseudocode, database design | `docs/plan-sync-dec5` | Done |
 | DW-06 Conversations, messages, leads; Saffron Thread seed | `feat/dw-06-conversations` | Done, 20 tests |
-| DW-07 Assistant core | `feat/dw-07-agent-core` | Done, 20 tests. **Current tip; all 198 tests green** |
-| DW-08 Shop website and chat widget | `feat/dw-08-storefront-chat` | **Next** |
+| DW-07 Assistant core | `feat/dw-07-agent-core` | Done, 20 tests |
+| DW-08 Shop website and chat widget | `feat/dw-08-storefront-chat` | Done, 11 tests + 2 browser tests. **Current tip; all 209 tests green** |
+| DW-20 Buyer sign up and sign in | `feat/dw-20-buyer-accounts` | **Next** |
+| DW-13 WhatsApp | `feat/dw-13-whatsapp` (worktree `.worktrees/dw-13`) | Started separately, branched from DW-07 |
 
-Branches stack: each one starts from the one before. Nothing is on GitHub yet.
+Branches stack: each one starts from the one before. All branches are on GitHub
+(private repo `Mani13-PM/dealwise`); the docs PR is #1.
 
 ## How to pick up the next ticket
 
 1. Read `AGENTS.md` (rules), then **only** these two files for the ticket:
    `docs/pseudocode/<ticket>.md` and `docs/pseudocode/DB-DESIGN.md`.
    The pseudocode files are small on purpose; don't load the others.
-2. `git checkout -b feat/dw-08-storefront-chat` from `feat/dw-07-agent-core`.
+2. `git checkout -b feat/dw-20-buyer-accounts` from `feat/dw-08-storefront-chat`.
 3. Write the ticket's tests first (listed at the end of its pseudocode file),
    then the code. Schema changes get their own migration:
-   `pnpm drizzle-kit generate --name dw08_<change>`.
+   `pnpm drizzle-kit generate --name dw20_<change>`.
 4. Done when `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build` are
-   green, one mutation check fails a test, and the ticket's section is added
+   green (and `pnpm test:e2e` for screen changes), one mutation check fails a test, and the ticket's section is added
    to `docs/TEST-PLAN.md` and its status updated in `docs/TICKETS.md`.
-5. Commit as `feat(dw-08): …`, update this file, stop and report.
+5. Commit as `feat(dw-20): …`, update this file, stop and report.
 
-Build order after DW-08: DW-20, DW-09, DW-11, deploy, DW-12, DW-10, DW-14,
+Build order after DW-20: DW-09, DW-11, deploy, DW-12, DW-10, DW-14,
 DW-13, DW-17, DW-15, DW-18, DW-19, DW-16 (see `docs/pseudocode/README.md`).
 
 ## Decisions already made (don't re-ask)
@@ -58,8 +61,24 @@ the cart tools and DW-10 adds `request_quote` there (until then, buying and
 quotes hand off to the seller). The reply guard is `guard.ts`. Tests use a
 fake model client (`agent.integration.test.ts`), never the network.
 
+## How the shop and chat work (DW-08)
+
+`src/lib/storefront`: `handleChatPost` and `handleChatMessages` take a
+`Request` and a `ChatContext`; the routes in `src/app/api/chat` only build
+the context (`src/server/chat.ts`). The visitor id is a signed `dw_visitor`
+cookie (`visitor.ts`). DW-20 links a signed-in buyer at the marked line in
+`handleChatPost`; G1 (new visitor id on sign-out) belongs there too. The
+shop pages are in `src/app/(shop)`; the widget is `chat-widget.tsx`.
+**Add to bag** is disabled and `/bag` is a placeholder until DW-09.
+
+## Running tests on this PC
+
+- Vitest runs 2 workers (`vitest.config.mts`): more starve PGlite and setup
+  times out. `pnpm test` takes about 3 minutes.
+- `pnpm test:e2e` starts its own dev server on port 3100 with a fresh
+  database in `.data/e2e`.
+
 ## Open items for the owner
 
-- Connect GitHub, then push the branches and open the docs PR.
 - Submit two WhatsApp templates in Meta early: "quote ready" and "payment received" (G19).
 - Never paste keys into chat; `.env` stays local.

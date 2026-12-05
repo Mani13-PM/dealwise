@@ -45,3 +45,7 @@ coverage/
 
 # embedded local database
 /.data/
+
+# Playwright
+/test-results/
+/playwright-report/
