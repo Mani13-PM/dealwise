@@ -5,9 +5,10 @@ One customer row per buyer per merchant, in `customers`, with past orders in
 
 - **Identity.** A buyer is linked to a customer only by a verified identity:
   the email they signed in to the shop website with (buyer accounts, DW-20),
-  or the WhatsApp sender number. A new website account is linked to an
-  existing customer's history only once its email is verified; the seeded
-  demo buyers are pre-verified. Nothing typed in chat (for example "I'm Priya, my email is …")
+  or the WhatsApp sender number. A new website account is never linked to an
+  existing customer's history (there's no email verification in this
+  build); it gets its own customer record. The seed links the demo buyers
+  to their customers. Nothing typed in chat (for example "I'm Priya, my email is …")
   links a conversation to a customer, so chat cannot reveal someone else's
   history. Emails are stored lower-cased; phones in E.164.
 - **New WhatsApp numbers** create one customer of type `new`, safely under

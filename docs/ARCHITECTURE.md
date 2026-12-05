@@ -73,8 +73,10 @@ meter event with the order id as its identifier.
 | Website buyer | Email and password (hashed with Node's `scrypt`), separate signed cookie. Guests allowed |
 | WhatsApp buyer | Sender number from the verified webhook |
 
-A website sign-up never attaches to an existing customer's history unless
-that email is verified. The seeded demo buyer accounts are pre-verified.
+A website sign-up never attaches to an existing customer's history. There's
+no email verification in this build, so a sign-up with an email that already
+belongs to a customer gets a new, empty customer record. The seeded demo
+buyer accounts are linked to their customers by the seed.
 
 ## Two Stripe money flows
 

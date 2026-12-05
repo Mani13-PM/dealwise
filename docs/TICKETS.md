@@ -13,6 +13,9 @@ buyer sign-in on the website (new DW-20), seller-configurable discounts,
 and a new build order. Ticket numbers are kept; the order column decides
 what is built next.
 
+Pseudocode for every ticket, the database design and the gaps found are in
+[pseudocode/](pseudocode/README.md): one small file per ticket.
+
 ## Working rules
 
 - One ticket, one branch, one PR. Branches stack in order: each ticket starts
