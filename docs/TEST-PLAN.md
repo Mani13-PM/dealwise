@@ -41,14 +41,14 @@ below in the same commit.
 | DW-08 | Shop website and chat widget | 11 + 2 browser | Pass | Typecheck, lint, build, mutation |
 | DW-20 | Buyer sign up and sign in | 13 + 2 browser | Pass | Typecheck, lint, build, mutation |
 | DW-09 | Cart and Stripe Checkout | 9 + 1 scripted + 1 browser | Pass | Typecheck, lint, 232 tests, build, 5 browser tests; expiry mutation detected |
-| DW-11 | Stripe webhook and order states | — | Not started | |
+| DW-11 | Stripe webhook and order states | 10 | Pass | 242 tests; typecheck, lint, build; signed webhook integration cases; double-payment mutation remains flagged |
 | DW-12 | Usage meter | — | Not started | |
 | DW-10 | Quotes, approval, Payment Links | — | Not started | |
-| DW-14 | Seller inbox | — | Not started | |
-| DW-13 | WhatsApp channel | — | Not started | |
+| DW-14 | Seller inbox | — | WIP branch only | Service/schema/tests exist on a DW-08-based branch; pages/docs pending |
+| DW-13 | WhatsApp channel | 18 | Branch pass, not integrated | Branch test plan records pass; based on DW-07 and must be rebased after DW-10 |
 | DW-17 | Assistant setup page | — | Not started | |
 | DW-15 | Settings and encrypted keys | — | Not started | |
-| DW-18 | 50-product catalogue | — | Not started | |
+| DW-18 | 50-product catalogue | 15 | Branch pass, not integrated | Branch test plan records pass; based on DW-08 with temporary migration; rebase after DW-15 |
 | DW-19 | Smarter search | — | Not started | |
 | DW-16 | Acceptance tests | — | Not started | |
 

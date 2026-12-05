@@ -19,6 +19,7 @@ export const WEBHOOK_EVENTS = [
   "checkout.session.async_payment_succeeded",
   "checkout.session.async_payment_failed",
   "checkout.session.expired",
+  "payment_intent.payment_failed",
   "charge.refunded",
   "customer.subscription.created",
   "customer.subscription.updated",
@@ -43,6 +44,7 @@ export interface SetupGateway {
   findFreeShippingRate(): Promise<string | null>;
   createFreeShippingRate(): Promise<string>;
   findWebhook(url: string): Promise<string | null>;
+  updateWebhook(id: string, events: readonly string[]): Promise<void>;
   /** Returns the endpoint id; the signing secret is only shown once, so it goes to the console, never to logs or files. */
   createWebhook(url: string, events: readonly string[]): Promise<{ id: string; secret: string | null }>;
 }
@@ -94,7 +96,10 @@ export async function runStripeSetup(gateway: SetupGateway, opts: { appBaseUrl?:
   if (isPublicHttps(opts.appBaseUrl)) {
     const url = new URL(WEBHOOK_PATH, opts.appBaseUrl).toString();
     const existing = await gateway.findWebhook(url);
-    if (existing) webhook = { id: existing, created: false, secret: null };
+    if (existing) {
+      await gateway.updateWebhook(existing, WEBHOOK_EVENTS);
+      webhook = { id: existing, created: false, secret: null };
+    }
     else {
       const made = await gateway.createWebhook(url, WEBHOOK_EVENTS);
       webhook = { id: made.id, created: true, secret: made.secret };
@@ -169,6 +174,9 @@ export function stripeSetupGateway(billing: Stripe, shop: Stripe): SetupGateway 
       }
       return null;
     },
+    async updateWebhook(id, events) {
+      await shop.webhookEndpoints.update(id, { enabled_events: [...events] as Stripe.WebhookEndpointUpdateParams.EnabledEvent[] });
+    },
     async createWebhook(url, events) {
       const endpoint = await shop.webhookEndpoints.create({ url, enabled_events: [...events] as Stripe.WebhookEndpointCreateParams.EnabledEvent[] });
       return { id: endpoint.id, secret: endpoint.secret ?? null };
@@ -179,6 +187,7 @@ export function stripeSetupGateway(billing: Stripe, shop: Stripe): SetupGateway 
 /** An in-memory Stripe account for tests: remembers what was created and counts the creates. */
 export class FakeSetupGateway implements SetupGateway {
   readonly creates: string[] = [];
+  readonly webhookUpdates: { id: string; events: readonly string[] }[] = [];
   private meters = new Map<string, string>();
   private products = new Set<string>();
   private prices = new Map<string, string>();
@@ -225,6 +234,9 @@ export class FakeSetupGateway implements SetupGateway {
   }
   async findWebhook(url: string) {
     return this.webhooks.get(url) ?? null;
+  }
+  async updateWebhook(id: string, events: readonly string[]) {
+    this.webhookUpdates.push({ id, events: [...events] });
   }
   async createWebhook(url: string) {
     this.creates.push("webhook");

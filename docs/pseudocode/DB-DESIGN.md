@@ -19,7 +19,7 @@ merchants ─┬─ sales_policies (1:1)            assistant_settings (1:1, DW-
            │                 ├─ leads (1:1)
            │                 └─ agent_runs (DW-07)
            ├─ orders ── order_line_items        quotes ── quote_line_items (DW-10)
-           ├─ stripe_events (DW-11)             usage_events (DW-12)
+           ├─ stripe_events (DW-11)             usage_events (DW-11 outbox; DW-12 sender)
            ├─ billing_accounts (1:1, DW-12)     merchant_secrets (DW-15)
            ├─ rate_limits (DW-07)               search_synonyms (DW-19)
            └─ counters
@@ -112,11 +112,11 @@ Changes to **orders**:
 | stripe_payment_intent_id | text | |
 | presentment_currency, presentment_total | text, int | What the buyer actually paid under Adaptive Pricing |
 | ship_country | text | Country only; no address is stored |
-| flags | text[] default '{}' | `oversold`, `double_payment`, `amount_mismatch`, `payment_failed_attempt` |
+| flags | text[] default '{}' | `oversold`, `double_payment`, `payment_failed_attempt` |
 
-Indexes: partial unique `(conversation_id) WHERE status = 'cart'` (one open
-cart per chat). Unique `(merchant_id, number) WHERE number IS NOT NULL`
-replaces the old unique index.
+Indexes: unique `stripe_payment_intent_id` when set; partial unique
+`(conversation_id) WHERE status = 'cart'` (one open cart per chat). Unique
+`(merchant_id, number) WHERE number IS NOT NULL` replaces the old unique index.
 
 ### DW-11 `0008_dw11_stripe_events`
 
@@ -129,13 +129,30 @@ nothing.
 | --- | --- | --- |
 | id | text PK | Stripe `evt_…` |
 | type | text | |
-| account | enum shop/billing | Which secret verified it |
+| account | enum shop/billing | Business domain; on the shared sandbox, classify by event type when both domains use one endpoint secret |
 | object_id | text | e.g. the `cs_…` id |
 | status | enum received/processed/ignored/failed | |
 | error_code | text | |
 | received_at, processed_at | timestamptz | |
 
 The body isn't stored.
+
+**usage_events**: a durable outbox written in the same transaction as the
+paid/refunded order state. DW-12 adds the sender and billing-account setup.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | uuid PK | |
+| merchant_id, order_id | uuid FK | |
+| kind | enum order_paid/order_refunded | |
+| identifier | text unique | `<order id>` or `<order id>:refund` |
+| value | int | 1 or −1 |
+| status | enum pending/sent/cancelled/skipped/failed | `skipped` = billing wasn't set up |
+| attempts | int | |
+| occurred_at, sent_at | timestamptz | |
+| error_code | text | |
+
+Unique `(order_id, kind)`.
 
 ### DW-12 `0009_dw12_billing`
 
@@ -152,22 +169,6 @@ The body isn't stored.
 | test_clock_id | text, nullable | Demo only |
 | last_invoice_id, last_invoice_status, last_invoice_total | text, text, int | |
 | updated_at | timestamptz | |
-
-**usage_events**: an outbox of meter events. One row per order and kind.
-
-| Column | Type | Notes |
-| --- | --- | --- |
-| id | uuid PK | |
-| merchant_id, order_id | uuid FK | |
-| kind | enum order_paid/order_refunded | |
-| identifier | text unique | `<order id>` or `<order id>:refund` |
-| value | int | 1 or −1 |
-| status | enum pending/sent/cancelled/skipped/failed | `skipped` = billing wasn't set up |
-| attempts | int | |
-| occurred_at, sent_at | timestamptz | |
-| error_code | text | |
-
-Unique `(order_id, kind)`.
 
 ### DW-10 `0010_dw10_quotes`
 
@@ -197,7 +198,7 @@ plus `quote_id`.
 Changes to **orders**: `quote_id` uuid FK nullable and
 `stripe_payment_link_id` text, unique where not null.
 
-### DW-14 `0011_dw14_inbox`
+### DW-14 `0012_dw14_inbox`
 
 **message_translations**: `(message_id, lang)` PK, text, created_at.
 Changes to **conversations**: `seller_read_seq` bigint (for unread counts)
@@ -207,7 +208,7 @@ and `last_buyer_message_at` (also used for WhatsApp's 24-hour window, G19).
 
 It uses conversations, messages, customers and agent_runs as they are.
 
-### DW-17 `0012_dw17_assistant_settings`
+### DW-17 `0011_dw17_assistant_settings`
 
 **assistant_settings**: merchant_id PK, tone enum (warm/formal/playful),
 first_message ≤ 300, shop_notes ≤ 2000, seller_instructions ≤ 1000,

@@ -1,6 +1,6 @@
 # DW-13: WhatsApp channel
 
-Step 11 · branch `feat/dw-13-whatsapp` · no migration · module
+Step 10 · branch `feat/dw-13-whatsapp` · no migration · module
 `src/lib/channels/whatsapp` · routes `GET` and `POST /api/webhooks/whatsapp`.
 
 **Goal.** The same assistant on the Meta test number. A message from a known

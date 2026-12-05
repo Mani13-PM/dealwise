@@ -1,11 +1,14 @@
 # DW-14: seller dashboard (inbox, take over, overview, translation)
 
-Step 10 · branch `feat/dw-14-dashboard` · migration `0011_dw14_inbox` ·
+Step 12 · branch `feat/dw-14-dashboard` · migration `0012_dw14_inbox` ·
 routes under `/dashboard` (seller session required).
 
 **Goal.** One inbox for both channels, with take over and hand back, an
 overview, an orders list, quote approval that works on a phone, and English
 translations of buyer messages.
+
+This ticket follows DW-10, DW-12, DW-13 and DW-17: it consumes quotes,
+usage data, WhatsApp seller replies, and the test-conversation flag.
 
 ## Pseudocode
 

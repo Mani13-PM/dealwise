@@ -1,7 +1,7 @@
 # Handoff: where the build stands
 
 Written 5 Dec 2026 when the build moved to Claude Code on the owner's PC.
-Update this file at the end of each ticket. Last updated 5 Dec 2026, DW-09 merged into the DW-20 branch; production deployment is deferred.
+Update this file at the end of each ticket. Last updated 5 Dec 2026, DW-11 is complete locally on the DW-20/DW-09 stack; deployment is deferred pending owner approval.
 
 ## State
 
@@ -14,28 +14,34 @@ Update this file at the end of each ticket. Last updated 5 Dec 2026, DW-09 merge
 | DW-08 Shop website and chat widget | `feat/dw-08-storefront-chat` | Done, 11 tests + 2 browser tests |
 | DW-20 Buyer sign up and sign in | `feat/dw-20-buyer-accounts` | Done, 13 tests + 2 browser tests. Commit `1fff11f`, pushed. 222/222 tests, build and 4/4 browser tests green |
 | DW-09 Cart and Stripe Checkout | `feat/dw-09-cart-checkout` | **Done; PR #2 merged** into `feat/dw-20-buyer-accounts` as `732b075`; not deployed |
-| DW-18, DW-14 | worktree `.worktrees/dw-18` and another | In progress in a parallel session; their migrations are a last "temp migration" commit, regenerated after rebasing onto DW-11 |
-| DW-13 WhatsApp | `feat/dw-13-whatsapp` (worktree `.worktrees/dw-13`) | Started separately, branched from DW-07 |
+| DW-11 Stripe webhook and order states | `feat/dw-11-stripe-webhook` | Complete; merge target is `feat/dw-20-buyer-accounts`; 10 webhook tests, 242 total tests, typecheck, lint and build pass; not deployed |
+| DW-13 WhatsApp | `feat/dw-13-whatsapp` (worktree `.worktrees/dw-13`) | Local implementation committed; its branch records 18 tests passing, but it is based on DW-07 and is not integrated |
+| DW-14 Seller dashboard | `feat/dw-14-dashboard` (worktree `.worktrees/dw-14`) | WIP service/schema/tests only; based on DW-08; pages and docs remain |
+| DW-18 Catalogue of 50 | `feat/dw-18-catalogue-50` (worktree `.worktrees/dw-18`) | Local implementation committed; its branch records 15 tests passing, but it is based on DW-08 and has a temporary migration |
 
-Branches stack: each one starts from the one before. All branches are on GitHub
-(private repo `Mani13-PM/dealwise`); the docs PR is #1.
+The code integration and planned Vercel Production Branch is
+`feat/dw-20-buyer-accounts`, matching DW-09 PR #2's merge target. Do not target
+the default documentation branch or stale `master` baseline for feature code
+or deployment. First deployment remains separate from this merge and still
+requires owner approval. DW-13, DW-14 and DW-18 worktrees are local and not
+pushed. Docs PR #1 remains open.
 
 ## How to pick up the next ticket
 
 1. Read `AGENTS.md` (rules), then **only** these two files for the ticket:
    `docs/pseudocode/<ticket>.md` and `docs/pseudocode/DB-DESIGN.md`.
    The pseudocode files are small on purpose; don't load the others.
-2. DW-09 PR #2 is merged into `feat/dw-20-buyer-accounts`; continue to DW-11.
+2. DW-09 PR #2 is merged into `feat/dw-20-buyer-accounts`; DW-11 is complete locally on `feat/dw-11-stripe-webhook`.
 3. Write the ticket's tests first (listed at the end of its pseudocode file),
    then the code. Schema changes get their own migration:
-   `pnpm drizzle-kit generate --name dw09_<change>`.
+   `pnpm drizzle-kit generate --name dw11_<change>`.
 4. Done when `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build` are
    green (and `pnpm test:e2e` for screen changes), one mutation check fails a test, and the ticket's section is added
    to `docs/TEST-PLAN.md` and its status updated in `docs/TICKETS.md`.
 5. DW-09 is merged. After DW-11, stop and ask the owner before deployment.
 
-Build order after DW-20: DW-09, DW-11, deploy (stop and ask the owner before deploying), DW-12, DW-10, DW-14,
-DW-13, DW-17, DW-15, DW-18, DW-19, DW-16 (see `docs/pseudocode/README.md`).
+Build order after DW-20: DW-09, DW-11, deploy (stop and ask the owner before deploying), DW-12, DW-10, DW-13,
+DW-17, DW-14, DW-15, DW-18, DW-19, DW-16 (see `docs/pseudocode/README.md`).
 
 ## DW-09: where it stands
 
@@ -77,8 +83,25 @@ remains open; there were no merged PRs. DW-09 PR #2 merged into
 `feat/dw-20-buyer-accounts` as `732b075`. No CI checks are configured, and
 GitHub branch protection is unavailable for this private repository plan.
 
-Next: DW-11 (Stripe webhook), then stop and ask the owner before
-deploying. Deploy needs `STRIPE_SHOP_WEBHOOK_SECRET`,
+## DW-11: where it stands
+
+Complete locally on `feat/dw-11-stripe-webhook`, based on merged DW-20/DW-09.
+Migration `0008_dw11_stripe_webhook` adds `refunded`, event receipts, the
+usage-event outbox and a unique payment-intent index. The Node route verifies
+the raw request bytes, deduplicates signed events and transactionally records
+paid orders, stock changes, lead/chat updates and usage intent. It flags
+oversold stock and double payments, records actual presentment currency, and
+handles failed attempts and full refunds. `stripe:setup` now refreshes enabled
+webhook event types on its existing endpoint.
+
+Validation: 10 DW-11 webhook tests pass; `pnpm test` (242 passed),
+`pnpm typecheck`, `pnpm lint` and `pnpm build` pass. The double-payment
+mutation check disabled the flagging branch and the regression test failed as
+expected; the branch was restored and the webhook tests passed again. No live
+Stripe calls were made. The work is not pushed, merged or deployed.
+
+DW-11 is complete locally. Before any deployment, resolve the documented
+branch-target conflict and get the owner's approval. Deploy needs `STRIPE_SHOP_WEBHOOK_SECRET`,
 `STRIPE_BILLING_WEBHOOK_SECRET` and `APP_BASE_URL` in the host's settings.
 
 ## Decisions already made (don't re-ask)
@@ -145,19 +168,26 @@ priya.shah@mail.example) can sign in only when `DEMO_BUYER_PASSWORD`
 ## Open items for the owner
 
 - Submit two WhatsApp templates in Meta early: "quote ready" and "payment received" (G19).
+- Before first deployment, confirm Vercel's Production Branch is
+  `feat/dw-20-buyer-accounts` and obtain owner approval. The repository's
+  default branch is for planning docs; `master` is the old `mini-pim` baseline.
 - Never paste keys into chat; `.env` stays local.
 - To try demo sign-in locally: add `DEMO_BUYER_PASSWORD` (10+ characters) to
   `D:\dealwise\.env`, then run `pnpm db:setup` from `D:\dealwise`.
 
 ## Parallel work and its rules
 
-- DW-18 and DW-14 run in another session (`dealwise-d1`): DW-18 on port 3100,
-  DW-14 on 3120; this session's browser tests use `E2E_PORT=3110`.
-- Their rules: each generated migration goes in its own last commit titled
-  "temp migration, regenerate after rebase onto DW-11"; keep `seed.ts` edits
-  minimal; a test that times out is rerun once before it counts as a failure
-  (this applies here too).
+- DW-13, DW-14 and DW-18 are local, unmerged worktrees. Do not merge or reuse
+  their temporary migration numbers. Rebase each only when its actual stack
+  parent is ready: DW-13 after DW-10; DW-17 after DW-13; DW-14 after DW-17;
+  DW-18 after DW-15. Regenerate migrations on the rebased branch.
+- DW-18 used port 3100 and DW-14 used 3120; this session's browser tests use
+  `E2E_PORT=3110`. A timed-out test is rerun once before counting it as failed.
 - DW-18 changes `seedDemo` options; the agreed merged signature is
   `opts: { products?: "all" | "core"; buyerPassword?: string }`, keeping the
   `seedDemoBuyers` call.
-- DW-13 is parked on its own worktree (`.worktrees/dw-13`).
+- The docs currently describe the organiser sandbox as one shared account.
+  `pnpm stripe:setup` creates one webhook endpoint in the shop account and
+  prints its secret as `STRIPE_SHOP_WEBHOOK_SECRET`; for that shared endpoint,
+  use the same signing secret for billing events. A separate billing account
+  needs its own webhook endpoint before separate-account billing can work.
