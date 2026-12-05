@@ -1,5 +1,5 @@
 import "server-only";
-import { modelFromEnv } from "@/lib/agent";
+import { modelFromEnv, rerankerFromEnv } from "@/lib/agent";
 import { assertSessionSecret } from "@/lib/auth/session";
 import type { ChatContext } from "@/lib/storefront";
 import { getDb, getDemoMerchant } from "./db";
@@ -12,6 +12,7 @@ export async function chatContext(request: Request): Promise<ChatContext> {
     db: getDb(),
     merchantId: merchant.id,
     model: modelFromEnv(),
+    reranker: rerankerFromEnv(),
     secret: assertSessionSecret(process.env.SESSION_SECRET),
     appOrigin: configured ? new URL(configured).origin : new URL(request.url).origin,
   };

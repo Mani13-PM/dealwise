@@ -239,6 +239,26 @@ describe("chat cards and origin checks", () => {
     ]);
   });
 
+  it("shows a product's reason as checked text, and drops reasons a stored card shouldn't carry (DW-19)", async () => {
+    const conversation = await getOrCreateConversation(handle.db, ctx.merchantId, { channel: "web", externalId: `reason-${crypto.randomUUID()}` });
+    const { message } = await appendMessage(handle.db, ctx.merchantId, conversation.id, {
+      role: "assistant",
+      text: "Two ideas.",
+      cards: [
+        { type: "product", sku: "LG-102", reason: "Pastel colours suit a sangeet" },
+        { type: "product", sku: "SR-301", reason: "Now only $10" },
+        { type: "product", sku: "AK-210" },
+      ],
+    });
+    const [shown] = await toChatMessages(handle.db, ctx.merchantId, [message]);
+    expect(shown.cards.map((c) => (c.type === "product" ? [c.sku, c.reason] : null))).toEqual([
+      ["LG-102", "Pastel colours suit a sangeet"],
+      ["SR-301", undefined],
+      ["AK-210", undefined],
+    ]);
+    expect(shown.cards[1]).not.toHaveProperty("reason");
+  });
+
   it("matches the shop origin exactly and treats malformed origins as foreign", () => {
     expect(isSameOrigin("https://shop.example", ORIGIN)).toBe(true);
     expect(isSameOrigin("https://shop.example:443", ORIGIN)).toBe(true);

@@ -6,7 +6,8 @@ import { getCustomerContext } from "@/lib/crm";
 import type { LeadDetails, MessageCard } from "@/lib/db/schema";
 import { formatMoney, isCurrency, type Currency } from "@/lib/money";
 import { PimError } from "@/lib/pim/errors";
-import { getProductDetail, parseProductSearch, searchProducts } from "@/lib/pim/search";
+import { getProductDetail, parseProductSearch } from "@/lib/pim/search";
+import { smartSearch, type SearchReranker } from "@/lib/pim/smart-search";
 import type { Executor } from "@/lib/pim/service";
 import { getSalesPolicy } from "@/lib/rules/policy";
 
@@ -24,6 +25,8 @@ export interface ToolContext {
   currency: Currency;
   /** Test chats check rules but save nothing (DW-17). */
   dryRun?: boolean;
+  /** Claude re-orders search results (DW-19); null keeps the lexical order. */
+  reranker?: SearchReranker | null;
 }
 
 export interface ToolOutcome {
@@ -144,6 +147,7 @@ export const TOOLS: ToolSpec[] = [
         colour: str("A colour"),
         occasion: str("An occasion such as wedding, sangeet, festive"),
         max_price: { type: "number", description: "Highest price per piece in US dollars" },
+        ship_to: str("Two-letter code of the country the buyer wants delivery to, if they said, e.g. US"),
       },
     },
     parse: z
@@ -154,14 +158,16 @@ export const TOOLS: ToolSpec[] = [
         colour: z.string().max(60).optional(),
         occasion: z.string().max(60).optional(),
         max_price: z.number().positive().max(100_000).optional(),
+        ship_to: z.string().max(2).optional(),
       })
       .strict(),
     async run(ctx, input) {
       const search = parseProductSearch(
-        { q: input.query, category: input.category, size: input.size, colour: input.colour, occasion: input.occasion, maxPrice: input.max_price, limit: 6 },
+        { q: input.query, category: input.category, size: input.size, colour: input.colour, occasion: input.occasion, maxPrice: input.max_price, destination: input.ship_to, limit: 6 },
         ctx.currency,
       );
-      const products = await searchProducts(ctx.db, ctx.merchantId, search);
+      const { products, delivers } = await smartSearch(ctx.db, ctx.merchantId, search, { reranker: ctx.reranker });
+      if (!delivers) return ok({ count: 0, products: [], note: "The shop doesn't deliver to that country. Say so and offer to pass the request to the shop owner." });
       return ok(
         {
           count: products.length,
@@ -176,10 +182,11 @@ export const TOOLS: ToolSpec[] = [
             availability: p.availability,
             made_to_order: p.madeToOrder,
             lead_time_days: p.leadTimeDays,
+            ...(p.reason ? { why: p.reason } : {}),
           })),
         },
         {
-          cards: products.map((p) => ({ type: "product", sku: p.sku })),
+          cards: products.map((p) => ({ type: "product", sku: p.sku, ...(p.reason ? { reason: p.reason } : {}) })),
           amounts: products.map((p) => p.price),
           names: Object.fromEntries(products.map((p) => [p.sku, p.name])),
         },

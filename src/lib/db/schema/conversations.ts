@@ -34,7 +34,7 @@ export const conversations = pgTable(
 );
 
 /** Product cards and other structured content shown with a message. */
-export type MessageCard = { type: "product"; sku: string } | { type: "cart"; orderId: string } | { type: "quote"; quoteId: string } | { type: "payment"; url: string };
+export type MessageCard = { type: "product"; sku: string; /** Why it fits the request (DW-19), checked by smartSearch. */ reason?: string } | { type: "cart"; orderId: string } | { type: "quote"; quoteId: string } | { type: "payment"; url: string };
 
 export const messages = pgTable(
   "messages",

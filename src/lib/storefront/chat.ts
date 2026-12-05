@@ -1,13 +1,14 @@
 import { and, asc, eq, gt, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { runAssistant, type AssistantMode, type ModelClient } from "@/lib/agent";
+import type { SearchReranker } from "@/lib/pim/smart-search";
 import { BUYER_COOKIE, cookieFrom, readBuyerSession, type BuyerSession } from "@/lib/buyers";
 import { appendMessage, getOrCreateConversation, linkCustomer, listMessages, type Message } from "@/lib/conversations";
 import type { Db } from "@/lib/db/client";
 import { conversations, messages, orderLineItems, orders, type MessageCard } from "@/lib/db/schema";
 import { jsonError, json } from "@/lib/http/json";
 import { formatMoney, isCurrency } from "@/lib/money";
-import { listProducts, toProductCard } from "@/lib/pim";
+import { listProducts, sanitiseReason, toProductCard } from "@/lib/pim";
 import { newVisitorId, readVisitorId, signVisitorId, visitorCookieFrom, visitorCookieHeader } from "./visitor";
 
 /**
@@ -25,6 +26,8 @@ export interface ChatContext {
   merchantId: string;
   /** Claude, or null for the labelled scripted mode. */
   model: ModelClient | null;
+  /** Re-orders product search results (DW-19); null keeps the lexical order. */
+  reranker?: SearchReranker | null;
   /** Signs the visitor cookie (SESSION_SECRET). */
   secret: string;
   /** The shop's own origin; POSTs from anywhere else are refused. */
@@ -33,7 +36,7 @@ export interface ChatContext {
 
 /** A card as the widget shows it: everything resolved, nothing for the browser to look up. */
 export type ChatCard =
-  | { type: "product"; sku: string; name: string; priceFormatted: string; imageUrl: string | null; href: string }
+  | { type: "product"; sku: string; name: string; priceFormatted: string; imageUrl: string | null; href: string; reason?: string }
   | { type: "payment"; href: string }
   | { type: "cart"; href: string; totalFormatted: string; itemCount: number };
 
@@ -101,7 +104,9 @@ export async function toChatMessages(db: Db, merchantId: string, rows: Message[]
   const resolve = (card: MessageCard): ChatCard | null => {
     if (card.type === "product") {
       const p = products.get(card.sku);
-      return p ? { type: "product", sku: p.sku, name: p.name, priceFormatted: p.priceFormatted, imageUrl: p.imageUrl, href: `/p/${p.sku}` } : null;
+      if (!p) return null;
+      const reason = sanitiseReason(card.reason);
+      return { type: "product", sku: p.sku, name: p.name, priceFormatted: p.priceFormatted, imageUrl: p.imageUrl, href: `/p/${p.sku}`, ...(reason ? { reason } : {}) };
     }
     if (card.type === "payment") return isPayLink(card.url) ? { type: "payment", href: card.url } : null;
     if (card.type === "cart") return carts.get(card.orderId) ?? null;
@@ -197,7 +202,7 @@ export async function handleChatPost(request: Request, ctx: ChatContext): Promis
           return;
         }
         const reply = await runAssistant(
-          { db: ctx.db, model: ctx.model, appOrigin: ctx.appOrigin, onText: (delta) => send({ type: "text", delta }) },
+          { db: ctx.db, model: ctx.model, reranker: ctx.reranker, appOrigin: ctx.appOrigin, onText: (delta) => send({ type: "text", delta }) },
           ctx.merchantId,
           conversation.id,
           message.seq,
