@@ -1,7 +1,7 @@
 # DW-17: assistant setup page and test chat
 
-Step 12 · branch `feat/dw-17-assistant-setup` · migration
-`0012_dw17_assistant_settings` · page `/dashboard/assistant`.
+Step 11 · branch `feat/dw-17-assistant-setup` · migration
+`0011_dw17_assistant_settings` · page `/dashboard/assistant`.
 
 **Goal.** The seller sets tone, first message, shop notes and their own
 instructions, and tries the assistant in a test chat. Nothing they write can

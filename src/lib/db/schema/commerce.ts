@@ -12,7 +12,7 @@ import { products, productVariants } from "./pim";
 // sale, and point at the immutable product version they were priced from.
 // ---------------------------------------------------------------------------
 
-export const orderStatus = pgEnum("order_status", ["cart", "pending_payment", "paid", "payment_failed", "expired", "cancelled"]);
+export const orderStatus = pgEnum("order_status", ["cart", "pending_payment", "paid", "refunded", "payment_failed", "expired", "cancelled"]);
 
 export const orders = pgTable(
   "orders",
@@ -42,7 +42,7 @@ export const orders = pgTable(
     presentmentTotal: integer("presentment_total"),
     /** Country only; no address is stored. */
     shipCountry: text("ship_country"),
-    /** oversold, double_payment, amount_mismatch, payment_failed_attempt. */
+    /** oversold, double_payment, payment_failed_attempt. */
     flags: text("flags").array().notNull().default(sql`'{}'::text[]`),
     status: orderStatus("status").notNull().default("cart"),
     currency: text("currency").notNull(),
@@ -59,6 +59,7 @@ export const orders = pgTable(
     // One open cart per chat.
     uniqueIndex("orders_open_cart").on(t.conversationId).where(sql`${t.status} = 'cart'`),
     index("orders_merchant_customer").on(t.merchantId, t.customerId),
+    uniqueIndex("orders_stripe_payment_intent").on(t.stripePaymentIntentId).where(sql`${t.stripePaymentIntentId} IS NOT NULL`),
     check("orders_amounts", sql`${t.subtotal} >= 0 AND ${t.discountTotal} >= 0 AND ${t.total} = ${t.subtotal} - ${t.discountTotal}`),
   ],
 );

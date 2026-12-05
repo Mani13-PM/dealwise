@@ -23,9 +23,9 @@ decision before that ticket starts.
 | 7 | [DEPLOY.md](DEPLOY.md) | First deploy (Vercel and Neon) |
 | 8 | [DW-12-usage-billing.md](DW-12-usage-billing.md) | Seller sign-up, $0.50 meter, billing webhooks |
 | 9 | [DW-10-quotes.md](DW-10-quotes.md) | Quotes, approval, Payment Links |
-| 10 | [DW-14-dashboard.md](DW-14-dashboard.md) | Inbox, take over, overview, translation |
-| 11 | [DW-13-whatsapp.md](DW-13-whatsapp.md) | WhatsApp channel |
-| 12 | [DW-17-assistant-setup.md](DW-17-assistant-setup.md) | Assistant setup page and test chat |
+| 10 | [DW-13-whatsapp.md](DW-13-whatsapp.md) | WhatsApp channel |
+| 11 | [DW-17-assistant-setup.md](DW-17-assistant-setup.md) | Assistant setup page and test chat |
+| 12 | [DW-14-dashboard.md](DW-14-dashboard.md) | Inbox, take over, overview, translation |
 | 13 | [DW-15-keys.md](DW-15-keys.md) | Seller keys stored encrypted |
 | 14 | [DW-18-catalogue-50.md](DW-18-catalogue-50.md) | About 50 products with search descriptions |
 | 15 | [DW-19-smart-search.md](DW-19-smart-search.md) | Synonyms and Claude re-ranking |

@@ -7,7 +7,7 @@ import { seedDemo } from "@/lib/demo/seed";
 import { createTestDb } from "@/test/db";
 import { addToCart, getCart, openPayLink, setCartDiscount, startCheckout } from "./index";
 import { FakeStripe } from "@/lib/stripe";
-import { FakeSetupGateway, runStripeSetup } from "@/lib/stripe/setup";
+import { FakeSetupGateway, runStripeSetup, WEBHOOK_EVENTS } from "@/lib/stripe/setup";
 
 let handle: DbHandle;
 let merchantId: string;
@@ -149,16 +149,20 @@ describe("DW-09 cart and checkout", () => {
     expect(gateway.created).toHaveLength(0);
   });
 
-  it("creates the Stripe setup objects once and then only finds them", async () => {
+  it("creates Stripe setup objects once and refreshes existing webhook event subscriptions", async () => {
     const gateway = new FakeSetupGateway();
-    const first = await runStripeSetup(gateway);
-    expect(gateway.creates).toHaveLength(4);
-    const second = await runStripeSetup(gateway);
-    expect(gateway.creates).toHaveLength(4);
+    const first = await runStripeSetup(gateway, { appBaseUrl: "https://shop.example" });
+    expect(gateway.creates).toHaveLength(5);
+    expect(first.webhook?.created).toBe(true);
+    const second = await runStripeSetup(gateway, { appBaseUrl: "https://shop.example" });
+    expect(gateway.creates).toHaveLength(5);
+    expect(second.webhook?.created).toBe(false);
+    expect(gateway.webhookUpdates).toHaveLength(1);
+    expect(gateway.webhookUpdates[0].events).toEqual(WEBHOOK_EVENTS);
+    expect(WEBHOOK_EVENTS).toContain("payment_intent.payment_failed");
     expect(second.meter.created).toBe(false);
     expect(second.product.created).toBe(false);
     expect(second.price.created).toBe(false);
     expect(second.shippingRate.created).toBe(false);
-    expect(first.webhook).toBeNull();
   });
 });

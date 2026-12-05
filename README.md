@@ -74,11 +74,14 @@ The AI talks; code decides money.
 | Product search API | Built, tested |
 | Customers (CRM-lite) | Built, tested |
 | Sales rules engine and settings page | Built, tested |
-| Conversations and leads | In progress |
-| Assistant, shop website, buyer sign in | Next |
-| Checkout, webhook, deploy | Next |
-| Usage meter, quotes and Payment Links, seller dashboard, WhatsApp | After deploy |
-| Assistant setup page, encrypted key settings, 50-product catalogue, smarter search | After the core journey |
+| Conversations and leads | Built, tested |
+| Assistant, shop website and buyer sign in | Built, tested |
+| Cart and Stripe Checkout | Built, tested; merged into the DW-20 branch |
+| Stripe webhook and order states | Built and checked locally on `feat/dw-11-stripe-webhook`; not pushed or deployed |
+| First deployment | After DW-11; requires owner approval |
+| Usage meter and quotes / Payment Links | After first deployment |
+| WhatsApp, assistant setup and seller dashboard | Planned after core payment flow |
+| Encrypted seller keys, 50-product catalogue and smarter search | Planned after core payment flow |
 
 This table is updated as each piece lands. The full plan is in [docs/TICKETS.md](docs/TICKETS.md).
 

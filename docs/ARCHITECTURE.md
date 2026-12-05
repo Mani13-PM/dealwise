@@ -69,9 +69,21 @@ random suffix for flow tracking. See the
 limited to one completed payment, deactivated once paid.
 
 **Payment webhook.** Stripe → `POST /api/webhooks/stripe` → verify the
-signature → store the event id (skip repeats) → paid, failed or expired →
-re-check stock and flag oversold orders → confirm in the chat → record one
-meter event with the order id as its identifier.
+signature over the untouched request bytes → transactionally store the event,
+update payment/order state, re-check stock, append the chat confirmation and
+write the usage outbox row → acknowledge. Duplicate event ids are no-ops;
+Stripe retries a failed transaction. DW-12 delivers the durable meter outbox,
+and DW-13 handles WhatsApp delivery. Stripe requires raw-body signature
+verification and recommends event-driven fulfillment rather than relying on a
+success page ([webhook verification](https://docs.stripe.com/webhooks#verify-events),
+[Checkout fulfillment](https://docs.stripe.com/checkout/fulfillment)).
+
+The demo setup creates one endpoint in the shared organiser sandbox and one
+signing secret. Re-running `stripe:setup` refreshes that endpoint's enabled
+event list without rotating its signing secret. The event domain is inferred
+from event type (and Checkout mode) when shop and billing flows share that
+endpoint. A separate billing account requires its own endpoint and signing
+secret; `stripe:setup` does not create that second endpoint yet.
 
 ## Identity
 
@@ -118,6 +130,10 @@ Environment variables are listed in `.env.example`. Keys live in the local
 arrive; mock mode is labelled on screen and never used as a silent fallback.
 
 ## Usage meter settings
+
+The `usage_events` outbox is created with DW-11 so the paid/refunded order
+transaction can persist the meter intent atomically. DW-12 owns billing
+account setup and outbox delivery.
 
 A meter can't be changed after it is created (only its display name), so
 these are fixed up front.
