@@ -26,6 +26,8 @@ Run `pnpm db:setup` before `pnpm dev`, then sign in at <http://localhost:3000/da
 
 Use only the organisers' sandbox. `STRIPE_SHOP_*` is the seller's account (buyer Checkout and Payment Links); `STRIPE_BILLING_*` is Dealwise's account (the $0.50 meter). With one sandbox, both can hold the same key. Never use personal or live keys, and never expose server keys to browser code. To receive webhooks locally, forward them with the Stripe CLI to `/api/webhooks/stripe` (added in DW-11).
 
+In the sandbox dashboard, set by hand once: the public business name and branding (buyers see it on Stripe's pages; one sandbox serves both flows, so use the shop's name), Adaptive Pricing in payment settings, and a check of the account country. Everything else (product, $0.50 metered price, meter, webhook endpoints) is created by `pnpm stripe:setup`, which skips what already exists. A Stripe test clock fast-forwards the billing period so a real usage invoice can be shown.
+
 ## Database
 
 Leave `DATABASE_URL` empty to use the embedded PGlite database in `PGLITE_DATA_DIR` (default `./.data/pglite`). For a hosted deployment, set `DATABASE_URL` to any Postgres connection string (pooled strings work: `postgres-js` runs with `prepare: false`). Run `pnpm db:setup` once to migrate and seed; it is safe to rerun.
