@@ -16,6 +16,7 @@
     "db:setup": "tsx --env-file-if-exists=.env scripts/db.ts setup"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@base-ui/react": "^1.9.0",
     "@electric-sql/pglite": "^0.6.0",
     "class-variance-authority": "^0.7.1",

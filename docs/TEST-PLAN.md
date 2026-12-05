@@ -36,7 +36,7 @@ below in the same commit.
 | DW-04 | CRM-lite | 26 | Pass | Typecheck, lint, build, browser, mutation |
 | DW-05 | Sales rules engine | 47 | Pass | Typecheck, lint, build, browser, mutation |
 | DW-06 | Conversations, messages and leads | 20 | Pass | Typecheck, lint, build, mutation |
-| DW-07 | AI agent core | — | Not started | |
+| DW-07 | AI agent core | 20 | Pass | Typecheck, lint, build, mutation |
 | DW-08 | Shop website and chat widget | — | Not started | |
 | DW-20 | Buyer sign up and sign in | — | Not started | |
 | DW-09 | Cart and Stripe Checkout | — | Not started | |
@@ -266,3 +266,35 @@ every migration applied, demo shop seeded).
 
 Mutation check: removing the "never move backwards" guard in `setLeadStage`
 turns test 14 red.
+
+## DW-07 Assistant core
+
+Files: `src/lib/agent/guard.test.ts` (no database) and
+`src/lib/agent/agent.integration.test.ts` (PGlite, demo shop seeded). Claude
+is replaced by a fake client that plays back fixed responses, so no test
+uses the network or a key.
+
+| # | Test | Proves | Result |
+| --- | --- | --- | --- |
+| 1 | Reads the money amounts written in a reply | Guard finds $, USD and "dollars" amounts | Pass |
+| 2 | Keeps prices a tool returned | Real prices pass | Pass |
+| 3 | Replaces a price no tool returned | No invented prices (G4) | Pass |
+| 4 | Keeps links to the shop and removes others | No outside links | Pass |
+| 5 | Asks only for what is missing, then shows real products and saves the lead | Journey 1 up to products (scripted mode) | Pass |
+| 6 | Admits an unknown product instead of inventing one | Not-found handling | Pass |
+| 7 | Ignores an identity typed in chat | Typed name or email links nothing | Pass |
+| 8 | Greets a known WhatsApp buyer by name | Repeat buyer recognised from a verified identity | Pass |
+| 9 | Hands over to the seller and then stays quiet | Handoff pauses the assistant | Pass |
+| 10 | Hands buying and price requests to the seller until carts exist | G27 until DW-09 and DW-10 | Pass |
+| 11 | Runs the tool loop and shows cards only for products it mentions | Tool results go back to Claude; run log keeps tool names and argument names only | Pass |
+| 12 | Replaces a price that no tool returned | Guard in the real loop | Pass |
+| 13 | Feeds bad tool input back as an error instead of running it | Tool input validated | Pass |
+| 14 | Can't read anyone's profile when the buyer isn't signed in | Injection can't reach customer data | Pass |
+| 15 | Stops after 8 tool calls | Tool loop cap | Pass |
+| 16 | Drops its reply if the seller takes over while it is thinking | Take-over wins | Pass |
+| 17 | Answers with a safe message when Claude fails | Errors never reach the buyer | Pass |
+| 18 | Answers with a fixed reply and no AI call once a buyer hits the cap | Caps (G5) | Pass |
+| 19 | Runs one turn at a time per conversation | One running turn (G6) | Pass |
+| 20 | Replaces a turn that has been running for too long | Stale turns recovered | Pass |
+
+Mutation check: turning off the reply guard turns test 12 red.
