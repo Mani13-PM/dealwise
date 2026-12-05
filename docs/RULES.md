@@ -7,7 +7,10 @@ evaluation order and the deciding `primaryReason`. The assistant can only
 propose; the same check runs when it proposes, when the seller approves, and
 right before a Checkout Session or Payment Link is created.
 
-| Rule | Default | When broken |
+Every limit below is set by the seller on the **Sales rules** page; the
+numbers shown are the demo shop's defaults.
+
+| Rule | Demo default | When broken |
 | --- | --- | --- |
 | Maximum automatic discount | 5% | Above it: needs approval. Above the approval limit (30%): refused |
 | Minimum selling price | Per product | Any line below it: refused, even after approval |
@@ -19,6 +22,10 @@ right before a Checkout Session or Payment Link is created.
 | Made-to-order item | Allowed | Lead time plus transit shown; a warning if later than the date needed |
 | Destination not in countries served | Escalate | Needs approval and hands the conversation to the seller |
 | Currency other than the shop's (USD) | — | Refused |
+
+Delivery is free to every country served. The seller's transit days are
+added to each product's lead time for the delivery estimate. Any import
+duty is paid by the buyer on delivery; the shop's delivery policy says so.
 
 Evaluation order: stock, destination, minimum price, MOQ, then discount and
 other approvals. The first refusal wins; otherwise any approval makes the

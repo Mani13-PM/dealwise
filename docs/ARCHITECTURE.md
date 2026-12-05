@@ -1,40 +1,102 @@
-# Architecture decisions
+# Dealwise AI Assistant: architecture
 
-## App and persistence
+Updated 5 Dec 2026. One Next.js app serves the shop website, the assistant,
+the webhooks and the seller dashboard from one Postgres database. The
+assistant can act only through backend modules, and every price passes the
+rules engine.
 
-One Next.js App Router app on Node.js runtime. Server Route Handlers own integrations and business decisions; browser code renders data, posts edits, and redirects buyers. Supabase Postgres is the only database and Drizzle ORM owns migrations. Use Supabase's pooled connection string with `prepare: false` in `postgres-js`. Keep auth and data access in server-only modules. Do not add Redis, queues, microservices, or another backend.
+## Stack
 
-## PIM boundary
+| Layer | Choice |
+| --- | --- |
+| App | Next.js 16 App Router, TypeScript, server actions, Node.js runtime for AI, Stripe and webhook routes |
+| Database | Postgres through Drizzle ORM. PGlite (embedded) locally and in tests; Neon (pooled URL, `prepare: false`) on Vercel |
+| AI | Anthropic SDK, Claude with tool use. Scripted mode when no key is set |
+| Payments | Stripe Node SDK: Checkout Sessions, Payment Links, webhooks, Billing meters and credit grants |
+| WhatsApp | Meta Cloud API through `fetch`, behind a mock/Meta adapter |
+| Tests | Vitest (unit and integration on PGlite), Playwright for browser checks |
+| Hosting | Vercel |
 
-The P0 catalogue lives inside ExportQuote as versioned fixture/CSV data, then Drizzle-managed product tables. The model holds only sales-quote fields: SKU, name, dimensions, material, GSM, MOQ, lead time, sample unit price, active status, price tiers, and pricing settings.
+No vector database, queue, Redis or agent framework.
 
-[UnoPIM](https://github.com/unopim/unopim) is a future external PIM reference and possible integration source. It is not a runtime dependency for this Next.js application. A future server-only `CatalogueProvider` adapter can consume an approved UnoPIM API response or CSV export and normalize it into the local quote snapshot. Quote calculation must continue from ExportQuote's stored snapshot, never from a live external catalogue call.
+## Modules
 
-## Approval and AI boundary
+| Module | Path | Ticket | Job |
+| --- | --- | --- | --- |
+| Money | `src/lib/money` | done | Integer cents, rounding half up in one place |
+| Merchant | `src/lib/merchant` | DW-01 | Shop profile, policies, countries served |
+| PIM | `src/lib/pim` | DW-01 to DW-03 | Products, variants, stock, versions, CSV, images, search |
+| CRM | `src/lib/crm` | DW-04 | Customers, past orders, verified-identity matching |
+| Rules | `src/lib/rules` | DW-05 | `evaluateDeal`: allowed, needs approval or refused |
+| Conversations | `src/lib/conversations` | DW-06 | Conversations, messages, leads, duplicate skipping |
+| Agent | `src/lib/agent` | DW-07 | Prompt, tool loop, tools, guardrails, scripted mode |
+| Buyer accounts | `src/lib/buyers` | DW-20 | Sign up, sign in, buyer session |
+| Commerce | `src/lib/commerce` | DW-09, DW-10 | Carts, quotes, orders, Stripe links |
+| Payments | `src/lib/stripe` | DW-09 to DW-12 | Stripe client, webhook handler, usage meter |
+| Channels | `src/lib/channels` | DW-08, DW-13 | Web chat and WhatsApp adapters |
 
-AI produces structured, Zod-validated suggestions. Pure TypeScript functions determine security signals, required fields, enquiry group, pricing, order state, and links. Persist the exact approved text/quote before send; send services refuse draft/unapproved entities. Store quote input and line-item snapshots so catalogue edits cannot change an approved quote.
+## Request flows
 
-## Webhook boundary
+**Web chat message.** Browser → `POST /api/chat` → load conversation (buyer
+identity from the buyer session cookie, never from message text) → store
+message → agent tool loop (capped at 8 tool calls) → stream reply → store
+reply.
 
-Use Node.js Route Handlers and raw request bodies for signature verification. Insert the event/message ID before acknowledging; uniqueness handles duplicates. Persist work state before `after()` post-response processing. `after()` reduces latency but is not a durable queue, so failed or pending work must be visible and retryable. Do not hold webhook response open for AI, media downloads, WhatsApp send, or Stripe Billing meter submission.
+**WhatsApp message.** Meta → `POST /api/webhooks/whatsapp` → verify
+`X-Hub-Signature-256` on the raw body → store the message, skipping a
+duplicate message id → answer 200 at once → run the agent after the
+response (`after()`), one run at a time per conversation → send the reply
+through the Cloud API. Pending work is stored first, so a lost background
+run can be retried.
 
-## Stripe separation
+**Checkout.** The agent calls `create_checkout(cart_id)` → the rules engine
+checks the saved cart → code creates an order (pending payment) → the buyer
+gets `/pay/<code>`, which creates a fresh Checkout Session each time it is
+opened while the order is unpaid. The session uses the saved lines, USD,
+free delivery, and an address form limited to the countries served.
 
-Exporter sandbox handles buyer sample payments and sample-pack Payment Links. Platform sandbox handles ExportQuote exporter subscriptions, Billing meters, credit-pack Checkout, and credit grants. Never mix a buyer's sample payment with exporter usage or credit. Keep the Stripe SDK server-side, use test-mode keys only, and maintain separate webhook secrets even when one sandbox serves both flows.
+**Quote.** `request_quote` → draft quote → seller approves in the dashboard
+→ rules engine re-checks → Stripe Payment Link for the approved lines,
+limited to one completed payment, deactivated once paid.
 
-## Mock interfaces
+**Payment webhook.** Stripe → `POST /api/webhooks/stripe` → verify the
+signature → store the event id (skip repeats) → paid, failed or expired →
+re-check stock and flag oversold orders → confirm in the chat → record one
+meter event with the order id as its identifier.
 
-`STRIPE_MODE` and `WHATSAPP_MODE` are explicit. Mock and real paths enter the same payment/message domain handlers. A mock event is labeled `mock`; a real integration failure never silently becomes a successful mock event.
+## Identity
 
-## Future database shape
+| Who | How they are identified |
+| --- | --- |
+| Seller | `DEMO_PASSWORD` and a signed, HTTP-only cookie for `/dashboard/*` |
+| Website buyer | Email and password (hashed with Node's `scrypt`), separate signed cookie. Guests allowed |
+| WhatsApp buyer | Sender number from the verified webhook |
 
-T03 defines Drizzle tables. Stable identifiers and public API contracts are reviewed before implementation. Schema changes after T03 require approval per project instructions. Use UTC timestamps, UUID IDs, integer minor-unit money plus currency, JSON for structured extraction/evidence, and unique external event/message IDs.
+A website sign-up never attaches to an existing customer's history unless
+that email is verified. The seeded demo buyer accounts are pre-verified.
 
-## External references
+## Two Stripe money flows
 
-- [Next.js Route Handlers](https://nextjs.org/docs/app/api-reference/file-conventions/route)
-- [Stripe accept international payments from India](https://docs.stripe.com/india-accept-international-payments)
-- [Stripe record usage](https://docs.stripe.com/billing/subscriptions/usage-based/recording-usage)
-- [Stripe Billing credits](https://docs.stripe.com/billing/subscriptions/usage-based/billing-credits)
-- [Meta WhatsApp Cloud API](https://developers.facebook.com/docs/whatsapp/cloud-api/get-started/)
-- [Vercel AI SDK structured output](https://ai-sdk.dev/docs/ai-sdk-core/generating-structured-data)
+| Flow | Account | Objects |
+| --- | --- | --- |
+| Buyer pays seller | The seller's Stripe account | Checkout Sessions, Payment Links, webhook |
+| Seller pays Dealwise | Dealwise's Stripe account | Customer, metered subscription, meter events, credit grant |
+
+In the demo both use the organisers' sandbox, and the screen says so. The
+production path for the seller side is Stripe Connect instead of keys in
+settings.
+
+## Configuration
+
+Environment variables are listed in `.env.example`. Keys live in the local
+`.env` or in Vercel's project settings, never in the repository or chat.
+`STRIPE_MODE=mock` and `WHATSAPP_MODE=mock` keep the app usable before keys
+arrive; mock mode is labelled on screen and never used as a silent fallback.
+
+## API notes to check before coding
+
+- Stripe API version of the organisers' sandbox, especially the invoice
+  preview call used for the upcoming Dealwise invoice.
+- Adaptive Pricing availability for the sandbox's country.
+- Payment Link `restrictions.completed_sessions.limit` for one-time quote links.
+- WhatsApp Cloud API Graph version and message size limits.

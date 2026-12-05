@@ -3,8 +3,9 @@
 ## Requirements
 
 - Node.js LTS 22.12 or newer and pnpm. The installed Vitest version requires Node 22.12 or newer.
-- Organizer-approved Stripe sandbox credentials before real Stripe integration tasks.
-- AI provider credentials for the analysis tasks. No database account is needed locally.
+- The organisers' Stripe sandbox keys, from DW-09 on. Mock mode works without them.
+- An Anthropic API key for the assistant, from DW-07 on. Without it the assistant runs in a labelled scripted mode.
+- No database account is needed locally.
 
 ## Install and run the foundation
 
@@ -23,7 +24,7 @@ Run `pnpm db:setup` before `pnpm dev`, then sign in at <http://localhost:3000/da
 
 ## Stripe
 
-Use only the organizer sandbox. Exporter sandbox variables handle sample payments; platform sandbox variables handle ExportQuote billing. Do not use personal Stripe credentials or live keys. Once T21–T24 exist, follow the Stripe CLI commands and webhook routes added in those tasks. Never expose server keys to browser code.
+Use only the organisers' sandbox. `STRIPE_SHOP_*` is the seller's account (buyer Checkout and Payment Links); `STRIPE_BILLING_*` is Dealwise's account (the $0.50 meter). With one sandbox, both can hold the same key. Never use personal or live keys, and never expose server keys to browser code. To receive webhooks locally, forward them with the Stripe CLI to `/api/webhooks/stripe` (added in DW-11).
 
 ## Database
 
@@ -31,4 +32,4 @@ Leave `DATABASE_URL` empty to use the embedded PGlite database in `PGLITE_DATA_D
 
 ## Missing credentials
 
-No credentials are committed. The environment file contains names and blank placeholders only. External accounts/tokens are user-owned prerequisites described in `TASKS.md`.
+No credentials are committed. `.env.example` holds names and blank placeholders only. Hosted keys go in Vercel's project settings. The WhatsApp and Vercel setup steps are in the README.

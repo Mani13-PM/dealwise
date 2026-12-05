@@ -35,17 +35,20 @@ below in the same commit.
 | DW-03 | Product search and detail API | 23 | Pass | Typecheck, lint, build, live HTTP, mutation |
 | DW-04 | CRM-lite | 26 | Pass | Typecheck, lint, build, browser, mutation |
 | DW-05 | Sales rules engine | 47 | Pass | Typecheck, lint, build, browser, mutation |
-| DW-06 | Conversations, messages and leads | — | Not started | |
+| DW-06 | Conversations, messages and leads | — | In progress | |
 | DW-07 | AI agent core | — | Not started | |
-| DW-08 | Storefront and chat widget | — | Not started | |
+| DW-08 | Shop website and chat widget | — | Not started | |
+| DW-20 | Buyer sign up and sign in | — | Not started | |
 | DW-09 | Cart and Stripe Checkout | — | Not started | |
-| DW-10 | Quotes, approval, Payment Links | — | Not started | |
 | DW-11 | Stripe webhook and order states | — | Not started | |
-| DW-12 | Usage billing meter | — | Not started | |
+| DW-12 | Usage meter and credit grant | — | Not started | |
+| DW-10 | Quotes, approval, Payment Links | — | Not started | |
+| DW-14 | Seller inbox | — | Not started | |
 | DW-13 | WhatsApp channel | — | Not started | |
-| DW-14 | Merchant dashboard | — | Not started | |
-| DW-15 | Onboarding and keys | — | Not started | |
 | DW-16 | Acceptance tests | — | Not started | |
+
+Rows are in build order (see [TICKETS.md](TICKETS.md)). DW-15, DW-17, DW-18
+and DW-19 are deferred and have no tests planned for the hackathon.
 
 Shared tests that predate the tickets (money, session, health check: 32
 tests) run with every ticket and pass.

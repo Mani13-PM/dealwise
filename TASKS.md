@@ -1,3 +1,7 @@
+> **Superseded.** This is the task list for the earlier ExportQuote product.
+> The current plan is [docs/TICKETS.md](docs/TICKETS.md) and
+> [docs/IMPLEMENTATION-PLAN.md](docs/IMPLEMENTATION-PLAN.md). Kept for history only.
+
 # ExportQuote task plan
 
 ## Agent prompt
