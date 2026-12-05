@@ -1,7 +1,7 @@
 # Handoff: where the build stands
 
 Written 5 Dec 2026 when the build moved to Claude Code on the owner's PC.
-Update this file at the end of each ticket. Last updated 5 Dec 2026, DW-11 is complete locally on the DW-20/DW-09 stack; deployment is deferred pending owner approval.
+Update this file at the end of each ticket. Last updated 5 Dec 2026, DW-11 merged into `feat/dw-20-buyer-accounts`; deployment is deferred pending owner approval.
 
 ## State
 
@@ -14,7 +14,7 @@ Update this file at the end of each ticket. Last updated 5 Dec 2026, DW-11 is co
 | DW-08 Shop website and chat widget | `feat/dw-08-storefront-chat` | Done, 11 tests + 2 browser tests |
 | DW-20 Buyer sign up and sign in | `feat/dw-20-buyer-accounts` | Done, 13 tests + 2 browser tests. Commit `1fff11f`, pushed. 222/222 tests, build and 4/4 browser tests green |
 | DW-09 Cart and Stripe Checkout | `feat/dw-09-cart-checkout` | **Done; PR #2 merged** into `feat/dw-20-buyer-accounts` as `732b075`; not deployed |
-| DW-11 Stripe webhook and order states | `feat/dw-11-stripe-webhook` | Complete; merge target is `feat/dw-20-buyer-accounts`; 10 webhook tests, 242 total tests, typecheck, lint and build pass; not deployed |
+| DW-11 Stripe webhook and order states | `feat/dw-11-stripe-webhook` | **Done; PR #3 merged** into `feat/dw-20-buyer-accounts` as `3c16677`; 10 webhook tests, 242 total tests, typecheck, lint and build pass; not deployed |
 | DW-13 WhatsApp | `feat/dw-13-whatsapp` (worktree `.worktrees/dw-13`) | Local implementation committed; its branch records 18 tests passing, but it is based on DW-07 and is not integrated |
 | DW-14 Seller dashboard | `feat/dw-14-dashboard` (worktree `.worktrees/dw-14`) | WIP service/schema/tests only; based on DW-08; pages and docs remain |
 | DW-18 Catalogue of 50 | `feat/dw-18-catalogue-50` (worktree `.worktrees/dw-18`) | Local implementation committed; its branch records 15 tests passing, but it is based on DW-08 and has a temporary migration |
@@ -100,8 +100,10 @@ mutation check disabled the flagging branch and the regression test failed as
 expected; the branch was restored and the webhook tests passed again. No live
 Stripe calls were made. The work is not pushed, merged or deployed.
 
-DW-11 is complete locally. Before any deployment, resolve the documented
-branch-target conflict and get the owner's approval. Deploy needs `STRIPE_SHOP_WEBHOOK_SECRET`,
+DW-11 PR #3 is merged. The integration and planned Vercel Production Branch
+is `feat/dw-20-buyer-accounts`; `master` remains the old `mini-pim` baseline
+and the default branch remains documentation. Before any deployment, confirm
+Vercel's Production Branch and get the owner's approval. Deploy needs `STRIPE_SHOP_WEBHOOK_SECRET`,
 `STRIPE_BILLING_WEBHOOK_SECRET` and `APP_BASE_URL` in the host's settings.
 
 ## Decisions already made (don't re-ask)

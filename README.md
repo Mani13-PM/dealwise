@@ -77,7 +77,7 @@ The AI talks; code decides money.
 | Conversations and leads | Built, tested |
 | Assistant, shop website and buyer sign in | Built, tested |
 | Cart and Stripe Checkout | Built, tested; merged into the DW-20 branch |
-| Stripe webhook and order states | Built and checked locally on `feat/dw-11-stripe-webhook`; not pushed or deployed |
+| Stripe webhook and order states | Built and checked; PR #3 merged into `feat/dw-20-buyer-accounts`; not deployed |
 | First deployment | After DW-11; requires owner approval |
 | Usage meter and quotes / Payment Links | After first deployment |
 | WhatsApp, assistant setup and seller dashboard | Planned after core payment flow |

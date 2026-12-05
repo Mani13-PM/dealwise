@@ -41,7 +41,7 @@ below in the same commit.
 | DW-08 | Shop website and chat widget | 11 + 2 browser | Pass | Typecheck, lint, build, mutation |
 | DW-20 | Buyer sign up and sign in | 13 + 2 browser | Pass | Typecheck, lint, build, mutation |
 | DW-09 | Cart and Stripe Checkout | 9 + 1 scripted + 1 browser | Pass | Typecheck, lint, 232 tests, build, 5 browser tests; expiry mutation detected |
-| DW-11 | Stripe webhook and order states | 10 | Pass | 242 tests; typecheck, lint, build; signed webhook integration cases; double-payment mutation remains flagged |
+| DW-11 | Stripe webhook and order states | 10 | Pass | PR #3 merged; 242 tests; typecheck, lint, build; signed webhook integration cases; double-payment mutation check failed as expected |
 | DW-12 | Usage meter | — | Not started | |
 | DW-10 | Quotes, approval, Payment Links | — | Not started | |
 | DW-14 | Seller inbox | — | WIP branch only | Service/schema/tests exist on a DW-08-based branch; pages/docs pending |
