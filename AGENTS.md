@@ -38,7 +38,7 @@ The demo shop is Saffron Thread, a fictional boutique in Jaipur, India, selling 
 
 ## Hackathon delivery rules
 
-This is a Make It Count Cross-Border submission. Buyer Checkout and Payment Links are the primary Stripe proof; the Billing meter and credit grant support the Dealwise usage story. Prioritise one complete, verified buyer payment journey on the public URL over unfinished scope. Use only organiser-approved Stripe test environments and synthetic data. The public repository, write-up, video, screenshots, and demo must contain no secrets, production credentials, real payment data, or personal data.
+This is a Make It Count Cross-Border submission. Buyer Checkout and Payment Links are the primary Stripe proof; the usage-based Billing meter supports the Dealwise revenue story. Prioritise one complete, verified buyer payment journey on the public URL over unfinished scope. Use only organiser-approved Stripe test environments and synthetic data. The public repository, write-up, video, screenshots, and demo must contain no secrets, production credentials, real payment data, or personal data.
 
 ## Hard safety and correctness rules
 
@@ -59,7 +59,7 @@ This is a Make It Count Cross-Border submission. Buyer Checkout and Payment Link
 - Postgres with Drizzle ORM: embedded PGlite locally and in tests, Neon on Vercel (pooled URL, `prepare: false` with `postgres-js`).
 - Seller: `DEMO_PASSWORD` plus a signed, HTTP-only cookie protects `/dashboard/*`. Buyers: email and password accounts (DW-20) with their own signed cookie.
 - Anthropic SDK (Claude with tool use); scripted mode when no key is set.
-- Official Stripe Node SDK for Checkout, Payment Links, webhooks, Billing meters and credit grants.
+- Official Stripe Node SDK for Checkout, Payment Links, webhooks and Billing meters.
 - Meta WhatsApp Cloud API through `fetch`, behind one mock/Meta adapter.
 - Vercel hosting. No Redis, queue, microservice or second backend.
 

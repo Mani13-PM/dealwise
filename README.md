@@ -49,10 +49,11 @@ The seller pays Dealwise **$0.50 per paid order**, metered with Stripe Billing. 
 | Payment Links | Paying an approved quote. One link per quote, limited to one payment, switched off once paid |
 | Adaptive Pricing | Buyers in Canada, the UK and Australia can see and pay in their own currency; the shop is paid in USD |
 | Webhooks | Signature checked, each event handled once. Moves orders to paid, failed or expired, and confirms in the chat |
-| Billing meter | One `dealwise_order_paid` event per paid order (order id as the identifier, so retries never double-count), $0.50 a unit |
-| Credit grant | A starter credit so a new seller's first orders are free |
+| Billing meter | Usage-based pricing: one `dealwise_order_paid` event the moment each buyer payment succeeds (order id as the identifier, so retries never double-count), $0.50 a unit, invoiced to the seller |
 
-Two money flows are kept apart in code: buyers pay the seller, and the seller pays Dealwise. In the demo both use the organisers' sandbox, and the screen says so. In production the seller side would use Stripe Connect.
+Two money flows are kept apart in code: buyers pay the seller, and the seller pays Dealwise. In the demo both use the organisers' sandbox, and the screen says so.
+
+Why a meter rather than a fee taken from each payment: Stripe doesn't let an Indian platform take an application fee on cross-border payments, so Dealwise counts each paid order and invoices the seller instead. In production, sellers would connect their own Stripe accounts through Connect (direct charges, no application fee).
 
 ## The assistant can't break the rules
 
@@ -75,7 +76,8 @@ The AI talks; code decides money.
 | Conversations and leads | In progress |
 | Assistant, shop website, buyer sign in | Next |
 | Checkout, webhook, deploy | Next |
-| Usage meter, quotes and Payment Links, seller inbox, WhatsApp | After deploy |
+| Usage meter, quotes and Payment Links, seller dashboard, WhatsApp | After deploy |
+| Assistant setup page, encrypted key settings, 50-product catalogue, smarter search | After the core journey |
 
 This table is updated as each piece lands. The full plan is in [docs/TICKETS.md](docs/TICKETS.md).
 
@@ -131,10 +133,9 @@ Every ticket ships its own integration tests. Money, rules, identity and webhook
 
 ## What's next
 
-- Stripe Connect onboarding, so sellers connect their own Stripe account instead of sharing keys.
-- An assistant setup page where the seller adjusts tone and instructions (designed, not built).
+- Stripe Connect onboarding, so sellers connect their own Stripe account instead of saving keys.
 - Instagram messages, once Meta's app review is done.
-- Stripe Tax, and a larger catalogue with smarter search.
+- Stripe Tax.
 
 ## Licence
 

@@ -14,7 +14,7 @@ working, so stopping at any point still leaves something to submit.
 
 | Step | Ticket | What | Done when |
 | --- | --- | --- | --- |
-| 0 | — | Confirm the portal cutoff; Anthropic key and sandbox keys in the local `.env`; owner says go | — |
+| 0 | — | Anthropic key and the organisers' (Indian) sandbox keys in the local `.env`; owner says go | — |
 | 1 | DW-06 | Finish conversations, messages and leads; rename the seeded shop to Saffron Thread, Jaipur (country IN; serves US, GB, CA, AU) | Tests green, committed |
 | 2 | DW-07 | Assistant: prompt, tools, guardrails, scripted mode | Scripted conversations pass; injection tests pass |
 | 3 | DW-08 | Shop website and chat widget, from the mocks | Browser: ask, see product cards, add to bag |
@@ -22,23 +22,18 @@ working, so stopping at any point still leaves something to submit.
 | 5 | DW-09 | Cart and Stripe Checkout: free delivery, address limited to countries served, `/pay/<code>` link | Session built from saved lines only (Stripe mocked) |
 | 6 | DW-11 | Stripe webhook: paid, failed, expired, duplicates skipped, stock re-check | Replayed event changes nothing |
 | 7 | — | Merge to master, push (owner's OK), deploy on Vercel with Neon, set webhook URL, pay once with a test card | **First submittable point** |
-| 8 | DW-12 | Dealwise subscription, $0.50 meter, starter credit grant, usage view | One meter event per paid order |
+| 8 | DW-12 | Dealwise subscription, $0.50 meter event when each buyer payment succeeds, usage view | One meter event per paid order |
 | 9 | DW-10 | Quotes, seller approval, one-payment Payment Links | Rejected quote never sent |
-| 10 | DW-14 | Thin inbox: list, take over, hand back, approve from a phone | Take over pauses the assistant on every channel |
+| 10 | DW-14 | Seller dashboard: inbox with take over and hand back, overview, orders, approve from a phone, English translation of buyer messages | Take over pauses the assistant on every channel |
 | 11 | DW-13 | WhatsApp on the Meta test number; repeat-buyer scenario | Real message gets a reply; recorded for the video |
-| 12 | DW-16 | Acceptance run, README, write-up, secrets scan, video, submit | Submitted |
+| 12 | DW-17 | Assistant setup page: tone, first message, shop notes, seller instructions (capped, separate from locked rules), test chat | Seller text can't override the locked rules |
+| 13 | DW-15 | Settings: seller's Stripe and WhatsApp keys stored encrypted and shown masked | Keys never shown in full or logged |
+| 14 | DW-18 | Catalogue to about 50 fictional products, each with a search description | Seed and CSV import load them; descriptions editable |
+| 15 | DW-19 | Smarter search: descriptions and synonyms, then Claude re-ranks the top 20; size, budget and country stay hard filters | Hard filters never bypassed |
+| 16 | DW-16 | Acceptance run, README, write-up, secrets scan, video, submit | Submitted |
 
-If the cutoff is close, jump from wherever we are to step 12.
-
-## Deferred
-
-| Ticket | Why |
-| --- | --- |
-| DW-15 Keys in settings | Keys live in Vercel's settings; Stripe Connect is the production path |
-| DW-17 Assistant setup page | Designed in the mocks; shown in the write-up as next |
-| DW-18 50-product catalogue | 15 seeded products are enough for the demo |
-| DW-19 Smart search | The existing filters plus the assistant choosing from results are enough at this size |
-| Inbox translation | Not needed for the demo |
+Steps 1 to 11 are the core; 12 to 15 are in scope and come after it, so the
+deployed demo always works.
 
 ## Working rules
 

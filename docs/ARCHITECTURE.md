@@ -12,7 +12,7 @@ rules engine.
 | App | Next.js 16 App Router, TypeScript, server actions, Node.js runtime for AI, Stripe and webhook routes |
 | Database | Postgres through Drizzle ORM. PGlite (embedded) locally and in tests; Neon (pooled URL, `prepare: false`) on Vercel |
 | AI | Anthropic SDK, Claude with tool use. Scripted mode when no key is set |
-| Payments | Stripe Node SDK: Checkout Sessions, Payment Links, webhooks, Billing meters and credit grants |
+| Payments | Stripe Node SDK: Checkout Sessions, Payment Links, webhooks, Billing meters |
 | WhatsApp | Meta Cloud API through `fetch`, behind a mock/Meta adapter |
 | Tests | Vitest (unit and integration on PGlite), Playwright for browser checks |
 | Hosting | Vercel |
@@ -31,6 +31,7 @@ No vector database, queue, Redis or agent framework.
 | Conversations | `src/lib/conversations` | DW-06 | Conversations, messages, leads, duplicate skipping |
 | Agent | `src/lib/agent` | DW-07 | Prompt, tool loop, tools, guardrails, scripted mode |
 | Buyer accounts | `src/lib/buyers` | DW-20 | Sign up, sign in, buyer session |
+| Settings | `src/lib/settings` | DW-15, DW-17 | Encrypted seller keys, assistant setup |
 | Commerce | `src/lib/commerce` | DW-09, DW-10 | Carts, quotes, orders, Stripe links |
 | Payments | `src/lib/stripe` | DW-09 to DW-12 | Stripe client, webhook handler, usage meter |
 | Channels | `src/lib/channels` | DW-08, DW-13 | Web chat and WhatsApp adapters |
@@ -80,11 +81,20 @@ that email is verified. The seeded demo buyer accounts are pre-verified.
 | Flow | Account | Objects |
 | --- | --- | --- |
 | Buyer pays seller | The seller's Stripe account | Checkout Sessions, Payment Links, webhook |
-| Seller pays Dealwise | Dealwise's Stripe account | Customer, metered subscription, meter events, credit grant |
+| Seller pays Dealwise | Dealwise's Stripe account | Customer, metered subscription (invoice sent to the seller, not auto-charged), meter events |
 
-In the demo both use the organisers' sandbox, and the screen says so. The
-production path for the seller side is Stripe Connect instead of keys in
-settings.
+In the demo both use the organisers' sandbox, which is an Indian account, and
+the screen says so.
+
+Why a meter and not a per-payment application fee: Stripe lets an Indian platform take an application fee only on domestic payments, not cross-border ones, so a fee deducted from each buyer payment isn't possible here. The fee is metered instead: one meter event when each buyer payment succeeds, invoiced to the seller.
+The invoice is sent for the seller to pay rather than charged to a saved
+card, which avoids India's e-mandate rules for recurring card charges.
+
+Production path for the seller's account: Stripe Connect with direct charges
+and no application fee, which Stripe supports for Indian connected accounts
+taking international payments. Until then, the seller's keys are stored
+encrypted in settings (DW-15).
+[Stripe India support for marketplaces](https://support.stripe.com/questions/stripe-india-support-for-marketplaces)
 
 ## Configuration
 

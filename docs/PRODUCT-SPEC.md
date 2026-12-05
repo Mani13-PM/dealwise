@@ -34,7 +34,7 @@ Indian boutique owner with US clients; she is not presented as a customer.
 | Discounts | Configurable by the seller on the Sales rules page. Demo defaults: up to 5% automatic, up to 30% with seller approval, refused above that, bulk from 10 pieces. |
 | Repeat and wholesale buyers | The assistant never sends them a final discounted price; it drafts a quote for approval. |
 | Payments | Stripe Checkout for carts, a Stripe Payment Link for each approved quote, Adaptive Pricing so buyers can pay in their own currency, one verified webhook. |
-| Dealwise revenue | A Stripe Billing meter, $0.50 per paid order, billed monthly in USD to the seller, with a small starter credit grant. |
+| Dealwise revenue | Usage-based: $0.50 per paid order, counted by a Stripe Billing meter the moment the buyer's payment succeeds and invoiced to the seller (daily in the demo, monthly in production). No credit grant. Stripe lets an Indian platform take an application fee only on domestic payments, not cross-border ones, so a fee deducted from each buyer payment isn't possible here. |
 | Hosting | Vercel with Neon Postgres. Product images are stored in Postgres. |
 | AI | Claude through the Anthropic SDK. A labelled scripted mode runs the demo if no AI key is set. |
 
@@ -102,10 +102,13 @@ The AI talks; code decides money. These are enforced in code and tested:
 
 ## Out of scope for the hackathon
 
-Instagram and email channels, Stripe Connect onboarding (keys live in the
-hosting settings for the demo), seller-editable assistant prompt (designed,
-not built), a larger catalogue with smart search, inbox translation, Stripe
-Tax, shipping labels, refunds beyond Stripe's own dashboard.
+Instagram and email channels, Stripe Connect onboarding (the seller's keys
+are stored encrypted in settings for the demo), Stripe Tax, shipping labels,
+refunds beyond Stripe's own dashboard.
+
+In scope but built after the core journey: the assistant setup page, the
+50-product catalogue with smart search, inbox translation and the full
+dashboard.
 
 ## Data
 

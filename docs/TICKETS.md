@@ -47,17 +47,15 @@ previous ticket in this order.
 | 10 | DW-09 | `feat/dw-09-cart-checkout` | Cart and Stripe Checkout: free delivery, address limited to countries served, `/pay/<code>` makes a fresh session | ORD-01, 03, 04, 07, STR-01 | Not started | Backend-priced cart; stock checked; session from saved lines only (Stripe mocked); expired session replaced |
 | 11 | DW-11 | `feat/dw-11-stripe-webhook` | Stripe webhook and order states; stock re-check; chat confirmation | STR-03, ORD-08 | Not started | Signature checked; duplicate skipped; paid, failed, expired; oversold order flagged |
 | 12 | — | — | Deploy: merge to master, push (owner's OK), Vercel with Neon | — | Not started | Paid test order on the public URL |
-| 13 | DW-12 | `feat/dw-12-usage-billing` | Dealwise subscription, $0.50 meter per paid order, starter credit grant, usage view | STR-04…06 | Not started | One meter event per paid order; skipped when billing is not set up |
+| 13 | DW-12 | `feat/dw-12-usage-billing` | Dealwise subscription (invoice sent to the seller), $0.50 meter event when each buyer payment succeeds, usage view; no credit grant | STR-04…06 | Not started | One meter event per paid order; skipped when billing is not set up |
 | 14 | DW-10 | `feat/dw-10-quotes-approval` | Quotes, seller approval, one-payment Payment Links | ORD-02, 05, 06, STR-02 | Not started | Edit, approve, reject; rejected quote never sent; link only after approval; link limited to one payment |
-| 15 | DW-14 | `feat/dw-14-dashboard` | Thin inbox (list, take over, hand back), quote approval on a phone; overview later | DSH-02, 03, 06 | Not started | Take over pauses the assistant on every channel |
+| 15 | DW-14 | `feat/dw-14-dashboard` | Seller dashboard: inbox with take over and hand back, overview, orders, quote approval on a phone, English translation of buyer messages | DSH-02, 03, 06 | Not started | Take over pauses the assistant on every channel |
 | 16 | DW-13 | `feat/dw-13-whatsapp` | WhatsApp channel on the Meta test number | CH-02 | Not started | Signature checked; duplicate skipped; one run per chat; reply sent; customer matched by sender |
-| 17 | DW-16 | `test/dw-16-acceptance` | Acceptance run, README, write-up, deploy config | AC-01…15 | README drafted | AC-01…AC-15 and a browser run of the three journeys |
+| 17 | DW-17 | `feat/dw-17-assistant-setup` | Assistant setup page: tone, first message, shop notes, seller instructions (length-capped, kept apart from the locked rules), test chat | — | Not started | Seller instructions can't change locked rules or prices; length cap enforced |
+| 18 | DW-15 | `feat/dw-15-onboarding-keys` | Settings: seller's Stripe and WhatsApp keys stored encrypted, shown masked | DSH-01 | Not started | Keys encrypted at rest, masked on screen, never logged |
+| 19 | DW-18 | `feat/dw-18-catalogue-50` | Catalogue to about 50 fictional products (written by Claude, generated images), each with a seller-editable search description | PIM-11 | Not started | Seed and CSV import load them; no real brand names |
+| 20 | DW-19 | `feat/dw-19-smart-search` | Search descriptions and synonyms, then Claude re-ranks the top 20; size, budget and country stay hard filters | PIM-08 | Not started | Hard filters never bypassed; re-rank can't add products |
+| 21 | DW-16 | `test/dw-16-acceptance` | Acceptance run, README, write-up, deploy config | AC-01…15 | README drafted | AC-01…AC-15 and a browser run of the three journeys |
 
-## Deferred
-
-| Ticket | Scope | Why deferred |
-| --- | --- | --- |
-| DW-15 | Onboarding and encrypted keys | Keys live in Vercel's settings; Stripe Connect is the production path |
-| DW-17 | Assistant setup page (tone, instructions, test chat) | Designed in the mocks; next after the hackathon |
-| DW-18 | Catalogue to about 50 products with search descriptions | 15 products are enough for the demo |
-| DW-19 | Smart search with descriptions and Claude re-rank | Not needed at this catalogue size |
+Orders 1 to 16 are the core journey; 17 to 20 are in scope and are built
+after it, so the deployed demo keeps working at every step.

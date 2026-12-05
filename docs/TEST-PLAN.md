@@ -41,14 +41,17 @@ below in the same commit.
 | DW-20 | Buyer sign up and sign in | — | Not started | |
 | DW-09 | Cart and Stripe Checkout | — | Not started | |
 | DW-11 | Stripe webhook and order states | — | Not started | |
-| DW-12 | Usage meter and credit grant | — | Not started | |
+| DW-12 | Usage meter | — | Not started | |
 | DW-10 | Quotes, approval, Payment Links | — | Not started | |
 | DW-14 | Seller inbox | — | Not started | |
 | DW-13 | WhatsApp channel | — | Not started | |
+| DW-17 | Assistant setup page | — | Not started | |
+| DW-15 | Settings and encrypted keys | — | Not started | |
+| DW-18 | 50-product catalogue | — | Not started | |
+| DW-19 | Smarter search | — | Not started | |
 | DW-16 | Acceptance tests | — | Not started | |
 
-Rows are in build order (see [TICKETS.md](TICKETS.md)). DW-15, DW-17, DW-18
-and DW-19 are deferred and have no tests planned for the hackathon.
+Rows are in build order (see [TICKETS.md](TICKETS.md)).
 
 Shared tests that predate the tickets (money, session, health check: 32
 tests) run with every ticket and pass.

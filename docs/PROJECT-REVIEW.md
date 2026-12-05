@@ -9,7 +9,7 @@ email intake), which no longer applies.
 Dealwise is a Cross-Border entry for Stripe's Make It Count hackathon.
 
 - The Cross-Border track pairs with Stripe Checkout and Payment Links, so
-  those are the demo's first proof. Billing meters and a credit grant add
+  those are the demo's first proof. a usage-based Billing meter adds
   Stripe depth but must not delay the buyer payment journey.
   [Make It Count overview](https://luma.com/o6pn8l13)
 - Judging calls out originality, depth of Stripe usage, a working demo and
@@ -30,7 +30,7 @@ Dealwise is a Cross-Border entry for Stripe's Make It Count hackathon.
 | Payment Links | Each approved quote gets a one-payment Payment Link (DW-10) | Planned |
 | Cross-border | Indian seller, buyers in US, UK, CA, AU; Adaptive Pricing shows local currency | Planned |
 | Webhook | Signed, idempotent, drives order states (DW-11) | Planned |
-| Billing depth | $0.50 meter per paid order and a starter credit grant (DW-12) | Planned |
+| Billing depth | Usage-based: $0.50 meter event per paid order, invoiced to the seller (DW-12) | Planned |
 | Working demo | Public Vercel URL, web chat judges can use | Planned |
 | Public repo, write-up | README for judges, one-page write-up (DW-16) | README drafted |
 | Synthetic data | Fictional shop, products, buyers, `.example` emails | Done |
@@ -50,16 +50,24 @@ Dealwise is a Cross-Border entry for Stripe's Make It Count hackathon.
    it, buyers pay in USD and the write-up says so.
    [Adaptive Pricing](https://docs.stripe.com/payments/currencies/localize-prices/adaptive-pricing)
 3. **Usage totals lag.** Meter aggregates and invoice previews can take time
-   to update, and credit grants apply when the invoice is finalised. Show
-   Dealwise's own usage count immediately and label Stripe's preview as
-   delayed. Use a daily billing interval in the demo so a real invoice
-   exists, monthly in production.
-   [Recording usage](https://docs.stripe.com/billing/subscriptions/usage-based/recording-usage),
-   [Billing credits](https://docs.stripe.com/billing/subscriptions/usage-based/billing-credits)
-4. **Billing an Indian seller.** If Dealwise itself were an Indian company,
-   charging an Indian seller would be a domestic payment, which the brief
-   excludes. Dealwise bills in USD from its own Stripe account; the write-up
-   states this framing.
+   to update. Show Dealwise's own usage count immediately and label Stripe's
+   preview as delayed. Use a daily billing interval in the demo so a real
+   invoice exists, monthly in production.
+   [Recording usage](https://docs.stripe.com/billing/subscriptions/usage-based/recording-usage)
+4. **How Dealwise charges an Indian seller.** The organisers' sandbox is an
+   Indian account. Stripe lets Indian platforms take application fees only
+   on domestic payments; cross-border payments with an application fee are
+   not supported, and neither are separate charges and transfers. So a fee
+   taken out of each buyer payment isn't possible. Instead, a meter event is
+   recorded the moment each buyer payment succeeds, and Stripe invoices the
+   seller. The invoice is sent for payment, not charged to a saved card,
+   which avoids India's e-mandate rules for recurring card charges (extra
+   authentication above INR 15,000 and a 24-hour pre-debit notice). This
+   invoice is a domestic Indian payment; the cross-border proof is the buyer
+   payment flow. Production path for sellers: Connect with direct charges and
+   no application fee.
+   [Stripe India marketplaces](https://support.stripe.com/questions/stripe-india-support-for-marketplaces),
+   [RBI e-mandates](https://support.stripe.com/questions/rbi-regulations-context-and-faqs)
 5. **`after()` is not a queue.** Store the verified webhook or message and
    the pending work before answering; use `after()` only to start the work,
    and keep a retry path for rows still pending.
