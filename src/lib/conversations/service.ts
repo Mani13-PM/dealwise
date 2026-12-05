@@ -124,7 +124,10 @@ export async function appendMessage(db: Executor, merchantId: string, conversati
       .where(and(eq(messages.merchantId, merchantId), eq(messages.channelMessageId, input.channelMessageId!)));
     return { message: existing, duplicate: true };
   }
-  await db.update(conversations).set({ lastMessageAt: inserted.createdAt, updatedAt: new Date() }).where(eq(conversations.id, conversationId));
+  await db
+    .update(conversations)
+    .set({ lastMessageAt: inserted.createdAt, ...(inserted.role === "buyer" ? { lastBuyerMessageAt: inserted.createdAt } : {}), updatedAt: new Date() })
+    .where(eq(conversations.id, conversationId));
   return { message: inserted, duplicate: false };
 }
 
