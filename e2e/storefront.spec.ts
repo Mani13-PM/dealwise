@@ -51,3 +51,21 @@ test.describe("DW-08 storefront and chat", () => {
     await expect(page.getByRole("heading", { name: "We couldn't find that" })).toBeVisible();
   });
 });
+
+test.describe("DW-09 cart and checkout", () => {
+  test("adds a product to the bag and opens mock checkout", async ({ page }) => {
+    await page.goto("/");
+    await page.getByTestId("product-card").first().click();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.getByRole("button", { name: "Add to bag" }).click();
+
+    await expect(page).toHaveURL(/\/bag\?added=1$/);
+    await expect(page.getByRole("heading", { name: "Your bag" })).toBeVisible();
+    await expect(page.getByText("Subtotal")).toBeVisible();
+    await expect(page.getByText("Mock mode: checkout is simulated; no payment is taken.")).toBeVisible();
+    await page.getByRole("button", { name: "Continue to checkout" }).click();
+
+    await expect(page).toHaveURL(/\/pay\/[A-Z2-7]{12}\/thanks\?session_id=/);
+    await expect(page.getByRole("heading", { name: "Payment is being confirmed" })).toBeVisible();
+  });
+});

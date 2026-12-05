@@ -109,7 +109,7 @@ async function aiTurn(model: ModelClient, ctx: ToolContext, system: string, hist
   return { text: SAFE_FALLBACK, outcomes, inputTokens, outputTokens };
 }
 
-/** Product cards for the products the reply actually mentions, in the order mentioned, at most 3. */
+/** Product cards are limited to products the reply mentions; commerce cards come from trusted tools. */
 function cardsFor(text: string, outcomes: ToolOutcome[]): MessageCard[] {
   const names: Record<string, string> = Object.assign({}, ...outcomes.map((o) => o.names ?? {}));
   const lower = text.toLowerCase();
@@ -117,7 +117,9 @@ function cardsFor(text: string, outcomes: ToolOutcome[]): MessageCard[] {
     .map(([sku, name]) => ({ sku, at: Math.min(...[lower.indexOf(name.toLowerCase()), lower.indexOf(sku.toLowerCase())].filter((i) => i >= 0)) }))
     .filter((m) => Number.isFinite(m.at))
     .sort((a, b) => a.at - b.at);
-  return mentioned.slice(0, 3).map((m) => ({ type: "product", sku: m.sku }));
+  const products: MessageCard[] = mentioned.slice(0, 3).map((m) => ({ type: "product", sku: m.sku }));
+  const commerce = outcomes.flatMap((outcome) => outcome.cards.filter((card) => card.type === "cart" || card.type === "payment"));
+  return [...products, ...commerce];
 }
 
 /**

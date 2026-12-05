@@ -40,7 +40,7 @@ below in the same commit.
 | DW-07 | AI agent core | 20 | Pass | Typecheck, lint, build, mutation |
 | DW-08 | Shop website and chat widget | 11 + 2 browser | Pass | Typecheck, lint, build, mutation |
 | DW-20 | Buyer sign up and sign in | 13 + 2 browser | Pass | Typecheck, lint, build, mutation |
-| DW-09 | Cart and Stripe Checkout | — | Not started | |
+| DW-09 | Cart and Stripe Checkout | 9 + 1 scripted + 1 browser | Pass | Typecheck, lint, 232 tests, build, 5 browser tests; expiry mutation detected |
 | DW-11 | Stripe webhook and order states | — | Not started | |
 | DW-12 | Usage meter | — | Not started | |
 | DW-10 | Quotes, approval, Payment Links | — | Not started | |
@@ -53,6 +53,32 @@ below in the same commit.
 | DW-16 | Acceptance tests | — | Not started | |
 
 Rows are in build order (see [TICKETS.md](TICKETS.md)).
+
+## DW-09 Cart and Stripe Checkout
+
+Files: `src/lib/commerce/commerce.integration.test.ts`, the scripted cart
+journey in `src/lib/agent/agent.integration.test.ts`, and the browser flow in
+`e2e/storefront.spec.ts`. Stripe is faked in automated tests.
+
+| # | Test | Proves | Result |
+| --- | --- | --- | --- |
+| 1 | Allowed cart line uses the rules engine; a discount needing approval saves nothing | No caller-supplied price and no partial write | Pass |
+| 2 | 5% automatic discount applies; a second discount, 6% and 31% are blocked correctly | G3 one-time discount; approval and refusal limits | Pass |
+| 3 | Out-of-stock and insufficient stock are refused | Live inventory is checked before saving | Pass |
+| 4 | Starting checkout sets pending payment, an order number and a 12-character pay code | G8/G11 order lifecycle | Pass |
+| 5 | Checkout session uses saved line totals, allowed countries, free shipping and order metadata | Stripe payload is derived from the saved order | Pass |
+| 6 | Opening the pay link again expires the earlier session first | G10 only one payable Checkout Session | Pass |
+| 7 | Paid or expired orders never create a Checkout Session | Terminal states cannot be charged again | Pass |
+| 8 | Changed seller rules are checked again before session creation | Current policy still governs payment | Pass |
+| 9 | Stripe setup creates each object once | Setup is idempotent | Pass |
+| 10 | Scripted assistant adds to the bag and returns a payment card | No Anthropic key is needed for the demo journey | Pass |
+| 11 | Browser adds a product, visits the bag and reaches mock checkout status | Shop and payment routes work together | Pass |
+
+Mutation check: temporarily removed the old-session expiry call from
+`openPayLink`; test 6 failed as expected. Restored the call; full suite passed.
+`pnpm typecheck`, `pnpm lint`, `pnpm test` (232), `pnpm build`, and
+`E2E_PORT=3110 pnpm test:e2e` (5) passed. Stripe setup was not run against the
+connected account.
 
 Shared tests that predate the tickets (money, session, health check: 32
 tests) run with every ticket and pass.
@@ -334,8 +360,8 @@ Notes:
   the widget reads one format.
 - An unknown product page streams, so its HTTP status is 200 with a
   `noindex` robots tag rather than 404. B2 checks the tag and the page.
-- **Add to bag** is shown but disabled until DW-09 adds the cart; `/bag` is a
-  placeholder. Chat product cards link to the product page.
+- DW-09 adds server-priced cart actions and a functional `/bag`; chat product
+  cards link to the product page and cart/payment cards expose the bag flow.
 
 ## DW-20 Buyer sign up and sign in
 

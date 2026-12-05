@@ -50,6 +50,13 @@
       "when": 1796454251469,
       "tag": "0006_dw20_buyer_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796458266901,
+      "tag": "0007_dw09_checkout",
+      "breakpoints": true
     }
   ]
 }

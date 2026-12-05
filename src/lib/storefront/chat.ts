@@ -1,11 +1,12 @@
-import { and, asc, eq, gt } from "drizzle-orm";
+import { and, asc, eq, gt, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { runAssistant, type AssistantMode, type ModelClient } from "@/lib/agent";
 import { BUYER_COOKIE, cookieFrom, readBuyerSession, type BuyerSession } from "@/lib/buyers";
 import { appendMessage, getOrCreateConversation, linkCustomer, listMessages, type Message } from "@/lib/conversations";
 import type { Db } from "@/lib/db/client";
-import { conversations, messages, type MessageCard } from "@/lib/db/schema";
+import { conversations, messages, orderLineItems, orders, type MessageCard } from "@/lib/db/schema";
 import { jsonError, json } from "@/lib/http/json";
+import { formatMoney, isCurrency } from "@/lib/money";
 import { listProducts, toProductCard } from "@/lib/pim";
 import { newVisitorId, readVisitorId, signVisitorId, visitorCookieFrom, visitorCookieHeader } from "./visitor";
 
@@ -33,7 +34,8 @@ export interface ChatContext {
 /** A card as the widget shows it: everything resolved, nothing for the browser to look up. */
 export type ChatCard =
   | { type: "product"; sku: string; name: string; priceFormatted: string; imageUrl: string | null; href: string }
-  | { type: "payment"; href: string };
+  | { type: "payment"; href: string }
+  | { type: "cart"; href: string; totalFormatted: string; itemCount: number };
 
 export interface ChatMessage {
   seq: number;
@@ -44,6 +46,13 @@ export interface ChatMessage {
 }
 
 export type ChatMode = "ai" | "scripted";
+
+export interface WebConversationResolution {
+  conversation: Awaited<ReturnType<typeof getOrCreateConversation>> | null;
+  buyer: BuyerSession | null;
+  visitorId: string;
+  issueCookie: boolean;
+}
 
 /** One line of the POST /api/chat stream (newline-delimited JSON). */
 export type ChatEvent =
@@ -79,13 +88,23 @@ const isPayLink = (url: string) => /^\/pay\/[A-Za-z0-9]{1,64}$/.test(url);
 export async function toChatMessages(db: Db, merchantId: string, rows: Message[]): Promise<ChatMessage[]> {
   const needsProducts = rows.some((m) => m.cards.some((c) => c.type === "product"));
   const products = needsProducts ? new Map((await listProducts(db, merchantId)).map((p) => [p.sku, toProductCard(p)])) : new Map();
+  const cartIds = [...new Set(rows.flatMap((m) => m.cards.flatMap((card) => (card.type === "cart" ? [card.orderId] : []))))];
+  const carts = new Map<string, ChatCard>();
+  if (cartIds.length) {
+    const cartRows = await db.select().from(orders).where(and(eq(orders.merchantId, merchantId), inArray(orders.id, cartIds)));
+    const lineRows = await db.select().from(orderLineItems).where(inArray(orderLineItems.orderId, cartRows.map((row) => row.id)));
+    for (const order of cartRows) {
+      const lines = lineRows.filter((line) => line.orderId === order.id);
+      if (isCurrency(order.currency)) carts.set(order.id, { type: "cart", href: "/bag", totalFormatted: formatMoney(order.total, order.currency, "en-US"), itemCount: lines.reduce((sum, line) => sum + line.quantity, 0) });
+    }
+  }
   const resolve = (card: MessageCard): ChatCard | null => {
     if (card.type === "product") {
       const p = products.get(card.sku);
       return p ? { type: "product", sku: p.sku, name: p.name, priceFormatted: p.priceFormatted, imageUrl: p.imageUrl, href: `/p/${p.sku}` } : null;
     }
     if (card.type === "payment") return isPayLink(card.url) ? { type: "payment", href: card.url } : null;
-    // Cart and quote cards arrive with DW-09 and DW-10.
+    if (card.type === "cart") return carts.get(card.orderId) ?? null;
     return null;
   };
   return rows.map((m) => ({
@@ -113,6 +132,29 @@ function ownedBy(conversation: { customerId: string | null }, buyer: BuyerSessio
   return !conversation.customerId || conversation.customerId === buyer?.customerId;
 }
 
+/** Resolves the signed visitor and buyer cookies to their own web conversation. */
+export async function resolveWebConversation(db: Db, merchantId: string, request: Request, secret: string, options: { create?: boolean } = {}): Promise<WebConversationResolution> {
+  const buyer = await readBuyerSession(db, merchantId, cookieFrom(request, BUYER_COOKIE), secret);
+  const existing = readVisitorId(visitorCookieFrom(request), secret);
+  let visitorId = existing ?? newVisitorId();
+  let issueCookie = !existing;
+  let conversation = existing
+    ? await findWebConversation(db, merchantId, visitorId)
+    : null;
+  if (!conversation && options.create !== false) {
+    conversation = await getOrCreateConversation(db, merchantId, { channel: "web", externalId: visitorId });
+  }
+  if (conversation && !ownedBy(conversation, buyer)) {
+    visitorId = newVisitorId();
+    issueCookie = true;
+    conversation = options.create === false ? null : await getOrCreateConversation(db, merchantId, { channel: "web", externalId: visitorId });
+  }
+  if (conversation && buyer && !conversation.customerId) {
+    conversation = await linkCustomer(db, merchantId, conversation.id, buyer.customerId);
+  }
+  return { conversation, buyer, visitorId, issueCookie };
+}
+
 // ---------------------------------------------------------------------------
 // POST /api/chat
 // ---------------------------------------------------------------------------
@@ -138,19 +180,9 @@ export async function handleChatPost(request: Request, ctx: ChatContext): Promis
   if (!text) return jsonError(400, "Type a message first.");
   if (text.length > CHAT_TEXT_MAX) return jsonError(400, `Messages can be up to ${CHAT_TEXT_MAX} characters.`);
 
-  const buyer = await readBuyerSession(ctx.db, ctx.merchantId, cookieFrom(request, BUYER_COOKIE), ctx.secret);
-  const existing = readVisitorId(visitorCookieFrom(request), ctx.secret);
-  let visitorId = existing ?? newVisitorId();
-  let issueCookie = !existing;
-  let conversation = await getOrCreateConversation(ctx.db, ctx.merchantId, { channel: "web", externalId: visitorId });
-  if (!ownedBy(conversation, buyer)) {
-    // This chat belongs to a buyer who isn't signed in here: start a new one.
-    visitorId = newVisitorId();
-    issueCookie = true;
-    conversation = await getOrCreateConversation(ctx.db, ctx.merchantId, { channel: "web", externalId: visitorId });
-  }
-  // Only the signed-in session links a chat to a customer, and only to the buyer's own record.
-  if (buyer && !conversation.customerId) conversation = await linkCustomer(ctx.db, ctx.merchantId, conversation.id, buyer.customerId);
+  const identity = await resolveWebConversation(ctx.db, ctx.merchantId, request, ctx.secret, { create: true });
+  const { conversation, visitorId, issueCookie } = identity;
+  if (!conversation) return jsonError(500, "The conversation could not be created.");
   const { message } = await appendMessage(ctx.db, ctx.merchantId, conversation.id, { role: "buyer", text });
   const [buyerMessage] = await toChatMessages(ctx.db, ctx.merchantId, [message]);
 

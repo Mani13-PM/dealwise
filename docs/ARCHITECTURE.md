@@ -56,6 +56,14 @@ gets `/pay/<code>`, which creates a fresh Checkout Session each time it is
 opened while the order is unpaid. The session uses the saved lines, USD,
 free delivery, and an address form limited to the countries served.
 
+Checkout Sessions use server-calculated `price_data` from frozen order lines,
+re-run the rules engine and stock check before creating the session, and expire
+any prior open session for that order first. We omit
+`payment_method_types` so Stripe can use dynamic payment methods, enable
+Adaptive Pricing, and include `integration_identifier` with an eight-letter
+random suffix for flow tracking. See the
+[Checkout Sessions create reference](https://docs.stripe.com/api/checkout/sessions/create).
+
 **Quote.** `request_quote` → draft quote → seller approves in the dashboard
 → rules engine re-checks → Stripe Payment Link for the approved lines,
 limited to one completed payment, deactivated once paid.
