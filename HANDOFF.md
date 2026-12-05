@@ -39,7 +39,7 @@ DW-13, DW-17, DW-15, DW-18, DW-19, DW-16 (see `docs/pseudocode/README.md`).
 
 ## DW-09: where it stands
 
-Done, uncommitted on `feat/dw-09-cart-checkout`:
+Done, merged into `feat/dw-20-buyer-accounts` through PR #2:
 
 - `src/lib/db/schema/commerce.ts` and migration `drizzle/0007_dw09_checkout.sql`
   (clean, generated): `orders.number` nullable; new `conversation_id`,
