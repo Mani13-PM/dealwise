@@ -98,7 +98,13 @@ Validation: 10 DW-11 webhook tests pass; `pnpm test` (242 passed),
 `pnpm typecheck`, `pnpm lint` and `pnpm build` pass. The double-payment
 mutation check disabled the flagging branch and the regression test failed as
 expected; the branch was restored and the webhook tests passed again. No live
-Stripe calls were made. The work is not pushed, merged or deployed.
+Stripe calls were made. PR #3 is merged; the work is not deployed.
+
+Test coverage is not measured yet. The 242 passing tests are unit and
+integration results, not a claim that every file or branch has a test. There
+is no coverage provider, report or threshold configured in Vitest. Follow up
+by adding V8 coverage with all `src` files included, recording the baseline,
+then adding focused tests for the uncovered paths before setting thresholds.
 
 DW-11 PR #3 is merged. The integration and planned Vercel Production Branch
 is `feat/dw-20-buyer-accounts`; `master` remains the old `mini-pim` baseline
