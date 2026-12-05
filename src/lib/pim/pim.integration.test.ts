@@ -42,7 +42,7 @@ const base = (): ProductInputRaw => ({
 
 beforeAll(async () => {
   handle = await createTestDb();
-  merchantId = (await seedDemo(handle.db)).merchantId;
+  merchantId = (await seedDemo(handle.db, { products: "core" })).merchantId;
 });
 
 afterAll(async () => {
@@ -65,7 +65,7 @@ describe("DW-01 seed", () => {
   });
 
   it("is idempotent: a second run changes nothing", async () => {
-    const again = await seedDemo(handle.db);
+    const again = await seedDemo(handle.db, { products: "core" });
     expect(again.catalogue.counts).toMatchObject({ created: 0, updated: 0, error: 0 });
     const [{ n }] = await handle.db.select({ n: count() }).from(products);
     expect(n).toBe(15);

@@ -1,0 +1,2929 @@
+{
+  "currency": "USD",
+  "products": [
+    {
+      "sku": "LG-102",
+      "name": "Pastel Embroidered Lehenga",
+      "family": "ethnicwear",
+      "category": "Lehenga",
+      "description": "Contemporary pastel lehenga with a hand-embroidered blouse and soft net dupatta. Light enough to dance in all night.",
+      "searchDescription": "pastel lehenga, light pink or lavender lehnga, lengha choli for sangeet and wedding guest, embroidered ghagra choli, gulabi lehnga, net dupatta, dance-friendly, shaadi function outfit, reception, sequin blouse",
+      "fabric": "Georgette",
+      "style": "Contemporary",
+      "occasions": [
+        "Wedding",
+        "Sangeet",
+        "Reception"
+      ],
+      "colours": [
+        "Pink",
+        "Lavender"
+      ],
+      "price": "220.00",
+      "minPrice": "195.00",
+      "madeToOrder": false,
+      "leadTimeDays": 4,
+      "attributes": {
+        "neckline": "sweetheart",
+        "embellishment": [
+          "thread",
+          "sequins"
+        ],
+        "sleeve_length": "short"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Pink",
+          "stock": 2
+        },
+        {
+          "size": "M",
+          "colour": "Pink",
+          "stock": 4
+        },
+        {
+          "size": "L",
+          "colour": "Pink",
+          "stock": 0
+        },
+        {
+          "size": "S",
+          "colour": "Lavender",
+          "stock": 1
+        },
+        {
+          "size": "M",
+          "colour": "Lavender",
+          "stock": 3
+        },
+        {
+          "size": "L",
+          "colour": "Lavender",
+          "stock": 2
+        }
+      ]
+    },
+    {
+      "sku": "LG-118",
+      "name": "Ivory Mirror-Work Lehenga",
+      "family": "ethnicwear",
+      "category": "Lehenga",
+      "description": "Ivory lehenga with mirror work on the skirt and a gold-trimmed dupatta.",
+      "searchDescription": "ivory or off white lehenga, white lehnga with mirror work, cream ghagra choli, shaadi and engagement (sagai) outfit, gold border dupatta, mirror kaam, safed lehenga for wedding guest or bride sister",
+      "fabric": "Silk blend",
+      "style": "Classic",
+      "occasions": [
+        "Wedding",
+        "Engagement"
+      ],
+      "colours": [
+        "Ivory",
+        "Gold"
+      ],
+      "price": "395.00",
+      "minPrice": "350.00",
+      "madeToOrder": false,
+      "leadTimeDays": 5,
+      "attributes": {
+        "neckline": "v_neck",
+        "embellishment": [
+          "mirror",
+          "zari"
+        ],
+        "sleeve_length": "elbow"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Ivory",
+          "stock": 1
+        },
+        {
+          "size": "M",
+          "colour": "Ivory",
+          "stock": 2
+        },
+        {
+          "size": "L",
+          "colour": "Ivory",
+          "stock": 1
+        },
+        {
+          "size": "XL",
+          "colour": "Ivory",
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "sku": "LG-125",
+      "name": "Emerald Velvet Bridal Lehenga",
+      "family": "ethnicwear",
+      "category": "Lehenga",
+      "description": "Rich emerald velvet lehenga with heavy zari work, made to your measurements.",
+      "searchDescription": "bridal lehenga, dulhan lehnga, green velvet lehenga, emerald hara lehnga, heavy zari work, made to measure, custom stitched, shaadi wedding day, winter wedding, full sleeve blouse",
+      "fabric": "Velvet",
+      "style": "Bridal",
+      "occasions": [
+        "Wedding"
+      ],
+      "colours": [
+        "Emerald"
+      ],
+      "price": "420.00",
+      "minPrice": "380.00",
+      "madeToOrder": true,
+      "leadTimeDays": 21,
+      "attributes": {
+        "neckline": "round",
+        "embellishment": [
+          "zari",
+          "thread"
+        ],
+        "sleeve_length": "full"
+      },
+      "variants": [
+        {
+          "size": "XS",
+          "colour": "Emerald",
+          "stock": 0
+        },
+        {
+          "size": "S",
+          "colour": "Emerald",
+          "stock": 0
+        },
+        {
+          "size": "M",
+          "colour": "Emerald",
+          "stock": 0
+        },
+        {
+          "size": "L",
+          "colour": "Emerald",
+          "stock": 0
+        },
+        {
+          "size": "XL",
+          "colour": "Emerald",
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "sku": "LG-130",
+      "name": "Custom Colour Lehenga",
+      "family": "ethnicwear",
+      "category": "Lehenga",
+      "description": "Choose your colour: our designers make this lehenga to order in any shade. Ideal for bridesmaid groups.",
+      "searchDescription": "custom colour lehenga, any colour lehnga made to order, bridesmaid lehengas in matching colours, group order for bride squad, sangeet and shaadi, choose your shade, sequin and thread work",
+      "fabric": "Georgette",
+      "style": "Contemporary",
+      "occasions": [
+        "Wedding",
+        "Sangeet"
+      ],
+      "colours": [
+        "Any colour"
+      ],
+      "price": "260.00",
+      "minPrice": "230.00",
+      "madeToOrder": true,
+      "leadTimeDays": 18,
+      "attributes": {
+        "neckline": "sweetheart",
+        "embellishment": [
+          "thread",
+          "sequins"
+        ],
+        "sleeve_length": "short"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Custom",
+          "stock": 0
+        },
+        {
+          "size": "M",
+          "colour": "Custom",
+          "stock": 0
+        },
+        {
+          "size": "L",
+          "colour": "Custom",
+          "stock": 0
+        },
+        {
+          "size": "XL",
+          "colour": "Custom",
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "sku": "LG-135",
+      "name": "Marigold Gota Patti Lehenga",
+      "family": "ethnicwear",
+      "category": "Lehenga",
+      "description": "Sunny marigold lehenga trimmed with gota patti and small mirrors, with a lemon dupatta. Light cotton silk that stays comfortable through a long daytime ceremony.",
+      "searchDescription": "yellow lehenga for haldi, peela lehnga, marigold orange ghagra choli, gota patti work, mirror kaam, mehndi function outfit, daytime shaadi ceremony, lemon dupatta, light cotton lengha",
+      "fabric": "Cotton silk",
+      "style": "Festive",
+      "occasions": [
+        "Haldi",
+        "Mehendi"
+      ],
+      "colours": [
+        "Marigold",
+        "Lemon"
+      ],
+      "price": "185.00",
+      "minPrice": "165.00",
+      "madeToOrder": false,
+      "leadTimeDays": 4,
+      "attributes": {
+        "embellishment": [
+          "gota",
+          "mirror"
+        ],
+        "neckline": "round",
+        "sleeve_length": "elbow"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Marigold",
+          "stock": 5
+        },
+        {
+          "size": "M",
+          "colour": "Marigold",
+          "stock": 2
+        },
+        {
+          "size": "L",
+          "colour": "Marigold",
+          "stock": 0
+        },
+        {
+          "size": "XL",
+          "colour": "Marigold",
+          "stock": 0
+        },
+        {
+          "size": "S",
+          "colour": "Lemon",
+          "stock": 7
+        },
+        {
+          "size": "M",
+          "colour": "Lemon",
+          "stock": 8
+        },
+        {
+          "size": "L",
+          "colour": "Lemon",
+          "stock": 6
+        },
+        {
+          "size": "XL",
+          "colour": "Lemon",
+          "stock": 7
+        }
+      ]
+    },
+    {
+      "sku": "LG-140",
+      "name": "Maroon Zari Bridal Lehenga",
+      "family": "ethnicwear",
+      "category": "Lehenga",
+      "description": "Deep maroon raw silk bridal lehenga with dense zari and sequin work, a scalloped double dupatta and a padded blouse made to your measurements.",
+      "searchDescription": "bridal lehenga, dulhan ka lehnga, maroon red bridal lengha, heavy zari work, wedding day outfit, shaadi pheras, double dupatta, made to measure, custom stitched blouse, laal bridal",
+      "fabric": "Raw silk",
+      "style": "Bridal",
+      "occasions": [
+        "Wedding",
+        "Reception"
+      ],
+      "colours": [
+        "Maroon"
+      ],
+      "price": "480.00",
+      "minPrice": "430.00",
+      "madeToOrder": true,
+      "leadTimeDays": 25,
+      "attributes": {
+        "embellishment": [
+          "zari",
+          "sequins"
+        ],
+        "neckline": "sweetheart",
+        "sleeve_length": "three_quarter"
+      },
+      "variants": [
+        {
+          "size": "XS",
+          "colour": "Maroon",
+          "stock": 2
+        },
+        {
+          "size": "S",
+          "colour": "Maroon",
+          "stock": 6
+        },
+        {
+          "size": "M",
+          "colour": "Maroon",
+          "stock": 0
+        },
+        {
+          "size": "L",
+          "colour": "Maroon",
+          "stock": 2
+        },
+        {
+          "size": "XL",
+          "colour": "Maroon",
+          "stock": 2
+        }
+      ]
+    },
+    {
+      "sku": "LG-145",
+      "name": "Powder Blue Organza Lehenga",
+      "family": "ethnicwear",
+      "category": "Lehenga",
+      "description": "Airy powder blue organza lehenga with tonal thread embroidery and a scatter of sequins. The sleeveless blouse and sheer dupatta suit an evening engagement.",
+      "searchDescription": "light blue lehenga, powder blue lehnga, pastel organza lengha, sagai engagement outfit, sangeet, cocktail, mint green, sleeveless blouse, sheer dupatta, modern bride sister look",
+      "fabric": "Organza",
+      "style": "Contemporary",
+      "occasions": [
+        "Engagement",
+        "Sangeet",
+        "Cocktail"
+      ],
+      "colours": [
+        "Powder Blue",
+        "Mint"
+      ],
+      "price": "240.00",
+      "minPrice": "215.00",
+      "madeToOrder": false,
+      "leadTimeDays": 4,
+      "attributes": {
+        "embellishment": [
+          "sequins",
+          "thread"
+        ],
+        "neckline": "v_neck",
+        "sleeve_length": "sleeveless"
+      },
+      "variants": [
+        {
+          "size": "XS",
+          "colour": "Powder Blue",
+          "stock": 3
+        },
+        {
+          "size": "S",
+          "colour": "Powder Blue",
+          "stock": 2
+        },
+        {
+          "size": "M",
+          "colour": "Powder Blue",
+          "stock": 5
+        },
+        {
+          "size": "L",
+          "colour": "Powder Blue",
+          "stock": 8
+        },
+        {
+          "size": "XL",
+          "colour": "Powder Blue",
+          "stock": 0
+        },
+        {
+          "size": "XS",
+          "colour": "Mint",
+          "stock": 4
+        },
+        {
+          "size": "S",
+          "colour": "Mint",
+          "stock": 0
+        },
+        {
+          "size": "M",
+          "colour": "Mint",
+          "stock": 5
+        },
+        {
+          "size": "L",
+          "colour": "Mint",
+          "stock": 5
+        },
+        {
+          "size": "XL",
+          "colour": "Mint",
+          "stock": 2
+        }
+      ]
+    },
+    {
+      "sku": "LG-150",
+      "name": "Bandhani Lehenga Choli",
+      "family": "ethnicwear",
+      "category": "Lehenga",
+      "description": "Red tie-dye bandhani lehenga with a mirror-work choli and gota borders, made for twirling. A good pick for festival nights of dancing.",
+      "searchDescription": "chaniya choli, navratri lehenga, garba dress, dandiya outfit, bandhej bandhani lehnga, laal red or turquoise, mirror work choli, gota border, ghagra for dancing",
+      "fabric": "Georgette",
+      "style": "Festive",
+      "occasions": [
+        "Navratri",
+        "Garba",
+        "Mehendi"
+      ],
+      "colours": [
+        "Red",
+        "Turquoise"
+      ],
+      "price": "160.00",
+      "minPrice": "140.00",
+      "madeToOrder": false,
+      "leadTimeDays": 3,
+      "attributes": {
+        "embellishment": [
+          "mirror",
+          "gota"
+        ],
+        "neckline": "round",
+        "sleeve_length": "short"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Red",
+          "stock": 8
+        },
+        {
+          "size": "M",
+          "colour": "Red",
+          "stock": 5
+        },
+        {
+          "size": "L",
+          "colour": "Red",
+          "stock": 8
+        },
+        {
+          "size": "XL",
+          "colour": "Red",
+          "stock": 2
+        },
+        {
+          "size": "S",
+          "colour": "Turquoise",
+          "stock": 4
+        },
+        {
+          "size": "M",
+          "colour": "Turquoise",
+          "stock": 2
+        },
+        {
+          "size": "L",
+          "colour": "Turquoise",
+          "stock": 1
+        },
+        {
+          "size": "XL",
+          "colour": "Turquoise",
+          "stock": 8
+        }
+      ]
+    },
+    {
+      "sku": "AK-210",
+      "name": "Rose Gold Anarkali Gown",
+      "family": "ethnicwear",
+      "category": "Anarkali",
+      "description": "Floor-length anarkali with a flared skirt and rose gold sequin yoke.",
+      "searchDescription": "rose gold anarkali gown, floor length anarkali suit, blush pink frock suit, flared gown for wedding reception, eid outfit, sequin yoke, gulabi anarkali, party wear long dress",
+      "fabric": "Georgette",
+      "style": "Contemporary",
+      "occasions": [
+        "Wedding",
+        "Reception",
+        "Eid"
+      ],
+      "colours": [
+        "Rose Gold",
+        "Blush"
+      ],
+      "price": "185.00",
+      "minPrice": "165.00",
+      "madeToOrder": false,
+      "leadTimeDays": 3,
+      "attributes": {
+        "neckline": "round",
+        "embellishment": [
+          "sequins"
+        ],
+        "sleeve_length": "full"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Rose Gold",
+          "stock": 3
+        },
+        {
+          "size": "M",
+          "colour": "Rose Gold",
+          "stock": 5
+        },
+        {
+          "size": "L",
+          "colour": "Rose Gold",
+          "stock": 2
+        },
+        {
+          "size": "M",
+          "colour": "Blush",
+          "stock": 2
+        },
+        {
+          "size": "L",
+          "colour": "Blush",
+          "stock": 1
+        }
+      ]
+    },
+    {
+      "sku": "AK-214",
+      "name": "Midnight Blue Anarkali",
+      "family": "ethnicwear",
+      "category": "Anarkali",
+      "description": "Deep blue anarkali with silver thread work and a sheer organza dupatta.",
+      "searchDescription": "navy blue anarkali, dark blue neela anarkali suit, silver thread work, organza dupatta, diwali and eid outfit, reception party wear, long kurta gown",
+      "fabric": "Chiffon",
+      "style": "Classic",
+      "occasions": [
+        "Reception",
+        "Diwali",
+        "Eid"
+      ],
+      "colours": [
+        "Navy"
+      ],
+      "price": "165.00",
+      "minPrice": "150.00",
+      "madeToOrder": false,
+      "leadTimeDays": 3,
+      "attributes": {
+        "neckline": "v_neck",
+        "embellishment": [
+          "thread"
+        ],
+        "sleeve_length": "three_quarter"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Navy",
+          "stock": 2
+        },
+        {
+          "size": "M",
+          "colour": "Navy",
+          "stock": 0
+        },
+        {
+          "size": "L",
+          "colour": "Navy",
+          "stock": 3
+        },
+        {
+          "size": "XL",
+          "colour": "Navy",
+          "stock": 1
+        }
+      ]
+    },
+    {
+      "sku": "AK-220",
+      "name": "Bridesmaid Anarkali, Dusty Pink",
+      "family": "ethnicwear",
+      "category": "Anarkali",
+      "description": "Simple, elegant anarkali sold in matching sets for bridesmaids; bulk orders welcome.",
+      "searchDescription": "bridesmaid anarkali, dusty pink or sage green anarkali suit, matching outfits for bridesmaids, bulk order, group order, sangeet and shaadi, simple elegant frock suit, onion pink",
+      "fabric": "Georgette",
+      "style": "Contemporary",
+      "occasions": [
+        "Wedding",
+        "Sangeet"
+      ],
+      "colours": [
+        "Dusty Pink",
+        "Sage"
+      ],
+      "price": "135.00",
+      "minPrice": "110.00",
+      "madeToOrder": false,
+      "leadTimeDays": 5,
+      "attributes": {
+        "neckline": "round",
+        "embellishment": [
+          "thread"
+        ],
+        "sleeve_length": "three_quarter"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Dusty Pink",
+          "stock": 8
+        },
+        {
+          "size": "M",
+          "colour": "Dusty Pink",
+          "stock": 10
+        },
+        {
+          "size": "L",
+          "colour": "Dusty Pink",
+          "stock": 6
+        },
+        {
+          "size": "S",
+          "colour": "Sage",
+          "stock": 4
+        },
+        {
+          "size": "M",
+          "colour": "Sage",
+          "stock": 6
+        }
+      ]
+    },
+    {
+      "sku": "AK-225",
+      "name": "Wine Velvet Anarkali",
+      "family": "ethnicwear",
+      "category": "Anarkali",
+      "description": "Wine velvet anarkali with a zari yoke and full sleeves, paired with a net dupatta. Warm enough for winter receptions and Diwali evenings.",
+      "searchDescription": "velvet anarkali suit, wine maroon anarkali, winter wedding outfit, full sleeve frock suit, diwali party wear, reception gown, zari yoke, burgundy long kurta",
+      "fabric": "Velvet",
+      "style": "Classic",
+      "occasions": [
+        "Reception",
+        "Diwali",
+        "Wedding"
+      ],
+      "colours": [
+        "Wine"
+      ],
+      "price": "210.00",
+      "minPrice": "185.00",
+      "madeToOrder": false,
+      "leadTimeDays": 3,
+      "attributes": {
+        "embellishment": [
+          "zari"
+        ],
+        "neckline": "round",
+        "sleeve_length": "full"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Wine",
+          "stock": 2
+        },
+        {
+          "size": "M",
+          "colour": "Wine",
+          "stock": 4
+        },
+        {
+          "size": "L",
+          "colour": "Wine",
+          "stock": 8
+        },
+        {
+          "size": "XL",
+          "colour": "Wine",
+          "stock": 5
+        }
+      ]
+    },
+    {
+      "sku": "AK-230",
+      "name": "Ivory Chikankari Anarkali",
+      "family": "ethnicwear",
+      "category": "Anarkali",
+      "description": "Flowing ivory anarkali with fine chikankari across the bodice and hem, with a matching dupatta. Soft and understated for daytime functions.",
+      "searchDescription": "white chikankari anarkali, off white chikan frock suit, lucknowi kadhai, eid outfit, puja, mehndi, peach anarkali, safed long kurta with dupatta, daytime function",
+      "fabric": "Georgette",
+      "style": "Classic",
+      "occasions": [
+        "Eid",
+        "Puja",
+        "Mehendi"
+      ],
+      "colours": [
+        "Ivory",
+        "Peach"
+      ],
+      "price": "145.00",
+      "minPrice": "128.00",
+      "madeToOrder": false,
+      "leadTimeDays": 3,
+      "attributes": {
+        "embellishment": [
+          "thread"
+        ],
+        "neckline": "round",
+        "sleeve_length": "three_quarter"
+      },
+      "variants": [
+        {
+          "size": "XS",
+          "colour": "Ivory",
+          "stock": 8
+        },
+        {
+          "size": "S",
+          "colour": "Ivory",
+          "stock": 3
+        },
+        {
+          "size": "M",
+          "colour": "Ivory",
+          "stock": 6
+        },
+        {
+          "size": "L",
+          "colour": "Ivory",
+          "stock": 7
+        },
+        {
+          "size": "XL",
+          "colour": "Ivory",
+          "stock": 3
+        },
+        {
+          "size": "XS",
+          "colour": "Peach",
+          "stock": 3
+        },
+        {
+          "size": "S",
+          "colour": "Peach",
+          "stock": 1
+        },
+        {
+          "size": "M",
+          "colour": "Peach",
+          "stock": 0
+        },
+        {
+          "size": "L",
+          "colour": "Peach",
+          "stock": 0
+        },
+        {
+          "size": "XL",
+          "colour": "Peach",
+          "stock": 7
+        }
+      ]
+    },
+    {
+      "sku": "AK-235",
+      "name": "Teal Mirror-Work Anarkali",
+      "family": "ethnicwear",
+      "category": "Anarkali",
+      "description": "Teal anarkali with a mirror-work yoke and thread embroidery on the flare, and a contrast dupatta. Bright and easy to dance in.",
+      "searchDescription": "teal anarkali, peacock blue green frock suit, mirror kaam anarkali, navratri garba outfit, sangeet, diwali, festive long kurta, dandiya night",
+      "fabric": "Cotton silk",
+      "style": "Festive",
+      "occasions": [
+        "Navratri",
+        "Sangeet",
+        "Diwali"
+      ],
+      "colours": [
+        "Teal"
+      ],
+      "price": "155.00",
+      "minPrice": "138.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "embellishment": [
+          "mirror",
+          "thread"
+        ],
+        "neckline": "boat",
+        "sleeve_length": "elbow"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Teal",
+          "stock": 1
+        },
+        {
+          "size": "M",
+          "colour": "Teal",
+          "stock": 7
+        },
+        {
+          "size": "L",
+          "colour": "Teal",
+          "stock": 8
+        },
+        {
+          "size": "XL",
+          "colour": "Teal",
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "sku": "AK-240",
+      "name": "Coral Tiered Anarkali",
+      "family": "ethnicwear",
+      "category": "Anarkali",
+      "description": "Light coral chiffon anarkali in soft tiers with gota trims at each seam. Sleeveless, breezy and easy to pack for a summer wedding abroad.",
+      "searchDescription": "coral anarkali, orange pink tiered frock suit, summer wedding guest outfit, haldi, sangeet, eid, sleeveless anarkali, gota patti, mint green, light chiffon",
+      "fabric": "Chiffon",
+      "style": "Contemporary",
+      "occasions": [
+        "Haldi",
+        "Sangeet",
+        "Eid"
+      ],
+      "colours": [
+        "Coral",
+        "Mint"
+      ],
+      "price": "125.00",
+      "minPrice": "110.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "embellishment": [
+          "gota"
+        ],
+        "neckline": "v_neck",
+        "sleeve_length": "sleeveless"
+      },
+      "variants": [
+        {
+          "size": "XS",
+          "colour": "Coral",
+          "stock": 4
+        },
+        {
+          "size": "S",
+          "colour": "Coral",
+          "stock": 3
+        },
+        {
+          "size": "M",
+          "colour": "Coral",
+          "stock": 4
+        },
+        {
+          "size": "L",
+          "colour": "Coral",
+          "stock": 7
+        },
+        {
+          "size": "XL",
+          "colour": "Coral",
+          "stock": 1
+        },
+        {
+          "size": "XS",
+          "colour": "Mint",
+          "stock": 6
+        },
+        {
+          "size": "S",
+          "colour": "Mint",
+          "stock": 5
+        },
+        {
+          "size": "M",
+          "colour": "Mint",
+          "stock": 0
+        },
+        {
+          "size": "L",
+          "colour": "Mint",
+          "stock": 5
+        },
+        {
+          "size": "XL",
+          "colour": "Mint",
+          "stock": 7
+        }
+      ]
+    },
+    {
+      "sku": "SR-301",
+      "name": "Banarasi Silk Saree, Ruby",
+      "family": "ethnicwear",
+      "category": "Saree",
+      "description": "Handwoven Banarasi silk saree with gold zari border; unstitched blouse piece included.",
+      "searchDescription": "banarasi silk saree, red saree, laal saadi, ruby silk sari with gold zari border, wedding saree, diwali and puja saree, unstitched blouse piece, traditional handwoven",
+      "fabric": "Banarasi silk",
+      "style": "Classic",
+      "occasions": [
+        "Wedding",
+        "Diwali",
+        "Puja"
+      ],
+      "colours": [
+        "Ruby",
+        "Gold"
+      ],
+      "price": "240.00",
+      "minPrice": "215.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "neckline": "boat",
+        "embellishment": [
+          "zari"
+        ],
+        "sleeve_length": "short"
+      },
+      "variants": [
+        {
+          "size": "Free Size",
+          "colour": "Ruby",
+          "stock": 6
+        }
+      ]
+    },
+    {
+      "sku": "SR-305",
+      "name": "Pre-Draped Ruffle Saree",
+      "family": "ethnicwear",
+      "category": "Saree",
+      "description": "Ready-to-wear pre-draped saree with ruffles and a structured blouse; no draping needed.",
+      "searchDescription": "pre-draped saree, ready to wear saree, ruffle sari, no draping needed, lilac or sage green saadi, cocktail saree, sangeet, easy saree for first timers, stitched saree",
+      "fabric": "Georgette",
+      "style": "Contemporary",
+      "occasions": [
+        "Sangeet",
+        "Cocktail",
+        "Reception"
+      ],
+      "colours": [
+        "Lilac",
+        "Sage"
+      ],
+      "price": "175.00",
+      "minPrice": "155.00",
+      "madeToOrder": false,
+      "leadTimeDays": 3,
+      "attributes": {
+        "neckline": "sweetheart",
+        "embellishment": [
+          "sequins"
+        ],
+        "sleeve_length": "sleeveless"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Lilac",
+          "stock": 2
+        },
+        {
+          "size": "M",
+          "colour": "Lilac",
+          "stock": 3
+        },
+        {
+          "size": "L",
+          "colour": "Lilac",
+          "stock": 1
+        },
+        {
+          "size": "S",
+          "colour": "Sage",
+          "stock": 1
+        },
+        {
+          "size": "M",
+          "colour": "Sage",
+          "stock": 2
+        }
+      ]
+    },
+    {
+      "sku": "SR-310",
+      "name": "Temple Border Silk Saree, Bottle Green",
+      "family": "ethnicwear",
+      "category": "Saree",
+      "description": "Bottle green silk saree with a wide gold temple border and a rich pallu. Comes with an unstitched blouse piece in contrast gold.",
+      "searchDescription": "green silk saree, hara saadi, temple border sari, south indian style silk saree, wedding saree, puja and diwali, gold zari border, rich pallu, blouse piece included",
+      "fabric": "Silk",
+      "style": "Classic",
+      "occasions": [
+        "Wedding",
+        "Puja",
+        "Diwali"
+      ],
+      "colours": [
+        "Bottle Green",
+        "Gold"
+      ],
+      "price": "230.00",
+      "minPrice": "205.00",
+      "madeToOrder": false,
+      "leadTimeDays": 3,
+      "attributes": {
+        "embellishment": [
+          "zari"
+        ],
+        "neckline": "boat",
+        "sleeve_length": "elbow"
+      },
+      "variants": [
+        {
+          "size": "Free Size",
+          "colour": "Bottle Green",
+          "stock": 3
+        },
+        {
+          "size": "Free Size",
+          "colour": "Gold",
+          "stock": 6
+        }
+      ]
+    },
+    {
+      "sku": "SR-315",
+      "name": "Floral Organza Saree",
+      "family": "ethnicwear",
+      "category": "Saree",
+      "description": "Sheer blush organza saree with hand-painted style florals and a thread-embroidered border. Light, crisp and lovely in photos.",
+      "searchDescription": "organza saree, floral sari, light pink saadi, pastel saree for day wedding, engagement sagai, cocktail, garden party, mint green, sheer lightweight saree",
+      "fabric": "Organza",
+      "style": "Contemporary",
+      "occasions": [
+        "Engagement",
+        "Cocktail",
+        "Garden party"
+      ],
+      "colours": [
+        "Blush",
+        "Mint"
+      ],
+      "price": "140.00",
+      "minPrice": "124.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "embellishment": [
+          "thread"
+        ],
+        "neckline": "sweetheart",
+        "sleeve_length": "sleeveless"
+      },
+      "variants": [
+        {
+          "size": "Free Size",
+          "colour": "Blush",
+          "stock": 3
+        },
+        {
+          "size": "Free Size",
+          "colour": "Mint",
+          "stock": 2
+        }
+      ]
+    },
+    {
+      "sku": "SR-320",
+      "name": "Bandhani Georgette Saree",
+      "family": "ethnicwear",
+      "category": "Saree",
+      "description": "Classic red bandhani saree in soft georgette with a gota patti border. Easy to drape and a festive favourite.",
+      "searchDescription": "bandhani saree, bandhej saadi, laal red sari, karva chauth saree, teej outfit, navratri, gota patti border, tie dye saree, festive georgette sari",
+      "fabric": "Georgette",
+      "style": "Festive",
+      "occasions": [
+        "Navratri",
+        "Teej",
+        "Karwa Chauth"
+      ],
+      "colours": [
+        "Red"
+      ],
+      "price": "120.00",
+      "minPrice": "105.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "embellishment": [
+          "gota"
+        ],
+        "neckline": "round",
+        "sleeve_length": "short"
+      },
+      "variants": [
+        {
+          "size": "Free Size",
+          "colour": "Red",
+          "stock": 5
+        }
+      ]
+    },
+    {
+      "sku": "SR-325",
+      "name": "Silver Sequin Party Saree",
+      "family": "ethnicwear",
+      "category": "Saree",
+      "description": "All-over silver sequin saree on soft georgette, with a sleeveless sequin blouse piece. Made for cocktails and late receptions.",
+      "searchDescription": "sequin saree, sparkly party wear sari, silver saadi, black sequin saree, cocktail party, reception, new year party, shimmer saree, glitter",
+      "fabric": "Georgette",
+      "style": "Contemporary",
+      "occasions": [
+        "Cocktail",
+        "Reception",
+        "New Year"
+      ],
+      "colours": [
+        "Silver",
+        "Black"
+      ],
+      "price": "195.00",
+      "minPrice": "175.00",
+      "madeToOrder": false,
+      "leadTimeDays": 3,
+      "attributes": {
+        "embellishment": [
+          "sequins"
+        ],
+        "neckline": "v_neck",
+        "sleeve_length": "sleeveless"
+      },
+      "variants": [
+        {
+          "size": "Free Size",
+          "colour": "Silver",
+          "stock": 7
+        },
+        {
+          "size": "Free Size",
+          "colour": "Black",
+          "stock": 4
+        }
+      ]
+    },
+    {
+      "sku": "SR-330",
+      "name": "Handloom Cotton Saree, Indigo",
+      "family": "ethnicwear",
+      "category": "Saree",
+      "description": "Indigo handloom cotton saree with a woven thread border, soft from the first wear. Simple enough for every day, smart enough for puja.",
+      "searchDescription": "cotton saree, handloom sari, indigo blue saadi, neela saree for office, daily wear, puja, simple cotton sari, lightweight summer saree",
+      "fabric": "Handloom cotton",
+      "style": "Classic",
+      "occasions": [
+        "Puja",
+        "Office",
+        "Festive"
+      ],
+      "colours": [
+        "Indigo"
+      ],
+      "price": "75.00",
+      "minPrice": "66.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "embellishment": [
+          "thread"
+        ],
+        "neckline": "boat",
+        "sleeve_length": "elbow"
+      },
+      "variants": [
+        {
+          "size": "Free Size",
+          "colour": "Indigo",
+          "stock": 2
+        }
+      ]
+    },
+    {
+      "sku": "SR-335",
+      "name": "Ruffle Pallu Lehenga Saree",
+      "family": "ethnicwear",
+      "category": "Saree",
+      "description": "Mauve lehenga saree: a stitched skirt with a ruffled pallu that pins in place, plus a sequin blouse. The look of a saree without the draping.",
+      "searchDescription": "lehenga saree, half saree, ready to wear saree, stitched saree with ruffle pallu, mauve purple saadi, sangeet, reception, sagai, no draping, lehnga saree",
+      "fabric": "Net",
+      "style": "Contemporary",
+      "occasions": [
+        "Sangeet",
+        "Reception",
+        "Engagement"
+      ],
+      "colours": [
+        "Mauve"
+      ],
+      "price": "210.00",
+      "minPrice": "188.00",
+      "madeToOrder": false,
+      "leadTimeDays": 3,
+      "attributes": {
+        "embellishment": [
+          "sequins",
+          "thread"
+        ],
+        "neckline": "sweetheart",
+        "sleeve_length": "sleeveless"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Mauve",
+          "stock": 8
+        },
+        {
+          "size": "M",
+          "colour": "Mauve",
+          "stock": 1
+        },
+        {
+          "size": "L",
+          "colour": "Mauve",
+          "stock": 5
+        }
+      ]
+    },
+    {
+      "sku": "KS-410",
+      "name": "Chikankari Kurta Set",
+      "family": "ethnicwear",
+      "category": "Kurta Set",
+      "description": "White-on-white Lucknowi chikankari kurta with straight pants and a mul dupatta.",
+      "searchDescription": "chikankari kurta set, white chikan kurti with pants and dupatta, lucknowi embroidery, safed kurta salwar, mint green, mehndi and puja outfit, light cotton summer suit",
+      "fabric": "Cotton mul",
+      "style": "Classic",
+      "occasions": [
+        "Mehendi",
+        "Puja",
+        "Festive"
+      ],
+      "colours": [
+        "White",
+        "Mint"
+      ],
+      "price": "95.00",
+      "minPrice": "85.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "neckline": "round",
+        "embellishment": [
+          "thread"
+        ],
+        "sleeve_length": "three_quarter"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "White",
+          "stock": 4
+        },
+        {
+          "size": "M",
+          "colour": "White",
+          "stock": 6
+        },
+        {
+          "size": "L",
+          "colour": "White",
+          "stock": 5
+        },
+        {
+          "size": "XL",
+          "colour": "White",
+          "stock": 2
+        },
+        {
+          "size": "M",
+          "colour": "Mint",
+          "stock": 3
+        },
+        {
+          "size": "L",
+          "colour": "Mint",
+          "stock": 2
+        }
+      ]
+    },
+    {
+      "sku": "KS-415",
+      "name": "Mustard Gota Patti Kurta Set",
+      "family": "ethnicwear",
+      "category": "Kurta Set",
+      "description": "Mustard kurta with gota patti trims, palazzo pants and a tie-dye dupatta.",
+      "searchDescription": "mustard yellow kurta set, peela kurti palazzo, gota patti work, haldi outfit, mehndi ceremony, tie-dye dupatta, festive salwar suit",
+      "fabric": "Cotton silk",
+      "style": "Festive",
+      "occasions": [
+        "Mehendi",
+        "Haldi"
+      ],
+      "colours": [
+        "Mustard"
+      ],
+      "price": "110.00",
+      "minPrice": "99.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "neckline": "v_neck",
+        "embellishment": [
+          "gota"
+        ],
+        "sleeve_length": "three_quarter"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Mustard",
+          "stock": 3
+        },
+        {
+          "size": "M",
+          "colour": "Mustard",
+          "stock": 4
+        },
+        {
+          "size": "L",
+          "colour": "Mustard",
+          "stock": 0
+        },
+        {
+          "size": "XL",
+          "colour": "Mustard",
+          "stock": 1
+        }
+      ]
+    },
+    {
+      "sku": "KS-420",
+      "name": "Rani Pink Silk Kurta Set",
+      "family": "ethnicwear",
+      "category": "Kurta Set",
+      "description": "Rani pink silk-blend kurta with zari and gota detailing, straight pants and an organza dupatta. Bright and festive.",
+      "searchDescription": "pink kurta set, rani pink suit, gulabi salwar kameez, diwali outfit, rakhi outfit, puja, silk kurti with pants and dupatta, festive suit set",
+      "fabric": "Silk blend",
+      "style": "Festive",
+      "occasions": [
+        "Diwali",
+        "Raksha Bandhan",
+        "Puja"
+      ],
+      "colours": [
+        "Rani Pink"
+      ],
+      "price": "115.00",
+      "minPrice": "102.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "embellishment": [
+          "zari",
+          "gota"
+        ],
+        "neckline": "v_neck",
+        "sleeve_length": "three_quarter"
+      },
+      "variants": [
+        {
+          "size": "XS",
+          "colour": "Rani Pink",
+          "stock": 6
+        },
+        {
+          "size": "S",
+          "colour": "Rani Pink",
+          "stock": 5
+        },
+        {
+          "size": "M",
+          "colour": "Rani Pink",
+          "stock": 0
+        },
+        {
+          "size": "L",
+          "colour": "Rani Pink",
+          "stock": 5
+        },
+        {
+          "size": "XL",
+          "colour": "Rani Pink",
+          "stock": 5
+        }
+      ]
+    },
+    {
+      "sku": "KS-425",
+      "name": "Block-Print Cotton Kurta Set",
+      "family": "ethnicwear",
+      "category": "Kurta Set",
+      "description": "Hand block-printed cotton kurta with straight pants and a printed mul dupatta. Breathable and easy to wear all day.",
+      "searchDescription": "cotton kurta set, block print suit, jaipuri print kurti pant dupatta, daily wear, office wear, summer cotton salwar suit, indigo blue, white",
+      "fabric": "Cotton",
+      "style": "Classic",
+      "occasions": [
+        "Office",
+        "Puja",
+        "Brunch"
+      ],
+      "colours": [
+        "Indigo",
+        "White"
+      ],
+      "price": "65.00",
+      "minPrice": "58.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "embellishment": [
+          "thread"
+        ],
+        "neckline": "round",
+        "sleeve_length": "three_quarter"
+      },
+      "variants": [
+        {
+          "size": "XS",
+          "colour": "Indigo",
+          "stock": 3
+        },
+        {
+          "size": "S",
+          "colour": "Indigo",
+          "stock": 2
+        },
+        {
+          "size": "M",
+          "colour": "Indigo",
+          "stock": 7
+        },
+        {
+          "size": "L",
+          "colour": "Indigo",
+          "stock": 4
+        },
+        {
+          "size": "XL",
+          "colour": "Indigo",
+          "stock": 4
+        },
+        {
+          "size": "XS",
+          "colour": "White",
+          "stock": 0
+        },
+        {
+          "size": "S",
+          "colour": "White",
+          "stock": 7
+        },
+        {
+          "size": "M",
+          "colour": "White",
+          "stock": 2
+        },
+        {
+          "size": "L",
+          "colour": "White",
+          "stock": 3
+        },
+        {
+          "size": "XL",
+          "colour": "White",
+          "stock": 7
+        }
+      ]
+    },
+    {
+      "sku": "KS-430",
+      "name": "Flared Kurta and Palazzo Set",
+      "family": "ethnicwear",
+      "category": "Kurta Set",
+      "description": "Lilac flared kurta with thread embroidery at the yoke, wide palazzo pants and a chiffon dupatta. Moves beautifully.",
+      "searchDescription": "palazzo suit, flared kurti with palazzo, lilac purple suit, eid outfit, mehndi, festive kurta set, mint green, chiffon dupatta, umbrella kurta",
+      "fabric": "Georgette",
+      "style": "Contemporary",
+      "occasions": [
+        "Eid",
+        "Mehendi",
+        "Festive"
+      ],
+      "colours": [
+        "Lilac",
+        "Mint"
+      ],
+      "price": "98.00",
+      "minPrice": "86.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "embellishment": [
+          "thread"
+        ],
+        "neckline": "round",
+        "sleeve_length": "elbow"
+      },
+      "variants": [
+        {
+          "size": "XS",
+          "colour": "Lilac",
+          "stock": 8
+        },
+        {
+          "size": "S",
+          "colour": "Lilac",
+          "stock": 4
+        },
+        {
+          "size": "M",
+          "colour": "Lilac",
+          "stock": 5
+        },
+        {
+          "size": "L",
+          "colour": "Lilac",
+          "stock": 0
+        },
+        {
+          "size": "XL",
+          "colour": "Lilac",
+          "stock": 4
+        },
+        {
+          "size": "XS",
+          "colour": "Mint",
+          "stock": 2
+        },
+        {
+          "size": "S",
+          "colour": "Mint",
+          "stock": 3
+        },
+        {
+          "size": "M",
+          "colour": "Mint",
+          "stock": 1
+        },
+        {
+          "size": "L",
+          "colour": "Mint",
+          "stock": 3
+        },
+        {
+          "size": "XL",
+          "colour": "Mint",
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "sku": "KS-435",
+      "name": "Bottle Green Velvet Kurta Set",
+      "family": "ethnicwear",
+      "category": "Kurta Set",
+      "description": "Bottle green velvet kurta with zari at the neck and cuffs, straight pants and a net dupatta. Warm and rich for winter festivals.",
+      "searchDescription": "velvet suit, green velvet kurta set, winter salwar suit, diwali, lohri outfit, reception, full sleeve kurti, hara suit, black velvet",
+      "fabric": "Velvet",
+      "style": "Festive",
+      "occasions": [
+        "Diwali",
+        "Reception",
+        "Lohri"
+      ],
+      "colours": [
+        "Bottle Green",
+        "Black"
+      ],
+      "price": "135.00",
+      "minPrice": "120.00",
+      "madeToOrder": false,
+      "leadTimeDays": 3,
+      "attributes": {
+        "embellishment": [
+          "zari"
+        ],
+        "neckline": "v_neck",
+        "sleeve_length": "full"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Bottle Green",
+          "stock": 3
+        },
+        {
+          "size": "M",
+          "colour": "Bottle Green",
+          "stock": 7
+        },
+        {
+          "size": "L",
+          "colour": "Bottle Green",
+          "stock": 2
+        },
+        {
+          "size": "XL",
+          "colour": "Bottle Green",
+          "stock": 5
+        },
+        {
+          "size": "S",
+          "colour": "Black",
+          "stock": 8
+        },
+        {
+          "size": "M",
+          "colour": "Black",
+          "stock": 5
+        },
+        {
+          "size": "L",
+          "colour": "Black",
+          "stock": 8
+        },
+        {
+          "size": "XL",
+          "colour": "Black",
+          "stock": 2
+        }
+      ]
+    },
+    {
+      "sku": "KS-440",
+      "name": "Black Mirror-Work Kurta Set",
+      "family": "ethnicwear",
+      "category": "Kurta Set",
+      "description": "Black kurta with mirror work around the yoke and hem, cotton silk pants and a red dupatta with tassels.",
+      "searchDescription": "black kurta set, kala suit, mirror kaam kurti, navratri, garba, sangeet, red dupatta, festive salwar suit, dandiya outfit",
+      "fabric": "Cotton silk",
+      "style": "Festive",
+      "occasions": [
+        "Navratri",
+        "Garba",
+        "Sangeet"
+      ],
+      "colours": [
+        "Black",
+        "Red"
+      ],
+      "price": "105.00",
+      "minPrice": "94.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "embellishment": [
+          "mirror"
+        ],
+        "neckline": "round",
+        "sleeve_length": "three_quarter"
+      },
+      "variants": [
+        {
+          "size": "XS",
+          "colour": "Black",
+          "stock": 3
+        },
+        {
+          "size": "S",
+          "colour": "Black",
+          "stock": 3
+        },
+        {
+          "size": "M",
+          "colour": "Black",
+          "stock": 8
+        },
+        {
+          "size": "L",
+          "colour": "Black",
+          "stock": 8
+        },
+        {
+          "size": "XL",
+          "colour": "Black",
+          "stock": 1
+        },
+        {
+          "size": "XS",
+          "colour": "Red",
+          "stock": 6
+        },
+        {
+          "size": "S",
+          "colour": "Red",
+          "stock": 7
+        },
+        {
+          "size": "M",
+          "colour": "Red",
+          "stock": 3
+        },
+        {
+          "size": "L",
+          "colour": "Red",
+          "stock": 6
+        },
+        {
+          "size": "XL",
+          "colour": "Red",
+          "stock": 3
+        }
+      ]
+    },
+    {
+      "sku": "KS-445",
+      "name": "Angrakha Kurta Set",
+      "family": "ethnicwear",
+      "category": "Kurta Set",
+      "description": "Peach angrakha-style wrap kurta with thread and gota detail, slim pants and a soft mul dupatta.",
+      "searchDescription": "angrakha kurta, wrap kurti set, peach suit, sky blue, mehndi, haldi, puja outfit, cotton mul dupatta, overlap kurta with pants",
+      "fabric": "Cotton mul",
+      "style": "Classic",
+      "occasions": [
+        "Mehendi",
+        "Puja",
+        "Haldi"
+      ],
+      "colours": [
+        "Peach",
+        "Sky Blue"
+      ],
+      "price": "89.00",
+      "minPrice": "79.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "embellishment": [
+          "thread",
+          "gota"
+        ],
+        "neckline": "v_neck",
+        "sleeve_length": "three_quarter"
+      },
+      "variants": [
+        {
+          "size": "XS",
+          "colour": "Peach",
+          "stock": 8
+        },
+        {
+          "size": "S",
+          "colour": "Peach",
+          "stock": 5
+        },
+        {
+          "size": "M",
+          "colour": "Peach",
+          "stock": 6
+        },
+        {
+          "size": "L",
+          "colour": "Peach",
+          "stock": 1
+        },
+        {
+          "size": "XL",
+          "colour": "Peach",
+          "stock": 2
+        },
+        {
+          "size": "XS",
+          "colour": "Sky Blue",
+          "stock": 6
+        },
+        {
+          "size": "S",
+          "colour": "Sky Blue",
+          "stock": 0
+        },
+        {
+          "size": "M",
+          "colour": "Sky Blue",
+          "stock": 7
+        },
+        {
+          "size": "L",
+          "colour": "Sky Blue",
+          "stock": 1
+        },
+        {
+          "size": "XL",
+          "colour": "Sky Blue",
+          "stock": 1
+        }
+      ]
+    },
+    {
+      "sku": "KS-450",
+      "name": "Short Kurti with Dhoti Salwar",
+      "family": "ethnicwear",
+      "category": "Kurta Set",
+      "description": "Mustard short kurti with mirror and thread work over a draped dhoti salwar, with a turquoise dupatta. Playful and comfortable.",
+      "searchDescription": "dhoti salwar suit, short kurti with dhoti, mustard yellow, peela, turquoise, mehndi, haldi, festive kurta set, mirror work",
+      "fabric": "Cotton",
+      "style": "Contemporary",
+      "occasions": [
+        "Mehendi",
+        "Haldi",
+        "Festive"
+      ],
+      "colours": [
+        "Mustard",
+        "Turquoise"
+      ],
+      "price": "79.00",
+      "minPrice": "70.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "embellishment": [
+          "mirror",
+          "thread"
+        ],
+        "neckline": "round",
+        "sleeve_length": "short"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Mustard",
+          "stock": 6
+        },
+        {
+          "size": "M",
+          "colour": "Mustard",
+          "stock": 3
+        },
+        {
+          "size": "L",
+          "colour": "Mustard",
+          "stock": 7
+        },
+        {
+          "size": "XL",
+          "colour": "Mustard",
+          "stock": 3
+        },
+        {
+          "size": "S",
+          "colour": "Turquoise",
+          "stock": 2
+        },
+        {
+          "size": "M",
+          "colour": "Turquoise",
+          "stock": 3
+        },
+        {
+          "size": "L",
+          "colour": "Turquoise",
+          "stock": 6
+        },
+        {
+          "size": "XL",
+          "colour": "Turquoise",
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "sku": "KS-455",
+      "name": "Ivory Silk Kurta with Churidar",
+      "family": "ethnicwear",
+      "category": "Kurta Set",
+      "description": "Ivory silk kurta with a fine zari border, churidar pants and a gold-edged dupatta. Elegant and timeless.",
+      "searchDescription": "churidar kurta, ivory silk suit, off white salwar kameez, cream kurta set, diwali, eid, puja, gold border dupatta, churidar suit",
+      "fabric": "Silk",
+      "style": "Classic",
+      "occasions": [
+        "Diwali",
+        "Eid",
+        "Puja"
+      ],
+      "colours": [
+        "Ivory"
+      ],
+      "price": "125.00",
+      "minPrice": "110.00",
+      "madeToOrder": false,
+      "leadTimeDays": 3,
+      "attributes": {
+        "embellishment": [
+          "zari"
+        ],
+        "neckline": "boat",
+        "sleeve_length": "full"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Ivory",
+          "stock": 0
+        },
+        {
+          "size": "M",
+          "colour": "Ivory",
+          "stock": 0
+        },
+        {
+          "size": "L",
+          "colour": "Ivory",
+          "stock": 0
+        },
+        {
+          "size": "XL",
+          "colour": "Ivory",
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "sku": "SH-505",
+      "name": "Peach Sharara Set",
+      "family": "ethnicwear",
+      "category": "Sharara Set",
+      "description": "Short kurti with flared sharara pants and a scalloped dupatta.",
+      "searchDescription": "peach sharara set, short kurti with sharara pants, gharara, scalloped dupatta, sangeet and eid outfit, mehndi, mint green, mirror work",
+      "fabric": "Georgette",
+      "style": "Contemporary",
+      "occasions": [
+        "Sangeet",
+        "Eid",
+        "Mehendi"
+      ],
+      "colours": [
+        "Peach",
+        "Mint"
+      ],
+      "price": "150.00",
+      "minPrice": "135.00",
+      "madeToOrder": false,
+      "leadTimeDays": 3,
+      "attributes": {
+        "neckline": "round",
+        "embellishment": [
+          "thread",
+          "mirror"
+        ],
+        "sleeve_length": "three_quarter"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Peach",
+          "stock": 2
+        },
+        {
+          "size": "M",
+          "colour": "Peach",
+          "stock": 3
+        },
+        {
+          "size": "L",
+          "colour": "Peach",
+          "stock": 2
+        },
+        {
+          "size": "M",
+          "colour": "Mint",
+          "stock": 1
+        }
+      ]
+    },
+    {
+      "sku": "SH-512",
+      "name": "Black Sequin Sharara Set",
+      "family": "ethnicwear",
+      "category": "Sharara Set",
+      "description": "All-over sequin kurti with a black sharara; a statement piece for cocktail nights.",
+      "searchDescription": "black sequin sharara, kala sharara suit, sparkly party wear, cocktail night outfit, reception, sleeveless kurti with flared pants",
+      "fabric": "Georgette",
+      "style": "Contemporary",
+      "occasions": [
+        "Cocktail",
+        "Reception"
+      ],
+      "colours": [
+        "Black"
+      ],
+      "price": "199.00",
+      "minPrice": "179.00",
+      "madeToOrder": false,
+      "leadTimeDays": 3,
+      "attributes": {
+        "neckline": "v_neck",
+        "embellishment": [
+          "sequins"
+        ],
+        "sleeve_length": "sleeveless"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Black",
+          "stock": 0
+        },
+        {
+          "size": "M",
+          "colour": "Black",
+          "stock": 0
+        },
+        {
+          "size": "L",
+          "colour": "Black",
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "sku": "SH-515",
+      "name": "Mint Gharara Set",
+      "family": "ethnicwear",
+      "category": "Sharara Set",
+      "description": "Mint kurti with gota and thread work over a classic gharara, gathered at the knee, with an ivory dupatta.",
+      "searchDescription": "gharara set, garara suit, mint green sharara, eid outfit, nikah, mehndi, gota patti, ivory dupatta, hyderabadi style gharara",
+      "fabric": "Georgette",
+      "style": "Classic",
+      "occasions": [
+        "Eid",
+        "Mehendi",
+        "Nikah"
+      ],
+      "colours": [
+        "Mint",
+        "Ivory"
+      ],
+      "price": "165.00",
+      "minPrice": "148.00",
+      "madeToOrder": false,
+      "leadTimeDays": 3,
+      "attributes": {
+        "embellishment": [
+          "gota",
+          "thread"
+        ],
+        "neckline": "round",
+        "sleeve_length": "three_quarter"
+      },
+      "variants": [
+        {
+          "size": "XS",
+          "colour": "Mint",
+          "stock": 0
+        },
+        {
+          "size": "S",
+          "colour": "Mint",
+          "stock": 0
+        },
+        {
+          "size": "M",
+          "colour": "Mint",
+          "stock": 5
+        },
+        {
+          "size": "L",
+          "colour": "Mint",
+          "stock": 6
+        },
+        {
+          "size": "XL",
+          "colour": "Mint",
+          "stock": 3
+        },
+        {
+          "size": "XS",
+          "colour": "Ivory",
+          "stock": 7
+        },
+        {
+          "size": "S",
+          "colour": "Ivory",
+          "stock": 0
+        },
+        {
+          "size": "M",
+          "colour": "Ivory",
+          "stock": 7
+        },
+        {
+          "size": "L",
+          "colour": "Ivory",
+          "stock": 2
+        },
+        {
+          "size": "XL",
+          "colour": "Ivory",
+          "stock": 2
+        }
+      ]
+    },
+    {
+      "sku": "SH-520",
+      "name": "Mustard Haldi Sharara Set",
+      "family": "ethnicwear",
+      "category": "Sharara Set",
+      "description": "Mustard sharara set with mirror and gota work on the kurti and a printed dupatta. Made for the haldi.",
+      "searchDescription": "haldi outfit, yellow sharara, peela sharara suit, mustard, mehndi, mirror work kurti, gota patti, printed dupatta, haldi ceremony dress",
+      "fabric": "Cotton silk",
+      "style": "Festive",
+      "occasions": [
+        "Haldi",
+        "Mehendi"
+      ],
+      "colours": [
+        "Mustard"
+      ],
+      "price": "128.00",
+      "minPrice": "114.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "embellishment": [
+          "mirror",
+          "gota"
+        ],
+        "neckline": "v_neck",
+        "sleeve_length": "elbow"
+      },
+      "variants": [
+        {
+          "size": "XS",
+          "colour": "Mustard",
+          "stock": 7
+        },
+        {
+          "size": "S",
+          "colour": "Mustard",
+          "stock": 6
+        },
+        {
+          "size": "M",
+          "colour": "Mustard",
+          "stock": 0
+        },
+        {
+          "size": "L",
+          "colour": "Mustard",
+          "stock": 5
+        },
+        {
+          "size": "XL",
+          "colour": "Mustard",
+          "stock": 4
+        }
+      ]
+    },
+    {
+      "sku": "SH-525",
+      "name": "Plum Velvet Sharara Set",
+      "family": "ethnicwear",
+      "category": "Sharara Set",
+      "description": "Plum velvet kurti with zari and sequins over a flared sharara, with a sheer net dupatta. Rich and glamorous for evening.",
+      "searchDescription": "velvet sharara, purple sharara suit, plum, reception, cocktail, diwali party, winter wedding outfit, sequin kurti, sheer dupatta",
+      "fabric": "Velvet",
+      "style": "Contemporary",
+      "occasions": [
+        "Reception",
+        "Cocktail",
+        "Diwali"
+      ],
+      "colours": [
+        "Plum"
+      ],
+      "price": "189.00",
+      "minPrice": "170.00",
+      "madeToOrder": false,
+      "leadTimeDays": 3,
+      "attributes": {
+        "embellishment": [
+          "zari",
+          "sequins"
+        ],
+        "neckline": "sweetheart",
+        "sleeve_length": "full"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Plum",
+          "stock": 0
+        },
+        {
+          "size": "M",
+          "colour": "Plum",
+          "stock": 0
+        },
+        {
+          "size": "L",
+          "colour": "Plum",
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "sku": "SH-530",
+      "name": "Printed Cotton Sharara Set",
+      "family": "ethnicwear",
+      "category": "Sharara Set",
+      "description": "Blush printed cotton kurti with a light sharara and a mul dupatta. Easy, bright and machine washable.",
+      "searchDescription": "cotton sharara, printed sharara set, light pink, sky blue, mehndi, puja, brunch, casual festive suit, summer sharara",
+      "fabric": "Cotton",
+      "style": "Contemporary",
+      "occasions": [
+        "Mehendi",
+        "Puja",
+        "Brunch"
+      ],
+      "colours": [
+        "Blush",
+        "Sky Blue"
+      ],
+      "price": "85.00",
+      "minPrice": "75.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "embellishment": [
+          "thread"
+        ],
+        "neckline": "round",
+        "sleeve_length": "short"
+      },
+      "variants": [
+        {
+          "size": "XS",
+          "colour": "Blush",
+          "stock": 2
+        },
+        {
+          "size": "S",
+          "colour": "Blush",
+          "stock": 7
+        },
+        {
+          "size": "M",
+          "colour": "Blush",
+          "stock": 1
+        },
+        {
+          "size": "L",
+          "colour": "Blush",
+          "stock": 1
+        },
+        {
+          "size": "XL",
+          "colour": "Blush",
+          "stock": 4
+        },
+        {
+          "size": "XS",
+          "colour": "Sky Blue",
+          "stock": 5
+        },
+        {
+          "size": "S",
+          "colour": "Sky Blue",
+          "stock": 2
+        },
+        {
+          "size": "M",
+          "colour": "Sky Blue",
+          "stock": 6
+        },
+        {
+          "size": "L",
+          "colour": "Sky Blue",
+          "stock": 1
+        },
+        {
+          "size": "XL",
+          "colour": "Sky Blue",
+          "stock": 1
+        }
+      ]
+    },
+    {
+      "sku": "IW-601",
+      "name": "Cape Gown with Belt",
+      "family": "ethnicwear",
+      "category": "Indo-Western Gown",
+      "description": "Fusion gown with a sheer cape and embroidered belt; modern silhouette with Indian detail.",
+      "searchDescription": "cape gown with belt, indo western gown, fusion dress, champagne or teal gown, reception and cocktail party, engagement outfit, modern indian dress",
+      "fabric": "Crepe",
+      "style": "Indo-Western",
+      "occasions": [
+        "Reception",
+        "Cocktail",
+        "Engagement"
+      ],
+      "colours": [
+        "Champagne",
+        "Teal"
+      ],
+      "price": "230.00",
+      "minPrice": "205.00",
+      "madeToOrder": false,
+      "leadTimeDays": 4,
+      "attributes": {
+        "neckline": "off_shoulder",
+        "embellishment": [
+          "thread"
+        ],
+        "sleeve_length": "full"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Champagne",
+          "stock": 2
+        },
+        {
+          "size": "M",
+          "colour": "Champagne",
+          "stock": 2
+        },
+        {
+          "size": "L",
+          "colour": "Champagne",
+          "stock": 1
+        },
+        {
+          "size": "M",
+          "colour": "Teal",
+          "stock": 2
+        },
+        {
+          "size": "L",
+          "colour": "Teal",
+          "stock": 1
+        }
+      ]
+    },
+    {
+      "sku": "IW-608",
+      "name": "Dhoti Pant Co-ord Set",
+      "family": "ethnicwear",
+      "category": "Co-ord Set",
+      "description": "Cropped embroidered jacket with dhoti pants; easy to wear and travel-friendly.",
+      "searchDescription": "dhoti pant co-ord set, indo western co ord, cropped jacket with dhoti pants, sage green or ivory, mehndi outfit, travel friendly, festive fusion wear",
+      "fabric": "Linen blend",
+      "style": "Indo-Western",
+      "occasions": [
+        "Mehendi",
+        "Festive",
+        "Cocktail"
+      ],
+      "colours": [
+        "Sage",
+        "Ivory"
+      ],
+      "price": "120.00",
+      "minPrice": "105.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "neckline": "round",
+        "embellishment": [
+          "thread"
+        ],
+        "sleeve_length": "full"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Sage",
+          "stock": 3
+        },
+        {
+          "size": "M",
+          "colour": "Sage",
+          "stock": 4
+        },
+        {
+          "size": "L",
+          "colour": "Sage",
+          "stock": 2
+        },
+        {
+          "size": "M",
+          "colour": "Ivory",
+          "stock": 2
+        }
+      ]
+    },
+    {
+      "sku": "DP-701",
+      "name": "Phulkari Dupatta",
+      "family": "accessories",
+      "category": "Dupatta",
+      "description": "Saffron cotton dupatta covered in bright phulkari-style thread embroidery. Lifts a plain kurta or lehenga instantly.",
+      "searchDescription": "phulkari dupatta, embroidered chunni, odhni, punjabi dupatta, saffron orange, rani pink, lohri, wedding, colourful stole to pair with plain suit",
+      "fabric": "Cotton",
+      "style": "Classic",
+      "occasions": [
+        "Wedding",
+        "Lohri",
+        "Festive"
+      ],
+      "colours": [
+        "Saffron",
+        "Rani Pink"
+      ],
+      "price": "55.00",
+      "minPrice": "48.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "embellishment": [
+          "thread"
+        ]
+      },
+      "variants": [
+        {
+          "size": "Free Size",
+          "colour": "Saffron",
+          "stock": 8
+        },
+        {
+          "size": "Free Size",
+          "colour": "Rani Pink",
+          "stock": 5
+        }
+      ]
+    },
+    {
+      "sku": "DP-705",
+      "name": "Banarasi Silk Dupatta",
+      "family": "accessories",
+      "category": "Dupatta",
+      "description": "Woven silk dupatta with an all-over zari pattern and a heavy border. Pairs with plain lehengas and kurta sets.",
+      "searchDescription": "banarasi dupatta, silk chunni, zari dupatta, red laal or green hara odhni, wedding, diwali, puja, heavy border stole",
+      "fabric": "Banarasi silk",
+      "style": "Classic",
+      "occasions": [
+        "Wedding",
+        "Diwali",
+        "Puja"
+      ],
+      "colours": [
+        "Red",
+        "Bottle Green"
+      ],
+      "price": "75.00",
+      "minPrice": "66.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "embellishment": [
+          "zari"
+        ]
+      },
+      "variants": [
+        {
+          "size": "Free Size",
+          "colour": "Red",
+          "stock": 2
+        },
+        {
+          "size": "Free Size",
+          "colour": "Bottle Green",
+          "stock": 1
+        }
+      ]
+    },
+    {
+      "sku": "DP-710",
+      "name": "Net Sequin Dupatta",
+      "family": "accessories",
+      "category": "Dupatta",
+      "description": "Soft net dupatta with scattered sequins and a fine sequin edge. Adds sparkle to evening outfits.",
+      "searchDescription": "sequin dupatta, net chunni, sparkly dupatta, silver, champagne gold, reception, cocktail, sangeet, shimmer stole",
+      "fabric": "Net",
+      "style": "Contemporary",
+      "occasions": [
+        "Reception",
+        "Cocktail",
+        "Sangeet"
+      ],
+      "colours": [
+        "Silver",
+        "Champagne"
+      ],
+      "price": "45.00",
+      "minPrice": "39.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "embellishment": [
+          "sequins"
+        ]
+      },
+      "variants": [
+        {
+          "size": "Free Size",
+          "colour": "Silver",
+          "stock": 5
+        },
+        {
+          "size": "Free Size",
+          "colour": "Champagne",
+          "stock": 4
+        }
+      ]
+    },
+    {
+      "sku": "DP-715",
+      "name": "Bandhani Dupatta",
+      "family": "accessories",
+      "category": "Dupatta",
+      "description": "Georgette bandhani dupatta with gota lace on all sides. Bright, light and festive.",
+      "searchDescription": "bandhani dupatta, bandhej chunni, tie dye odhni, red laal, mustard peela, navratri, haldi, teej, gota lace dupatta",
+      "fabric": "Georgette",
+      "style": "Festive",
+      "occasions": [
+        "Navratri",
+        "Haldi",
+        "Teej"
+      ],
+      "colours": [
+        "Red",
+        "Mustard"
+      ],
+      "price": "38.00",
+      "minPrice": "33.00",
+      "madeToOrder": false,
+      "leadTimeDays": 1,
+      "attributes": {
+        "embellishment": [
+          "gota"
+        ]
+      },
+      "variants": [
+        {
+          "size": "Free Size",
+          "colour": "Red",
+          "stock": 6
+        },
+        {
+          "size": "Free Size",
+          "colour": "Mustard",
+          "stock": 1
+        }
+      ]
+    },
+    {
+      "sku": "DP-720",
+      "name": "Chikankari Mul Dupatta",
+      "family": "accessories",
+      "category": "Dupatta",
+      "description": "White cotton mul dupatta with chikankari florals along the length. Soft and light for daytime wear.",
+      "searchDescription": "chikankari dupatta, chikan chunni, white safed odhni, peach, eid, puja, office, light cotton stole, lucknowi",
+      "fabric": "Cotton mul",
+      "style": "Classic",
+      "occasions": [
+        "Eid",
+        "Puja",
+        "Office"
+      ],
+      "colours": [
+        "White",
+        "Peach"
+      ],
+      "price": "42.00",
+      "minPrice": "36.00",
+      "madeToOrder": false,
+      "leadTimeDays": 1,
+      "attributes": {
+        "embellishment": [
+          "thread"
+        ]
+      },
+      "variants": [
+        {
+          "size": "Free Size",
+          "colour": "White",
+          "stock": 2
+        },
+        {
+          "size": "Free Size",
+          "colour": "Peach",
+          "stock": 8
+        }
+      ]
+    },
+    {
+      "sku": "JK-801",
+      "name": "Velvet Embroidered Bolero Jacket",
+      "family": "ethnicwear",
+      "category": "Jacket",
+      "description": "Short black velvet bolero with zari and thread embroidery. Wear it over a saree, lehenga or gown on cooler evenings.",
+      "searchDescription": "velvet jacket, bolero, shrug for lehenga, short koti, winter wedding layer, black, wine maroon, reception, diwali, cocktail",
+      "fabric": "Velvet",
+      "style": "Indo-Western",
+      "occasions": [
+        "Reception",
+        "Diwali",
+        "Cocktail"
+      ],
+      "colours": [
+        "Black",
+        "Wine"
+      ],
+      "price": "95.00",
+      "minPrice": "84.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "embellishment": [
+          "zari",
+          "thread"
+        ],
+        "neckline": "round",
+        "sleeve_length": "full"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Black",
+          "stock": 5
+        },
+        {
+          "size": "M",
+          "colour": "Black",
+          "stock": 4
+        },
+        {
+          "size": "L",
+          "colour": "Black",
+          "stock": 1
+        },
+        {
+          "size": "XL",
+          "colour": "Black",
+          "stock": 3
+        },
+        {
+          "size": "S",
+          "colour": "Wine",
+          "stock": 0
+        },
+        {
+          "size": "M",
+          "colour": "Wine",
+          "stock": 0
+        },
+        {
+          "size": "L",
+          "colour": "Wine",
+          "stock": 2
+        },
+        {
+          "size": "XL",
+          "colour": "Wine",
+          "stock": 5
+        }
+      ]
+    },
+    {
+      "sku": "JK-805",
+      "name": "Mirror-Work Cropped Jacket",
+      "family": "ethnicwear",
+      "category": "Jacket",
+      "description": "Indigo cotton cropped jacket with mirror work and rust piping. Throw it over a dress or kurta for instant festive.",
+      "searchDescription": "mirror work jacket, cropped koti, short bandi, navratri jacket, mehndi, indigo blue, rust, festive layer, indo western jacket",
+      "fabric": "Cotton",
+      "style": "Indo-Western",
+      "occasions": [
+        "Navratri",
+        "Mehendi",
+        "Festive"
+      ],
+      "colours": [
+        "Indigo",
+        "Rust"
+      ],
+      "price": "78.00",
+      "minPrice": "69.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "embellishment": [
+          "mirror"
+        ],
+        "neckline": "round",
+        "sleeve_length": "elbow"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Indigo",
+          "stock": 5
+        },
+        {
+          "size": "M",
+          "colour": "Indigo",
+          "stock": 7
+        },
+        {
+          "size": "L",
+          "colour": "Indigo",
+          "stock": 3
+        },
+        {
+          "size": "XL",
+          "colour": "Indigo",
+          "stock": 1
+        },
+        {
+          "size": "S",
+          "colour": "Rust",
+          "stock": 1
+        },
+        {
+          "size": "M",
+          "colour": "Rust",
+          "stock": 0
+        },
+        {
+          "size": "L",
+          "colour": "Rust",
+          "stock": 6
+        },
+        {
+          "size": "XL",
+          "colour": "Rust",
+          "stock": 8
+        }
+      ]
+    },
+    {
+      "sku": "JK-810",
+      "name": "Long Brocade Jacket",
+      "family": "ethnicwear",
+      "category": "Jacket",
+      "description": "Knee-length brocade jacket with zari weave, open front and full sleeves. Layer it over a slip dress or a plain kurta set.",
+      "searchDescription": "brocade jacket, long koti, achkan style jacket for women, gold, cobalt blue, wedding, reception, diwali, indo western layer, open front jacket",
+      "fabric": "Brocade",
+      "style": "Classic",
+      "occasions": [
+        "Wedding",
+        "Reception",
+        "Diwali"
+      ],
+      "colours": [
+        "Gold",
+        "Cobalt"
+      ],
+      "price": "140.00",
+      "minPrice": "124.00",
+      "madeToOrder": false,
+      "leadTimeDays": 3,
+      "attributes": {
+        "embellishment": [
+          "zari"
+        ],
+        "neckline": "v_neck",
+        "sleeve_length": "full"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Gold",
+          "stock": 6
+        },
+        {
+          "size": "M",
+          "colour": "Gold",
+          "stock": 2
+        },
+        {
+          "size": "L",
+          "colour": "Gold",
+          "stock": 3
+        },
+        {
+          "size": "XL",
+          "colour": "Gold",
+          "stock": 4
+        },
+        {
+          "size": "S",
+          "colour": "Cobalt",
+          "stock": 8
+        },
+        {
+          "size": "M",
+          "colour": "Cobalt",
+          "stock": 1
+        },
+        {
+          "size": "L",
+          "colour": "Cobalt",
+          "stock": 6
+        },
+        {
+          "size": "XL",
+          "colour": "Cobalt",
+          "stock": 2
+        }
+      ]
+    },
+    {
+      "sku": "JK-815",
+      "name": "Sheer Organza Cape",
+      "family": "ethnicwear",
+      "category": "Jacket",
+      "description": "Sheer blush organza cape with sequin and thread edging. Turns a simple gown or sharara into an evening look.",
+      "searchDescription": "cape, organza cape, sheer jacket, light pink, ivory, cocktail, sagai engagement, sangeet, indo western cape, layer over gown",
+      "fabric": "Organza",
+      "style": "Indo-Western",
+      "occasions": [
+        "Cocktail",
+        "Engagement",
+        "Sangeet"
+      ],
+      "colours": [
+        "Blush",
+        "Ivory"
+      ],
+      "price": "68.00",
+      "minPrice": "60.00",
+      "madeToOrder": false,
+      "leadTimeDays": 2,
+      "attributes": {
+        "embellishment": [
+          "sequins",
+          "thread"
+        ],
+        "neckline": "round",
+        "sleeve_length": "sleeveless"
+      },
+      "variants": [
+        {
+          "size": "S",
+          "colour": "Blush",
+          "stock": 6
+        },
+        {
+          "size": "M",
+          "colour": "Blush",
+          "stock": 2
+        },
+        {
+          "size": "L",
+          "colour": "Blush",
+          "stock": 3
+        },
+        {
+          "size": "S",
+          "colour": "Ivory",
+          "stock": 4
+        },
+        {
+          "size": "M",
+          "colour": "Ivory",
+          "stock": 6
+        },
+        {
+          "size": "L",
+          "colour": "Ivory",
+          "stock": 2
+        }
+      ]
+    }
+  ]
+}

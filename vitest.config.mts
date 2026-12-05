@@ -28,9 +28,9 @@ export default defineConfig({
       // tests are added; never lower them to make a change pass. Pages in
       // src/app are mostly covered by Playwright, which isn't counted here.
       thresholds: {
-        statements: 66,
-        branches: 55,
-        functions: 65,
+        statements: 67,
+        branches: 56,
+        functions: 66,
         lines: 67,
         // Money, checkout, webhooks, identity and the rules engine.
         "src/lib/{commerce,stripe,buyers,auth,money,rules}/**": {

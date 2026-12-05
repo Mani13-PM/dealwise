@@ -7,9 +7,12 @@ import type { ProductSnapshot } from "./snapshot";
 /**
  * Catalogue CSV format (one product per row):
  *
- *   sku,name,family,category,description,fabric,style,occasions,colours,
- *   currency,price,min_price,made_to_order,lead_time_days,variants,active,
- *   attr.<code>,attr.<code>@<locale>, …
+ *   sku,name,family,category,description,search_description,fabric,style,
+ *   occasions,colours,currency,price,min_price,made_to_order,lead_time_days,
+ *   variants,active,attr.<code>,attr.<code>@<locale>, …
+ *
+ * - search_description is optional; a file without the column keeps each
+ *   product's stored search description.
  *
  * - Money columns are plain decimals in the row's currency ("220.00").
  * - variants is "size/colour:stock|…", e.g. "S/Pink:2|M/Pink:4|L/Pink:0".
@@ -24,6 +27,7 @@ export const CORE_COLUMNS = [
   "family",
   "category",
   "description",
+  "search_description",
   "fabric",
   "style",
   "occasions",
@@ -232,6 +236,7 @@ export function parseCatalogueCsv(text: string, families: FamilyLookup): ParseRe
       familyCode,
       category: cell("category"),
       description: cell("description"),
+      searchDescription: headers.includes("search_description") ? cell("search_description") : undefined,
       fabric: cell("fabric"),
       style: cell("style"),
       occasions: splitList(cell("occasions")),
@@ -303,6 +308,7 @@ export function toCatalogueCsv(items: (ProductSnapshot & { stock: { sku: string;
       family: item.familyCode ?? "",
       category: item.category,
       description: item.description,
+      search_description: item.searchDescription,
       fabric: item.fabric,
       style: item.style,
       occasions: item.occasions.join("|"),

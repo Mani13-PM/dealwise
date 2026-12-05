@@ -85,3 +85,18 @@ describe("DW-01 parseProductForm", () => {
     expect(text).toContain("Price");
   });
 });
+
+describe("DW-18 search description in the product form", () => {
+  const base: [string, string][] = [
+    ["sku", "LG-200"], ["name", "Lehenga"], ["familyCode", "ethnicwear"], ["category", "Lehenga"],
+    ["leadTimeDays", "4"], ["currency", "USD"], ["price", "220.00"],
+    ["variants.0.size", "S"], ["variants.0.colour", "Pink"], ["variants.0.stock", "2"],
+    ["attr.neckline", "round"], ["attr.embellishment", "thread"],
+  ];
+
+  it("keeps the stored value when the field is absent, and saves what is typed (trimmed, even empty) when present", () => {
+    expect(parseProductForm(form(base), attrs, ["en"]).input?.searchDescription).toBeUndefined();
+    expect(parseProductForm(form([...base, ["searchDescription", "  lehnga for a shaadi  "]]), attrs, ["en"]).input?.searchDescription).toBe("lehnga for a shaadi");
+    expect(parseProductForm(form([...base, ["searchDescription", ""]]), attrs, ["en"]).input?.searchDescription).toBe("");
+  });
+});

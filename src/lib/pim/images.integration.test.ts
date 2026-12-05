@@ -14,20 +14,19 @@ const text = (s: string) => new TextEncoder().encode(s);
 
 beforeAll(async () => {
   handle = await createTestDb();
-  merchantId = (await seedDemo(handle.db)).merchantId;
+  merchantId = (await seedDemo(handle.db, { products: "core" })).merchantId;
 });
 afterAll(async () => handle.close());
 
 describe("DW-02 product images", () => {
-  it("seeds two generated illustrations per product, idempotently", async () => {
+  it("seeds one PNG illustration per product, idempotently (DW-18)", async () => {
     const product = await getProduct(handle.db, merchantId, "LG-102");
-    expect(product?.imageIds).toHaveLength(2);
-    await seedDemo(handle.db);
-    expect((await getProduct(handle.db, merchantId, "LG-102"))?.imageIds).toHaveLength(2);
+    expect(product?.imageIds).toHaveLength(1);
+    await seedDemo(handle.db, { products: "core" });
+    expect((await getProduct(handle.db, merchantId, "LG-102"))?.imageIds).toEqual(product?.imageIds);
     const image = await getProductImage(handle.db, product!.imageIds[0]);
-    expect(image?.contentType).toBe("image/svg+xml");
-    const svg = new TextDecoder().decode(image!.bytes);
-    expect(svg).not.toMatch(/<script|href=|on\w+=/i);
+    expect(image?.contentType).toBe("image/png");
+    expect(sniffImageType(image!.bytes)).toBe("image/png");
   });
 
   it("detects PNG, JPEG and WebP from bytes, not names", () => {
@@ -47,12 +46,12 @@ describe("DW-02 product images", () => {
     const big = new Uint8Array(MAX_IMAGE_BYTES + 1);
     big.set(png());
     await expect(addProductImage(handle.db, merchantId, product.id, big)).rejects.toThrow(/2 MB/);
-    expect((await getProduct(handle.db, merchantId, "AK-210"))?.imageIds).toHaveLength(5);
+    expect((await getProduct(handle.db, merchantId, "AK-210"))?.imageIds).toHaveLength(4);
   });
 
   it("limits a product to 8 images", async () => {
     const product = (await getProduct(handle.db, merchantId, "AK-214"))!;
-    for (let i = 0; i < 6; i += 1) await addProductImage(handle.db, merchantId, product.id, png());
+    for (let i = 0; i < 7; i += 1) await addProductImage(handle.db, merchantId, product.id, png());
     await expect(addProductImage(handle.db, merchantId, product.id, png())).rejects.toBeInstanceOf(PimError);
   });
 
@@ -62,6 +61,8 @@ describe("DW-02 product images", () => {
   });
 
   it("reorders and deletes images", async () => {
+    const seeded = (await getProduct(handle.db, merchantId, "KS-410"))!;
+    await addProductImage(handle.db, merchantId, seeded.id, png());
     const product = (await getProduct(handle.db, merchantId, "KS-410"))!;
     const [first, second] = product.imageIds;
     await makeMainImage(handle.db, merchantId, second);

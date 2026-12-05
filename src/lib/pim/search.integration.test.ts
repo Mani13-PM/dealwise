@@ -13,7 +13,7 @@ vi.mock("@/server/db", () => ({ getDb: () => handle.db }));
 
 beforeAll(async () => {
   handle = await createTestDb();
-  merchantId = (await seedDemo(handle.db)).merchantId;
+  merchantId = (await seedDemo(handle.db, { products: "core" })).merchantId;
 });
 afterAll(async () => handle.close());
 
@@ -142,7 +142,7 @@ describe("DW-03 product detail", () => {
         expect.objectContaining({ size: "M", colour: "Pink", available: true, lowStock: false }),
       ]),
     );
-    expect(detail?.imageUrls).toHaveLength(2);
+    expect(detail?.imageUrls).toHaveLength(1);
     expect(JSON.stringify(detail)).not.toMatch(/minPrice|19500|"stock"/);
   });
 

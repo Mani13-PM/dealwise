@@ -101,6 +101,8 @@ export const products = pgTable(
     sku: text("sku").notNull(),
     name: text("name").notNull(),
     description: text("description").notNull().default(""),
+    /** Seller-editable words buyers search with (DW-18); a content field, so edits bump the version. */
+    searchDescription: text("search_description").notNull().default(""),
     category: text("category").notNull(),
     fabric: text("fabric").notNull().default(""),
     style: text("style").notNull().default(""),
