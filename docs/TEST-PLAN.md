@@ -111,7 +111,7 @@ new test fail; the code was restored.
 | DW-13 | WhatsApp channel | 18 | Branch pass, not integrated | Branch test plan records pass; based on DW-07 and must be rebased after DW-10 |
 | DW-17 | Assistant setup page | — | Not started | |
 | DW-15 | Settings and encrypted keys | — | Not started | |
-| DW-18 | 50-product catalogue | 15 | Branch pass, not integrated | Branch test plan records pass; based on DW-08 with temporary migration; rebase after DW-15 |
+| DW-18 | 50-product catalogue | 29 | Pass | Rebased onto the integration branch; typecheck, lint, 321 tests with coverage, build, 5 browser tests; two mutations detected |
 | DW-19 | Smarter search | — | Not started | |
 | DW-16 | Acceptance tests | — | Not started | |
 
@@ -462,3 +462,74 @@ Notes:
   rotated the visitor id on sign-out.
 - Demo buyer sign-ins are seeded only when `DEMO_BUYER_PASSWORD` is set
   (at least 10 characters). There's no password reset (G25).
+
+## DW-18 Catalogue of about 50 products
+
+Files: `src/lib/demo/catalogue-fixture.test.ts` (no database; reads
+`fixtures/catalogue-50.json` and `fixtures/images/*.png`),
+`src/lib/demo/images.test.ts` (no database),
+`src/lib/demo/catalogue.integration.test.ts` (PGlite, full demo seed) and
+`src/lib/pim/forms/product-form.test.ts`.
+
+| # | Test | Proves | Result |
+| --- | --- | --- | --- |
+| 1 | The fixture has about 50 products with unique SKUs and names | Size of the demo catalogue; script edge case (duplicates) | Pass |
+| 2 | It keeps the 15 original SKUs, including those in seeded customers' past orders | Order history still resolves | Pass |
+| 3 | Every product passes the product schema, with a description ≤ 400, a search description ≤ 500 and a minimum price below the price | Fixture is valid input | Pass |
+| 4 | Every category is covered, with some sold-out and some low-stock pieces | Realistic stock for the demo | Pass |
+| 5 | No real brand (list check), email address or phone number; the check itself catches all three | Ticket test 2 | Pass |
+| 6 | Search descriptions include common Hindi and Hinglish words | Buyers' own words are covered | Pass |
+| 7 | One PNG per product, each under 300 KB | G23 images; WhatsApp accepts PNG | Pass |
+| 8 | The seed loads 50 ± 5 valid products, each with variants, full completeness and one image | Ticket test 1 | Pass |
+| 9 | Every seeded image is stored as PNG and sniffs as PNG | Images pass the DW-02 content check | Pass |
+| 10 | Every SKU in the seeded customers' past orders still exists | Existing orders unaffected | Pass |
+| 11 | Re-seeding changes nothing and keeps a seller's edited search description | Upsert by SKU | Pass |
+| 12 | A search description edit bumps the version; a stock edit doesn't | Ticket test 4 | Pass |
+| 13 | The search description is limited to 500 characters | Schema limit | Pass |
+| 14 | CSV export then import round-trips the search description | Ticket test 3 | Pass |
+| 15 | A CSV without the column keeps the stored search description | Old files don't wipe it | Pass |
+| 16 | The fixture checks find nothing in the committed fixture | `pnpm catalogue:images` can run | Pass |
+| 17 | Duplicate SKUs and names are reported regardless of case and spacing | Ticket edge case: duplicates stop the script | Pass |
+| 18 | Products the schema rejects are reported with their SKU | Invalid fixture rows stop the script | Pass |
+| 19 | Brands and health claims are reported with their SKU | Script check, ticket test 2 | Pass |
+| 20 | Brands match as whole words only (`amazonite` passes, `Soch-inspired` and `H&M` don't) | No false alarms, no misses | Pass |
+| 21 | Each category gets its own drawing; unknown categories get the lehenga | G23 illustrations | Pass |
+| 22 | The SVG has no script, link, external reference or text, and the product name is escaped | Generated images are safe | Pass |
+| 23 | Colours are matched ignoring case and spaces, with a neutral fallback | Illustrations use product colours | Pass |
+| 24 | The drawing is the same for a SKU every time, and backgrounds vary across SKUs | Stable, varied images | Pass |
+| 25 | Every category renders to an 800×1000 PNG that passes the upload check | Script output is valid | Pass |
+| 26 | Re-seeding replaces SVG illustrations from older seeds with the PNG and keeps a seller's own photo | Upgrading an existing database | Pass |
+| 27 | Re-seeding that only resets stock reports the product as updated, without a new version | Seed report is accurate | Pass |
+| 28 | `seedDemo({ products: "core" })` seeds exactly the 15 original products | Option used by older tests | Pass |
+| 29 | The form keeps the stored search description when the field is absent, and saves the trimmed text (even empty) when present | Editor behaviour | Pass |
+
+Mutation checks: letting the seed overwrite a stored search description
+turns test 11 red; keeping the old SVG illustrations turns test 26 red.
+
+Validation after rebasing onto `feat/dw-20-buyer-accounts` (5 Dec 2026):
+`pnpm typecheck`, `pnpm lint`, `pnpm test:coverage` (321 tests; coverage
+67.2/56.2/66.2/67.9, thresholds raised to 67/56/66/67), `pnpm build` and
+`E2E_PORT=3110 pnpm test:e2e` (5 passed) all pass. The migration was
+regenerated as `0009_dw18_search_description` (one added column). The duplicate
+and content checks moved from the script into `fixtureProblems` in
+`src/lib/demo/catalogue.ts` so they can be tested.
+
+Notes:
+
+- The pseudocode had the script ask Claude for the content. Claude in this
+  session wrote it directly into `fixtures/catalogue-50.json` instead; there
+  is no API call. `pnpm catalogue:images` (`scripts/make-catalogue-images.ts`)
+  checks the fixture (schema, duplicates, brands, contact details, health
+  claims; nothing is written if any fails) and draws the PNGs with
+  `@resvg/resvg-js`, a dev dependency.
+- Images are PNG, not the WebP the pseudocode assumed, because WhatsApp
+  accepts only JPEG and PNG. One image per product (800×1000, 30–75 KB).
+- Dupattas get their own `accessories` family (embellishment required,
+  care instructions), because they have no neckline or sleeves.
+- `seedDemo(db, { products: "core" })` seeds only the 15 DW-01 products. The
+  DW-01, DW-02, DW-03 and DW-07 tests use it because they assert exact
+  search results against that catalogue; DW-02/03 now expect one image per
+  product instead of two.
+- A seller who clears a search description to empty gets the fixture text
+  back on the next seed; any other edit is kept.
+- Browser tests: all 5 pass against `next start` with the 50-product catalogue.

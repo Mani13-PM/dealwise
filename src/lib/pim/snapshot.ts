@@ -12,6 +12,8 @@ export interface ProductSnapshot {
   name: string;
   familyCode: string | null;
   description: string;
+  /** Seller-editable search words (DW-18). Snapshots stored before DW-18 lack it. */
+  searchDescription: string;
   category: string;
   fabric: string;
   style: string;
@@ -39,6 +41,7 @@ export function snapshotFromInput(input: ProductInput): ProductSnapshot {
     name: input.name,
     familyCode: input.familyCode,
     description: input.description,
+    searchDescription: input.searchDescription ?? "",
     category: input.category,
     fabric: input.fabric,
     style: input.style,

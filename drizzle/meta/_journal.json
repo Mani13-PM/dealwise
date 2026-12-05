@@ -64,6 +64,13 @@
       "when": 1796471112976,
       "tag": "0008_dw11_stripe_webhook",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796481046803,
+      "tag": "0009_dw18_search_description",
+      "breakpoints": true
     }
   ]
 }

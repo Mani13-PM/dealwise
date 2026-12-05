@@ -114,6 +114,7 @@ function rowToSnapshot(
     name: row.name,
     familyCode,
     description: row.description,
+    searchDescription: row.searchDescription,
     category: row.category,
     fabric: row.fabric,
     style: row.style,
@@ -134,6 +135,7 @@ function productColumns(next: ProductSnapshot) {
   return {
     name: next.name,
     description: next.description,
+    searchDescription: next.searchDescription,
     category: next.category,
     fabric: next.fabric,
     style: next.style,
@@ -191,15 +193,16 @@ export async function saveProductInTx(tx: Executor, merchantId: string, input: R
     familyId = family.familyId;
     familyAttributes = family.attributes;
   }
-  const next = snapshotFromInput(input);
-  const check = checkAttributes(next.attributes, familyAttributes, locale);
-  if (check.errors.length) throw new PimError("validation", check.errors);
-
   const [existing] = await tx
     .select()
     .from(products)
     .where(and(eq(products.merchantId, merchantId), eq(products.sku, input.sku)))
     .for("update");
+
+  // A missing search description (CSV without the column) keeps the stored one.
+  const next = { ...snapshotFromInput(input), searchDescription: input.searchDescription ?? existing?.searchDescription ?? "" };
+  const check = checkAttributes(next.attributes, familyAttributes, locale);
+  if (check.errors.length) throw new PimError("validation", check.errors);
 
   if (!existing) {
     if (options.expectedVersion !== undefined && options.expectedVersion !== 0) {

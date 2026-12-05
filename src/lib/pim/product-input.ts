@@ -2,6 +2,7 @@ import { z } from "zod";
 import { LOCALE_PATTERN, ATTRIBUTE_CODE_PATTERN } from "./attributes";
 
 export const SKU_PATTERN = /^[A-Z0-9][A-Z0-9._-]{0,63}$/;
+export const SEARCH_DESCRIPTION_MAX = 500;
 export const PRODUCT_CURRENCIES = ["USD", "GBP", "EUR"] as const;
 export type ProductCurrency = (typeof PRODUCT_CURRENCIES)[number];
 
@@ -34,6 +35,8 @@ export const productInputSchema = z
     name: z.string().trim().min(1, "Name is required").max(200),
     familyCode: z.string().trim().regex(ATTRIBUTE_CODE_PATTERN).nullable().default(null),
     description: z.string().trim().max(5000).default(""),
+    /** Words buyers type when looking for this product. Undefined keeps the stored value (e.g. a CSV without the column). */
+    searchDescription: z.string().trim().max(SEARCH_DESCRIPTION_MAX, `Search description must be ${SEARCH_DESCRIPTION_MAX} characters or fewer`).optional(),
     category: z.string().trim().min(1, "Category is required").max(60),
     fabric: z.string().trim().max(100).default(""),
     style: z.string().trim().max(100).default(""),

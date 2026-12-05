@@ -7,7 +7,7 @@ import { PRODUCT_CURRENCIES, type ProductCurrency, type ProductInputRaw } from "
  * arrive as decimal strings and are converted to minor units with string
  * arithmetic. Field names:
  *
- *   sku, name, familyCode, category, description, fabric, style,
+ *   sku, name, familyCode, category, description, searchDescription, fabric, style,
  *   occasions (comma separated), colours (comma separated), currency, price,
  *   minPrice, madeToOrder, leadTimeDays, active,
  *   variants.<i>.size, variants.<i>.colour, variants.<i>.stock,
@@ -151,6 +151,8 @@ export function parseProductForm(
       familyCode: str(form, "familyCode") || null,
       category: str(form, "category"),
       description: str(form, "description"),
+      // Absent from the form → undefined, which keeps the stored value.
+      searchDescription: form.get("searchDescription") === null ? undefined : str(form, "searchDescription"),
       fabric: str(form, "fabric"),
       style: str(form, "style"),
       occasions: list("occasions"),

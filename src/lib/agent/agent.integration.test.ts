@@ -15,7 +15,7 @@ let merchantId: string;
 
 beforeAll(async () => {
   handle = await createTestDb();
-  merchantId = (await seedDemo(handle.db)).merchantId;
+  merchantId = (await seedDemo(handle.db, { products: "core" })).merchantId;
 });
 afterAll(async () => handle.close());
 

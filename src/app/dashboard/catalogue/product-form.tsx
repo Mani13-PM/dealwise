@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorList, Field, Input, Notice, Select, Textarea } from "@/components/ui/field";
 import { minorToDecimalString, isCurrency } from "@/lib/money";
 import type { FamilyAttribute } from "@/lib/pim/attributes";
+import { SEARCH_DESCRIPTION_MAX } from "@/lib/pim/product-input";
 import { saveProductAction, type ProductFormState } from "./actions";
 
 export interface ProductFormValues {
@@ -13,6 +14,7 @@ export interface ProductFormValues {
   familyCode: string;
   category: string;
   description: string;
+  searchDescription: string;
   fabric: string;
   style: string;
   occasions: string;
@@ -95,6 +97,13 @@ export function ProductForm({ mode, values, families, locales, currencies }: Pro
         </Field>
         <Field label="Description" className="sm:col-span-3">
           <Textarea name="description" defaultValue={values.description} maxLength={5000} />
+        </Field>
+        <Field
+          label="Search description"
+          hint={`Words buyers type to find this, including other spellings and Hindi terms. Up to ${SEARCH_DESCRIPTION_MAX} characters.`}
+          className="sm:col-span-3"
+        >
+          <Textarea name="searchDescription" defaultValue={values.searchDescription} maxLength={SEARCH_DESCRIPTION_MAX} />
         </Field>
       </section>
 

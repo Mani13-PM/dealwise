@@ -17,7 +17,7 @@ Update this file at the end of each ticket. Last updated 5 Dec 2026, DW-11 merge
 | DW-11 Stripe webhook and order states | `feat/dw-11-stripe-webhook` | **Done; PR #3 merged** into `feat/dw-20-buyer-accounts` as `3c16677`; 10 webhook tests, 242 total tests, typecheck, lint and build pass; not deployed |
 | DW-13 WhatsApp | `feat/dw-13-whatsapp` (worktree `.worktrees/dw-13`) | Local implementation committed; its branch records 18 tests passing, but it is based on DW-07 and is not integrated |
 | DW-14 Seller dashboard | `feat/dw-14-dashboard` (worktree `.worktrees/dw-14`) | WIP service/schema/tests only; based on DW-08; pages and docs remain |
-| DW-18 Catalogue of 50 | `feat/dw-18-catalogue-50` (worktree `.worktrees/dw-18`) | Local implementation committed; its branch records 15 tests passing, but it is based on DW-08 and has a temporary migration |
+| DW-18 Catalogue of 50 | `feat/dw-18-catalogue-50` (worktree `.worktrees/dw-18`) | Done, 29 tests. Rebased onto `feat/dw-20-buyer-accounts` with migration `0009_dw18_search_description`; 321 tests with coverage, build and 5 browser tests pass. Built ahead of the documented order at the owner's request (5 Dec 2026) |
 
 The code integration and planned Vercel Production Branch is
 `feat/dw-20-buyer-accounts`, matching DW-09 PR #2's merge target. Do not target

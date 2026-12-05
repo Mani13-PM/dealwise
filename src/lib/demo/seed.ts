@@ -1,5 +1,3 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import { merchants, pimAttributes, salesPolicies } from "@/lib/db/schema";
@@ -7,8 +5,6 @@ import {
   assignAttributeToFamily,
   createAttribute,
   ensureFamily,
-  addProductImage,
-  importCatalogueCsv,
   listProducts,
   type AttributeDefinitionInput,
   type ImportReport,
@@ -16,7 +12,7 @@ import {
 import { DEMO_MERCHANT_SLUG } from "./constants";
 import { seedDemoBuyers } from "@/lib/buyers/service";
 import { seedDemoCustomers } from "./customers";
-import { productIllustration } from "./images";
+import { seedCatalogueFixture, type CatalogueSeedOptions } from "./seed-catalogue";
 
 export { DEMO_MERCHANT_SLUG };
 
@@ -100,7 +96,7 @@ export interface SeedResult {
 }
 
 /** Creates or refreshes the fictional demo merchant, catalogue, illustrations and customers. Safe to run repeatedly. */
-export async function seedDemo(db: Db, opts: { cataloguePath?: string; buyerPassword?: string } = {}): Promise<SeedResult> {
+export async function seedDemo(db: Db, opts: CatalogueSeedOptions & { buyerPassword?: string } = {}): Promise<SeedResult> {
   const [merchant] = await db
     .insert(merchants)
     .values(DEMO_MERCHANT)
@@ -119,19 +115,9 @@ export async function seedDemo(db: Db, opts: { cataloguePath?: string; buyerPass
     await assignAttributeToFamily(db, family.id, attributeId, { groupCode: group, required, position: index });
   }
 
-  const csv = await readFile(opts.cataloguePath ?? path.join(process.cwd(), "fixtures", "catalogue.csv"), "utf8");
-  const catalogue = await importCatalogueCsv(db, merchantId, csv, { dryRun: false, source: "seed", actor: "system" });
-
-
-  // Generated illustrations (no real product photos) for products that have no images yet.
+  // DW-18: about 50 fictional products with PNG illustrations, from fixtures/catalogue-50.json.
+  const catalogue = await seedCatalogueFixture(db, merchantId, opts);
   const items = await listProducts(db, merchantId, { includeInactive: true });
-  for (const item of items.filter((p) => p.imageIds.length === 0)) {
-    const views = item.colours.length > 1 ? item.colours.slice(0, 2) : [item.colours[0] ?? "Ivory", item.colours[0] ?? "Ivory"];
-    for (const [index, colour] of views.entries()) {
-      const bytes = productIllustration({ name: item.name, category: item.category, colour, accent: index === 0 ? "gold" : "ivory" });
-      await addProductImage(db, merchantId, item.id, bytes, { alt: `${item.name} in ${colour} (illustration)`, trustedSvg: true });
-    }
-  }
 
   // PRD default sales rules; a seller's later changes are kept.
   await db.insert(salesPolicies).values({ merchantId }).onConflictDoNothing();

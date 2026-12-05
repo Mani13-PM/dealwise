@@ -16,7 +16,8 @@
     "db:seed": "tsx --env-file-if-exists=.env scripts/db.ts seed",
     "db:setup": "tsx --env-file-if-exists=.env scripts/db.ts setup",
     "stripe:setup": "tsx --env-file-if-exists=.env scripts/stripe-setup.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "catalogue:images": "tsx scripts/make-catalogue-images.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
@@ -39,6 +40,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
+    "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/papaparse": "^5.5.2",
