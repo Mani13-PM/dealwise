@@ -13,7 +13,7 @@ Update this file at the end of each ticket. Last updated 5 Dec 2026, DW-09 compl
 | DW-07 Assistant core | `feat/dw-07-agent-core` | Done, 20 tests |
 | DW-08 Shop website and chat widget | `feat/dw-08-storefront-chat` | Done, 11 tests + 2 browser tests |
 | DW-20 Buyer sign up and sign in | `feat/dw-20-buyer-accounts` | Done, 13 tests + 2 browser tests. Commit `1fff11f`, pushed. 222/222 tests, build and 4/4 browser tests green |
-| DW-09 Cart and Stripe Checkout | `feat/dw-09-cart-checkout` | **Done; PR/merge authorized.** Target is the stacked parent `feat/dw-20-buyer-accounts`; production deployment is not authorized |
+| DW-09 Cart and Stripe Checkout | `feat/dw-09-cart-checkout` | **Done; PR #2 is open and mergeable** into `feat/dw-20-buyer-accounts`; production deployment is not authorized |
 | DW-18, DW-14 | worktree `.worktrees/dw-18` and another | In progress in a parallel session; their migrations are a last "temp migration" commit, regenerated after rebasing onto DW-11 |
 | DW-13 WhatsApp | `feat/dw-13-whatsapp` (worktree `.worktrees/dw-13`) | Started separately, branched from DW-07 |
 
@@ -25,8 +25,8 @@ Branches stack: each one starts from the one before. All branches are on GitHub
 1. Read `AGENTS.md` (rules), then **only** these two files for the ticket:
    `docs/pseudocode/<ticket>.md` and `docs/pseudocode/DB-DESIGN.md`.
    The pseudocode files are small on purpose; don't load the others.
-2. DW-09 is complete on `feat/dw-09-cart-checkout`. The owner has authorized
-   its PR and merge into `feat/dw-20-buyer-accounts`; do not deploy it.
+2. DW-09 is complete on `feat/dw-09-cart-checkout`. PR #2 merges it into
+   `feat/dw-20-buyer-accounts`; after that, continue to DW-11, not deployment.
 3. Write the ticket's tests first (listed at the end of its pseudocode file),
    then the code. Schema changes get their own migration:
    `pnpm drizzle-kit generate --name dw09_<change>`.
@@ -74,9 +74,10 @@ temporarily removing the prior-session expiry call made commerce test 6 fail;
 the call was restored and the full suite passed. `pnpm stripe:setup` was not
 run against Stripe.
 
-GitHub review before this work: PR #1 (docs sync) is the only PR and remains
-open; there are no merged PRs. DW-09 follows the pushed DW-20 branch in the
-ticket stack, so its PR targets `feat/dw-20-buyer-accounts`.
+GitHub review before this work: PR #1 (docs sync) was the only existing PR
+and remains open; there were no merged PRs. PR #2 is the DW-09 PR. It is
+mergeable into the pushed parent `feat/dw-20-buyer-accounts`; no CI checks or
+branch protection are configured for this private repository.
 
 Next: DW-11 (Stripe webhook), then stop and ask the owner before
 deploying. Deploy needs `STRIPE_SHOP_WEBHOOK_SECRET`,
