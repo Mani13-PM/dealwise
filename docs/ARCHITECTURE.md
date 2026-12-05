@@ -107,6 +107,25 @@ Environment variables are listed in `.env.example`. Keys live in the local
 `STRIPE_MODE=mock` and `WHATSAPP_MODE=mock` keep the app usable before keys
 arrive; mock mode is labelled on screen and never used as a silent fallback.
 
+## Usage meter settings
+
+A meter can't be changed after it is created (only its display name), so
+these are fixed up front.
+[Create a meter](https://docs.stripe.com/billing/subscriptions/usage-based/meters/create)
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| Event name | `dealwise_order_paid` | One event name per meter |
+| Aggregation | Sum | Lets a refund be recorded as -1 |
+| Event ingestion | Raw (default) | Each paid order is its own event; pre-aggregated would overwrite |
+| Customer mapping | `stripe_customer_id` (default) | The seller's Dealwise customer |
+| Value | `value` = 1 per paid order | |
+| Identifier | The order id | Stripe drops a repeated event; also needed to cancel one |
+
+Refunds: within 24 hours of the event, cancel it with a meter event
+adjustment (by identifier); after that, send a `value` of -1. A refund on an
+already finalised invoice is not corrected by Stripe.
+
 ## API notes to check before coding
 
 - Stripe API version of the organisers' sandbox, especially the invoice
