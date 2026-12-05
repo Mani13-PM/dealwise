@@ -81,14 +81,18 @@ that email is verified. The seeded demo buyer accounts are pre-verified.
 | Flow | Account | Objects |
 | --- | --- | --- |
 | Buyer pays seller | The seller's Stripe account | Checkout Sessions, Payment Links, webhook |
-| Seller pays Dealwise | Dealwise's Stripe account | Customer, metered subscription (invoice sent to the seller, not auto-charged), meter events |
+| Seller pays Dealwise | Dealwise's Stripe account | Checkout in subscription mode (sign-up, card saved), customer, metered price, meter events, billing webhooks |
 
 In the demo both use the organisers' sandbox, which is an Indian account, and
 the screen says so.
 
 Why a meter and not a per-payment application fee: Stripe lets an Indian platform take an application fee only on domestic payments, not cross-border ones, so a fee deducted from each buyer payment isn't possible here. The fee is metered instead: one meter event when each buyer payment succeeds, invoiced to the seller.
-The invoice is sent for the seller to pay rather than charged to a saved
-card, which avoids India's e-mandate rules for recurring card charges.
+The seller signs up through Checkout in subscription mode ($0 today, card
+saved), and each period's usage is charged to that card. Stripe Billing sets
+up the Indian e-mandate and sends the 24-hour pre-debit notice; charges above
+INR 15,000 need the seller to authenticate, which at $0.50 an order means
+roughly 360 orders a month. Billing webhooks (subscription created, updated
+or deleted; invoice paid or failed) keep the seller's plan status in sync.
 
 Production path for the seller's account: Stripe Connect with direct charges
 and no application fee, which Stripe supports for Indian connected accounts

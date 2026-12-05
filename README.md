@@ -49,11 +49,12 @@ The seller pays Dealwise **$0.50 per paid order**, metered with Stripe Billing. 
 | Payment Links | Paying an approved quote. One link per quote, limited to one payment, switched off once paid |
 | Adaptive Pricing | Buyers in Canada, the UK and Australia can see and pay in their own currency; the shop is paid in USD |
 | Webhooks | Signature checked, each event handled once. Moves orders to paid, failed or expired, and confirms in the chat |
-| Billing meter | Usage-based pricing: one `dealwise_order_paid` event the moment each buyer payment succeeds (order id as the identifier, so retries never double-count), $0.50 a unit, invoiced to the seller |
+| Billing meter | Usage-based pricing: one `dealwise_order_paid` event the moment each buyer payment succeeds (order id as the identifier, so retries never double-count), $0.50 a unit, charged to the seller each period |
+| Checkout, subscription mode | The seller signs up to the Dealwise plan: $0 today, card saved for usage charges |
 
 Two money flows are kept apart in code: buyers pay the seller, and the seller pays Dealwise. In the demo both use the organisers' sandbox, and the screen says so.
 
-Why a meter rather than a fee taken from each payment: Stripe doesn't let an Indian platform take an application fee on cross-border payments, so Dealwise counts each paid order and invoices the seller instead. In production, sellers would connect their own Stripe accounts through Connect (direct charges, no application fee).
+Why a meter rather than a fee taken from each payment: Stripe doesn't let an Indian platform take an application fee on cross-border payments, so Dealwise counts each paid order with a meter and charges the seller's saved card each period instead. In production, sellers would connect their own Stripe accounts through Connect (direct charges, no application fee).
 
 ## The assistant can't break the rules
 

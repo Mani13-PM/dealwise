@@ -30,7 +30,7 @@ Dealwise is a Cross-Border entry for Stripe's Make It Count hackathon.
 | Payment Links | Each approved quote gets a one-payment Payment Link (DW-10) | Planned |
 | Cross-border | Indian seller, buyers in US, UK, CA, AU; Adaptive Pricing shows local currency | Planned |
 | Webhook | Signed, idempotent, drives order states (DW-11) | Planned |
-| Billing depth | Usage-based: $0.50 meter event per paid order, invoiced to the seller (DW-12) | Planned |
+| Billing depth | Seller signs up through Checkout (subscription mode); usage-based price on a meter, $0.50 per paid order; billing webhooks (DW-12) | Planned |
 | Working demo | Public Vercel URL, web chat judges can use | Planned |
 | Public repo, write-up | README for judges, one-page write-up (DW-16) | README drafted |
 | Synthetic data | Fictional shop, products, buyers, `.example` emails | Done |
@@ -59,11 +59,13 @@ Dealwise is a Cross-Border entry for Stripe's Make It Count hackathon.
    on domestic payments; cross-border payments with an application fee are
    not supported, and neither are separate charges and transfers. So a fee
    taken out of each buyer payment isn't possible. Instead, a meter event is
-   recorded the moment each buyer payment succeeds, and Stripe invoices the
-   seller. The invoice is sent for payment, not charged to a saved card,
-   which avoids India's e-mandate rules for recurring card charges (extra
-   authentication above INR 15,000 and a 24-hour pre-debit notice). This
-   invoice is a domestic Indian payment; the cross-border proof is the buyer
+   recorded the moment each buyer payment succeeds, and Stripe bills the
+   seller. The seller signs up through Checkout in subscription mode and the
+   usage is charged to the saved card. Stripe Billing handles India's
+   e-mandate rules for recurring card charges (a 24-hour pre-debit notice,
+   and extra authentication above INR 15,000, about 360 orders a month at
+   $0.50). This
+   usage charge is a domestic Indian payment; the cross-border proof is the buyer
    payment flow. Production path for sellers: Connect with direct charges and
    no application fee.
    [Stripe India marketplaces](https://support.stripe.com/questions/stripe-india-support-for-marketplaces),

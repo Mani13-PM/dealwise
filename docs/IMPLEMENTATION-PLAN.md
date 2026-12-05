@@ -22,7 +22,7 @@ working, so stopping at any point still leaves something to submit.
 | 5 | DW-09 | Cart and Stripe Checkout: free delivery, address limited to countries served, `/pay/<code>` link | Session built from saved lines only (Stripe mocked) |
 | 6 | DW-11 | Stripe webhook: paid, failed, expired, duplicates skipped, stock re-check | Replayed event changes nothing |
 | 7 | — | Merge to master, push (owner's OK), deploy on Vercel with Neon, set webhook URL, pay once with a test card | **First submittable point** |
-| 8 | DW-12 | Dealwise subscription, $0.50 meter event when each buyer payment succeeds, usage view | One meter event per paid order |
+| 8 | DW-12 | Seller signs up via Checkout (subscription mode); $0.50 meter event when each buyer payment succeeds; billing webhooks; usage view | One meter event per paid order |
 | 9 | DW-10 | Quotes, seller approval, one-payment Payment Links | Rejected quote never sent |
 | 10 | DW-14 | Seller dashboard: inbox with take over and hand back, overview, orders, approve from a phone, English translation of buyer messages | Take over pauses the assistant on every channel |
 | 11 | DW-13 | WhatsApp on the Meta test number; repeat-buyer scenario | Real message gets a reply; recorded for the video |
