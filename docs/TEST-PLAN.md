@@ -28,8 +28,10 @@ below in the same commit.
 - Stripe and WhatsApp are mocked in automated tests. No real keys, buyer data
   or raw webhook bodies appear in tests.
 - **CI** (`.github/workflows/ci.yml`) runs typecheck, lint and
-  `pnpm test:coverage` on every push to a work branch and every pull request,
-  and keeps the coverage report as a build artifact for 14 days.
+  `pnpm test:coverage` once for every pull request (on each push to it) and on
+  pushes to the integration branch `feat/dw-20-buyer-accounts`. A branch
+  without a PR can be checked with "Run workflow" in the Actions tab. The
+  coverage report is kept as a build artifact for 14 days.
 
 ## Coverage
 

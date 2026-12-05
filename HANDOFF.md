@@ -109,8 +109,9 @@ thresholds in `vitest.config.mts`. Baseline 62.0/50.4/62.0/64.2
 webhooks, cart and pay links, the Stripe gateway, identity, money and chat
 cards it is 66.3/55.3/65.4/67.1 with 293 tests, and 93.5/88.6/92.9/95.1 for
 `src/lib/{commerce,stripe,buyers,auth,money,rules}`. Thresholds sit just under
-those. `.github/workflows/ci.yml` runs typecheck, lint and coverage on pushes
-to work branches and on PRs. Details: the Coverage section of
+those. `.github/workflows/ci.yml` runs typecheck, lint and coverage once per
+PR push and on pushes to `feat/dw-20-buyer-accounts`; a branch without a PR
+can be run by hand from the Actions tab. Details: the Coverage section of
 `docs/TEST-PLAN.md`. Raise thresholds as tickets add tests; never lower them.
 
 DW-11 PR #3 is merged. The integration and planned Vercel Production Branch

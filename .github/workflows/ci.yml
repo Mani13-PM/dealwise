@@ -4,10 +4,14 @@ name: CI
 # (vitest.config.mts). Needs no secrets: tests use PGlite in memory, a fake
 # model client and FakeStripe, never the network.
 
+# Pull requests get one run each. Pushes run only on the integration branch,
+# so merged work is checked without a second run for every PR push. Use
+# "Run workflow" in the Actions tab to check a branch that has no PR yet.
 on:
   push:
-    branches: ["feat/**", "chore/**", "fix/**", "docs/**"]
+    branches: ["feat/dw-20-buyer-accounts"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
