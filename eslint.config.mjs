@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     ".worktrees/**",
     "test-results/**",
     "playwright-report/**",
+    // Vitest coverage report (pnpm test:coverage).
+    "coverage/**",
   ]),
 ]);
 
