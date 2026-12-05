@@ -35,7 +35,7 @@ below in the same commit.
 | DW-03 | Product search and detail API | 23 | Pass | Typecheck, lint, build, live HTTP, mutation |
 | DW-04 | CRM-lite | 26 | Pass | Typecheck, lint, build, browser, mutation |
 | DW-05 | Sales rules engine | 47 | Pass | Typecheck, lint, build, browser, mutation |
-| DW-06 | Conversations, messages and leads | — | In progress | |
+| DW-06 | Conversations, messages and leads | 20 | Pass | Typecheck, lint, build, mutation |
 | DW-07 | AI agent core | — | Not started | |
 | DW-08 | Shop website and chat widget | — | Not started | |
 | DW-20 | Buyer sign up and sign in | — | Not started | |
@@ -235,3 +235,34 @@ Mutation checks: letting approval override refusals, an inclusive minimum
 price, dropping wholesale from draft-only, and requiring approval at exactly
 5% each turned the suite red. Warning on the exact needed date survived at
 first; test 25 was added and now catches it.
+
+## DW-06 Conversations, messages and leads
+
+File: `src/lib/conversations/conversations.integration.test.ts` (PGlite,
+every migration applied, demo shop seeded).
+
+| # | Test | Proves | Result |
+| --- | --- | --- | --- |
+| 1 | Opens one conversation per channel thread | One chat per web visitor or WhatsApp number | Pass |
+| 2 | Opens one conversation even when two messages arrive at once | Safe under concurrency | Pass |
+| 3 | Keeps each merchant's conversations apart | Merchant scoping | Pass |
+| 4 | Opens a lead with every new conversation | Every chat is a lead | Pass |
+| 5 | Keeps messages in the order they were added | Order by sequence, not timestamps | Pass |
+| 6 | Skips a channel message delivered twice | Redeliveries ignored | Pass |
+| 7 | Skips duplicates delivered concurrently | Unique channel message id | Pass |
+| 8 | Stores product cards with an assistant message | Cards saved with replies | Pass |
+| 9 | Rejects empty and over-long messages | Input checks | Pass |
+| 10 | Merges details across turns, keeping what is already known | Lead details merge | Pass |
+| 11 | Rejects details that make no sense | Dates, budgets, countries, quantities validated | Pass |
+| 12 | Lists the details still missing, in the order to ask for them | The assistant asks only for what's missing | Pass |
+| 13 | Moves to qualifying, then qualified once nothing is missing | Qualified stage | Pass |
+| 14 | Never moves a stage backwards, except to lost | Stage order | Pass |
+| 15 | Never moves a quoted lead back to qualifying | Stage order with details | Pass |
+| 16 | Writes a structured summary for the seller | Handoff summary | Pass |
+| 17 | Lists a customer's conversations, newest first, with the last message | Customer chat history | Pass |
+| 18 | Links a conversation only to a customer of the same merchant | No cross-shop linking | Pass |
+| 19 | Seeds Saffron Thread in Jaipur, India, serving the US, UK, Canada and Australia with free delivery | Demo shop matches the plan | Pass |
+| 20 | Keeps the seller's countries when the demo is seeded again | Re-seeding keeps settings | Pass |
+
+Mutation check: removing the "never move backwards" guard in `setLeadStage`
+turns test 14 red.

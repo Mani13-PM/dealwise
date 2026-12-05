@@ -8,3 +8,4 @@ export * from "./pim";
 export * from "./crm";
 export * from "./commerce";
 export * from "./rules";
+export * from "./conversations";

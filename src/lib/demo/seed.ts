@@ -25,18 +25,19 @@ export { DEMO_MERCHANT_SLUG };
  */
 const DEMO_MERCHANT_PROFILE = {
   slug: DEMO_MERCHANT_SLUG,
-  name: "Saffron Thread London",
-  tagline: "Indian occasion wear, shipped worldwide",
-  country: "GB",
+  name: "Saffron Thread",
+  tagline: "Indian occasion wear from Jaipur, delivered free",
+  country: "IN",
   baseCurrency: "USD",
   defaultLocale: "en",
   contactEmail: "hello@saffronthread.example",
-  shippingPolicy: "Tracked express shipping worldwide. Orders dispatch after the lead time shown on each product and usually arrive within 7 days.",
+  shippingPolicy:
+    "Free tracked delivery from Jaipur to the US, UK, Canada and Australia. Orders dispatch after the lead time shown on each product and usually arrive within 7 days. Any import duty is paid by the buyer on delivery.",
   returnsPolicy: "Ready-to-ship pieces can be returned unworn within 14 days of delivery. Made-to-order pieces are final sale.",
   fictional: true,
 };
 
-export const DEMO_MERCHANT = { ...DEMO_MERCHANT_PROFILE, countriesServed: ["US", "CA", "GB", "IE", "AU", "NZ", "SG", "AE", "DE", "FR", "NL"] };
+export const DEMO_MERCHANT = { ...DEMO_MERCHANT_PROFILE, countriesServed: ["US", "GB", "CA", "AU"] };
 
 const ETHNICWEAR_ATTRIBUTES: { def: AttributeDefinitionInput; group: string; required: boolean }[] = [
   {
