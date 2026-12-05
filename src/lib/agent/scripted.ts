@@ -25,6 +25,8 @@ const SKU = /\b[A-Z]{2,4}-\d{2,4}\b/;
 
 const HANDOFF = /\b(person|human|someone|owner|real person|agent|call me|talk to)\b/i;
 const COMMERCE = /\b(buy|order it|order this|place an order|pay|checkout|check out|add to (?:bag|cart)|quote|bulk|wholesale|discount|better price|cheaper|best price|\d{2,}\s*(?:pieces|pcs|dresses|outfits))\b/i;
+const ADD_TO_BAG = /\b(?:add|put|include)\b.{0,50}\b(?:bag|cart)\b/i;
+const QUOTE_REQUEST = /\b(bulk|wholesale|quote|custom|\d{2,}\s*(?:pieces|pcs|dresses|outfits))\b/i;
 const IDENTITY = /\b(my orders?|order history|my size|my sizes|remember me|who am i|last order)\b/i;
 
 function sizesIn(text: string): string[] {
@@ -58,9 +60,48 @@ export async function scriptedTurn(ctx: ToolContext, buyerText: string, opts: { 
     await call("handoff_to_seller", { reason: "Buyer asked for a person" });
     return { text: `${welcome}I've asked the shop owner to join this chat. They'll reply here soon.`, outcomes };
   }
+  const requestedSku = text.toUpperCase().match(SKU)?.[0];
+  if (ADD_TO_BAG.test(text)) {
+    if (!requestedSku) return { text: `${welcome}Which product would you like to add? You can share its product code from the shop page.`, outcomes };
+    const product = (await call("get_product", { sku: requestedSku })).result as { found: boolean; name?: string; variants?: { size: string; colour: string; available: boolean }[] };
+    if (!product.found) return { text: `${welcome}I couldn't find ${requestedSku} in the catalogue.`, outcomes };
+    const variants = product.variants ?? [];
+    const size = sizesIn(text)[0];
+    const colour = variants.map((v) => v.colour).find((value) => text.toLowerCase().includes(value.toLowerCase()));
+    if (!size) return { text: `${welcome}What size would you like for the ${product.name}?`, outcomes };
+    if (!colour) return { text: `${welcome}Which colour would you like for the ${product.name}?`, outcomes };
+    const quantity = Number(text.match(/\b(?:quantity|qty)\s*(\d{1,2})\b/i)?.[1] ?? 1);
+    const added = await call("add_to_cart", { sku: requestedSku, size, colour, quantity });
+    if (added.isError) return { text: `${welcome}${String((added.result as { error?: string }).error ?? "I couldn't add that item. Please check the size, colour and quantity.")}`, outcomes };
+    const result = added.result as { total: string };
+    return { text: `${welcome}${product.name} is in your bag. Your bag total is ${result.total}.`, outcomes };
+  }
   if (COMMERCE.test(text)) {
-    await call("handoff_to_seller", { reason: "Buyer wants to order, pay or get a better price" });
-    return { text: `${welcome}I've passed this to the shop owner so they can help you with the order and price. They'll reply in this chat.`, outcomes };
+    if (QUOTE_REQUEST.test(text)) {
+      await call("handoff_to_seller", { reason: "Buyer wants a bulk, wholesale or custom quote" });
+      return { text: `${welcome}I've asked the shop owner to help with this quote. They'll reply in this chat.`, outcomes };
+    }
+    if (/\b(discount|better price|cheaper|best price)\b/i.test(text)) {
+      const cart = await call("view_cart", {});
+      if ((cart.result as { empty?: boolean }).empty) return { text: `${welcome}Add the item you'd like to buy to your bag first, then I can check the automatic discount limit.`, outcomes };
+      const requested = text.match(/(\d{1,2}(?:\.\d{1,2})?)\s*%/);
+      const discount = await call("apply_discount", requested ? { percent: Number(requested[1]) } : {});
+      if (discount.isError) {
+        await call("handoff_to_seller", { reason: "Requested discount needs seller approval" });
+        return { text: `${welcome}That discount needs the shop owner's approval, so I've asked them to follow up here.`, outcomes };
+      }
+      return { text: `${welcome}The discount is applied. Your bag total is ${(discount.result as { total: string }).total}.`, outcomes };
+    }
+    if (/\b(pay|checkout|check out)\b/i.test(text)) {
+      const cart = await call("view_cart", {});
+      if ((cart.result as { empty?: boolean }).empty) return { text: `${welcome}Your bag is empty. Add an item first, then ask me to check out.`, outcomes };
+      const checkout = await call("checkout", {});
+      if (checkout.isError) return { text: `${welcome}${String((checkout.result as { error?: string }).error ?? "I couldn't start checkout. Please try again.")}`, outcomes };
+      return { text: `${welcome}Your secure payment link is ready. The total is ${(checkout.result as { total: string }).total}.`, outcomes };
+    }
+    if (requestedSku) return { text: `${welcome}What size and colour would you like? I can add the item once you choose both.`, outcomes };
+    await call("handoff_to_seller", { reason: "Buyer wants help placing an order" });
+    return { text: `${welcome}I've asked the shop owner to help with your order. They'll reply in this chat.`, outcomes };
   }
   if (IDENTITY.test(text)) {
     const me = (await call("get_my_customer_context", {})).result as {

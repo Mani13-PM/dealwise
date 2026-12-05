@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { addToCart, CartError, getCart, setCartDiscount, setCartQuantity, startCheckout } from "@/lib/commerce";
+import type { Db } from "@/lib/db/client";
 import { ConversationError, missingDetails, setConversationStatus, updateLead, type Conversation, type LeadIntent } from "@/lib/conversations";
 import { getCustomerContext } from "@/lib/crm";
 import type { LeadDetails, MessageCard } from "@/lib/db/schema";
@@ -6,6 +8,7 @@ import { formatMoney, isCurrency, type Currency } from "@/lib/money";
 import { PimError } from "@/lib/pim/errors";
 import { getProductDetail, parseProductSearch, searchProducts } from "@/lib/pim/search";
 import type { Executor } from "@/lib/pim/service";
+import { getSalesPolicy } from "@/lib/rules/policy";
 
 /**
  * The assistant's tools: its only way to read the catalogue or change
@@ -55,9 +58,79 @@ const fail = (issues: string[]): ToolOutcome => ({ result: { error: issues.join(
 
 const money = (ctx: ToolContext, minor: number) => formatMoney(minor, ctx.currency, "en-US");
 
+function cartResult(ctx: ToolContext, cart: NonNullable<Awaited<ReturnType<typeof getCart>>>) {
+  return {
+    cart_id: cart.id,
+    currency: cart.currency,
+    items: cart.lines.map((line) => ({ id: line.id, sku: line.sku, name: line.name, size: line.size, colour: line.colour, quantity: line.quantity, unit_price: money(ctx, line.unitPrice), discount_bps: line.discountBps, line_total: money(ctx, line.lineTotal) })),
+    subtotal: money(ctx, cart.subtotal),
+    discount_total: money(ctx, cart.discountTotal),
+    total: money(ctx, cart.total),
+  };
+}
+
 const LEAD_INTENTS = ["unknown", "product_enquiry", "price_enquiry", "custom_order", "bulk_order", "support"] as const;
 
 export const TOOLS: ToolSpec[] = [
+  {
+    name: "add_to_cart",
+    description: "Add a real catalogue item to the buyer's bag. No price is accepted; the backend applies catalogue pricing and seller rules. Ask for the exact size and colour before calling.",
+    inputSchema: { type: "object", properties: { sku: str("Product SKU"), size: str("Exact size"), colour: str("Exact colour"), quantity: { type: "integer", description: "Number of pieces, 1 to 50" } }, required: ["sku", "size", "colour", "quantity"] },
+    parse: z.object({ sku: z.string().trim().min(1).max(40), size: z.string().trim().min(1).max(20), colour: z.string().trim().min(1).max(60), quantity: z.number().int().min(1).max(50) }).strict(),
+    async run(ctx, input) {
+      if (ctx.dryRun) return ok({ saved: false, note: "Test chat: the bag was not changed." });
+      const cart = await addToCart(ctx.db as Db, ctx.merchantId, ctx.conversation.id, { sku: String(input.sku), size: String(input.size), colour: String(input.colour), quantity: Number(input.quantity) });
+      return ok({ saved: true, ...cartResult(ctx, cart) }, { cards: [{ type: "cart", orderId: cart.id }], amounts: [cart.subtotal, cart.discountTotal, cart.total, ...cart.lines.flatMap((line) => [line.unitPrice, line.lineTotal])] });
+    },
+  },
+  {
+    name: "update_cart_item",
+    description: "Change a bag item's quantity. Set it to 0 to remove it. The backend rechecks live catalogue, stock and all pricing rules.",
+    inputSchema: { type: "object", properties: { line_id: str("The line id returned by view_cart"), quantity: { type: "integer", description: "Quantity from 0 to 50; zero removes the item" } }, required: ["line_id", "quantity"] },
+    parse: z.object({ line_id: z.string().uuid(), quantity: z.number().int().min(0).max(50) }).strict(),
+    async run(ctx, input) {
+      if (ctx.dryRun) return ok({ saved: false, note: "Test chat: the bag was not changed." });
+      const cart = await setCartQuantity(ctx.db as Db, ctx.merchantId, ctx.conversation.id, String(input.line_id), Number(input.quantity));
+      return ok({ saved: true, ...cartResult(ctx, cart) }, { cards: [{ type: "cart", orderId: cart.id }], amounts: [cart.subtotal, cart.discountTotal, cart.total, ...cart.lines.flatMap((line) => [line.unitPrice, line.lineTotal])] });
+    },
+  },
+  {
+    name: "view_cart",
+    description: "Show the current buyer's bag, including each item and every amount. It never creates or changes a bag.",
+    inputSchema: { type: "object", properties: {} },
+    parse: z.object({}).strict(),
+    async run(ctx) {
+      const cart = await getCart(ctx.db as Db, ctx.merchantId, ctx.conversation.id);
+      return ok(cart ? { empty: false, ...cartResult(ctx, cart) } : { empty: true, items: [], total: money(ctx, 0) }, cart ? { cards: [{ type: "cart", orderId: cart.id }], amounts: [cart.subtotal, cart.discountTotal, cart.total, ...cart.lines.flatMap((line) => [line.unitPrice, line.lineTotal])] } : {});
+    },
+  },
+  {
+    name: "apply_discount",
+    description: "Apply a discount the buyer asked for. Defaults to the shop's automatic limit. The shop's rules decide whether it can be applied; this can only be used once per bag.",
+    inputSchema: { type: "object", properties: { percent: { type: "number", description: "Requested percent discount; omit to use the automatic limit" } } },
+    parse: z.object({ percent: z.number().min(0).max(90).optional() }).strict(),
+    async run(ctx, input) {
+      if (ctx.dryRun) return ok({ saved: false, note: "Test chat: the bag was not changed." });
+      const policy = await getSalesPolicy(ctx.db, ctx.merchantId);
+      const percent = input.percent === undefined ? policy.maxAutoDiscountBps / 100 : Number(input.percent);
+      const cart = await setCartDiscount(ctx.db as Db, ctx.merchantId, ctx.conversation.id, percent);
+      return ok({ applied_percent: percent, ...cartResult(ctx, cart) }, { cards: [{ type: "cart", orderId: cart.id }], amounts: [cart.subtotal, cart.discountTotal, cart.total, ...cart.lines.flatMap((line) => [line.unitPrice, line.lineTotal])] });
+    },
+  },
+  {
+    name: "checkout",
+    description: "Start checkout for this buyer's allowed bag. Returns a secure /pay link. Never make up a link or a price.",
+    inputSchema: { type: "object", properties: {} },
+    parse: z.object({}).strict(),
+    async run(ctx) {
+      if (ctx.dryRun) return ok({ saved: false, note: "Test chat: checkout was not started." });
+      const result = await startCheckout(ctx.db as Db, ctx.merchantId, ctx.conversation.id);
+      return ok({ checkout_started: true, total: money(ctx, result.cart.total), item_count: result.cart.lines.reduce((sum, line) => sum + line.quantity, 0), payment_path: `/pay/${result.payCode}` }, {
+        cards: [{ type: "payment", url: `/pay/${result.payCode}` }],
+        amounts: [result.cart.subtotal, result.cart.discountTotal, result.cart.total, ...result.cart.lines.flatMap((line) => [line.unitPrice, line.lineTotal])],
+      });
+    },
+  },
   {
     name: "search_products",
     description:
@@ -251,7 +324,8 @@ export async function runTool(ctx: ToolContext, name: string, rawInput: unknown)
   try {
     return tag(await tool.run(ctx, parsed.data));
   } catch (error) {
-    if (error instanceof PimError || error instanceof ConversationError) return tag(fail(error.issues));
+      if (error instanceof PimError || error instanceof ConversationError) return tag(fail(error.issues));
+      if (error instanceof CartError) return tag(fail([error.message]));
     throw error;
   }
 }

@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { appendMessage, getConversation, getLead, getOrCreateConversation, linkCustomer, listMessages, setConversationStatus } from "@/lib/conversations";
 import { findCustomerByVerifiedIdentity } from "@/lib/crm";
+import { getCart } from "@/lib/commerce";
 import type { DbHandle } from "@/lib/db/client";
 import { agentRuns } from "@/lib/db/schema";
 import { seedDemo } from "@/lib/demo/seed";
@@ -98,11 +99,24 @@ describe("DW-07 scripted assistant", () => {
     expect(roles).toEqual(["buyer", "assistant", "buyer"]);
   });
 
-  it("hands buying and price requests to the seller until carts exist", async () => {
+  it("hands bulk price requests to the seller for a quote", async () => {
     const conv = await chat("commerce");
     const reply = await say(conv.id, "Can I get a better price on 20 pieces?");
     expect(reply?.message.text).toMatch(/shop owner/);
     expect((await getConversation(handle.db, merchantId, conv.id)).status).toBe("seller");
+  });
+
+  it("uses the cart tools in scripted mode and returns a payment card at checkout", async () => {
+    const conv = await chat("scripted-cart");
+    const added = await say(conv.id, "Add AK-210 size S colour Rose Gold to my bag");
+    expect(added?.message.text).toMatch(/in your bag/i);
+    expect(added?.message.cards.some((card) => card.type === "cart")).toBe(true);
+    const cart = await getCart(handle.db, merchantId, conv.id);
+    expect(cart?.lines).toHaveLength(1);
+
+    const checkout = await say(conv.id, "check out");
+    expect(checkout?.message.text).toMatch(/secure payment link/i);
+    expect(checkout?.message.cards.some((card) => card.type === "payment")).toBe(true);
   });
 });
 

@@ -28,6 +28,13 @@ function Card({ card }: { card: ChatCard }) {
       </a>
     );
   }
+  if (card.type === "cart") {
+    return (
+      <Link href={card.href} className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#7A1F2B] bg-white px-4 text-sm font-semibold text-[#7A1F2B] no-underline">
+        View bag ({card.itemCount} {card.itemCount === 1 ? "item" : "items"}) · {card.totalFormatted}
+      </Link>
+    );
+  }
   return (
     <Link href={card.href} data-testid="chat-product-card" className="flex items-center gap-3 rounded-xl border border-[#EDE6DC] bg-white p-2 text-[#1E1A17] no-underline">
       {card.imageUrl ? <img src={card.imageUrl} alt="" className="h-16 w-13 shrink-0 rounded object-cover" /> : <span className="h-16 w-13 shrink-0 rounded bg-[#F6F1EA]" />}

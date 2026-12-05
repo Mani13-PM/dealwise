@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, pgEnum, pgTable, primaryKey, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { buyerAccounts } from "./buyers";
 import { createdAt, ts, updatedAt } from "./columns";
+import { conversations } from "./conversations";
 import { customers } from "./crm";
 import { merchants } from "./merchant";
 import { products, productVariants } from "./pim";
@@ -19,9 +21,29 @@ export const orders = pgTable(
     merchantId: uuid("merchant_id")
       .notNull()
       .references(() => merchants.id, { onDelete: "cascade" }),
-    /** Human-readable, per merchant, e.g. ORD-1001. */
-    number: text("number").notNull(),
+    /** Human-readable, per merchant, e.g. ORD-1001. Given when checkout starts, so abandoned carts use no numbers (G8). */
+    number: text("number"),
     customerId: uuid("customer_id").references(() => customers.id, { onDelete: "set null" }),
+    /** The chat that owns this cart (G8). */
+    conversationId: uuid("conversation_id").references(() => conversations.id, { onDelete: "set null" }),
+    /** Set when a signed-in buyer checks out. */
+    buyerAccountId: uuid("buyer_account_id").references(() => buyerAccounts.id, { onDelete: "set null" }),
+    /** The /pay/<code> link: 12 base32 characters from a CSPRNG. */
+    payCode: text("pay_code"),
+    /** The pay link works until then (quote validity, G11). */
+    payExpiresAt: ts("pay_expires_at"),
+    /** The newest Checkout Session; an older one is expired before a new one is made (G10). */
+    stripeCheckoutSessionId: text("stripe_checkout_session_id"),
+    /** Counts Checkout Sessions made, for their idempotency keys. */
+    checkoutAttempts: integer("checkout_attempts").notNull().default(0),
+    stripePaymentIntentId: text("stripe_payment_intent_id"),
+    /** What the buyer actually paid under Adaptive Pricing. */
+    presentmentCurrency: text("presentment_currency"),
+    presentmentTotal: integer("presentment_total"),
+    /** Country only; no address is stored. */
+    shipCountry: text("ship_country"),
+    /** oversold, double_payment, amount_mismatch, payment_failed_attempt. */
+    flags: text("flags").array().notNull().default(sql`'{}'::text[]`),
     status: orderStatus("status").notNull().default("cart"),
     currency: text("currency").notNull(),
     subtotal: integer("subtotal").notNull().default(0),
@@ -32,7 +54,10 @@ export const orders = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
-    uniqueIndex("orders_merchant_number").on(t.merchantId, t.number),
+    uniqueIndex("orders_merchant_number").on(t.merchantId, t.number).where(sql`${t.number} IS NOT NULL`),
+    uniqueIndex("orders_pay_code").on(t.payCode),
+    // One open cart per chat.
+    uniqueIndex("orders_open_cart").on(t.conversationId).where(sql`${t.status} = 'cart'`),
     index("orders_merchant_customer").on(t.merchantId, t.customerId),
     check("orders_amounts", sql`${t.subtotal} >= 0 AND ${t.discountTotal} >= 0 AND ${t.total} = ${t.subtotal} - ${t.discountTotal}`),
   ],

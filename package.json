@@ -14,6 +14,7 @@
     "db:migrate": "tsx --env-file-if-exists=.env scripts/db.ts migrate",
     "db:seed": "tsx --env-file-if-exists=.env scripts/db.ts seed",
     "db:setup": "tsx --env-file-if-exists=.env scripts/db.ts setup",
+    "stripe:setup": "tsx --env-file-if-exists=.env scripts/stripe-setup.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

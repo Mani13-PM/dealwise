@@ -25,7 +25,7 @@ export class CrmError extends Error {
 
 export interface CustomerOrderSummary {
   id: string;
-  number: string;
+  number: string | null;
   status: string;
   total: number;
   currency: string;

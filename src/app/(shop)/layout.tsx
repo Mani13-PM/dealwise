@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getBuyer } from "@/server/buyer";
 import { getShop } from "@/server/shop";
+import { stripeMode } from "@/lib/stripe";
 import { ChatWidget } from "./chat-widget";
 import { categoryHref, countryList } from "./shop-format";
 
@@ -28,6 +29,11 @@ async function CategoryNav() {
       ))}
     </>
   );
+}
+
+async function DemoNotice() {
+  const mode = stripeMode();
+  return <>Saffron Thread is a fictional shop made for a product demo. Payments are {mode === "mock" ? "simulated in mock mode; no payment is taken" : "processed in Stripe test mode"}.</>;
 }
 
 async function AccountLink() {
@@ -57,7 +63,7 @@ export default function ShopLayout({ children }: LayoutProps<"/">) {
         </Suspense>
       </div>
       <p className="bg-[#F6F1EA] px-4 py-1.5 text-center text-xs text-[#4A433D]">
-        Saffron Thread is a fictional shop made for a product demo. Nothing here is for sale; payments use Stripe test mode.
+        <Suspense fallback="Saffron Thread is a fictional shop made for a product demo."><DemoNotice /></Suspense>
       </p>
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EDE6DC] px-5 py-4 sm:px-10">
         <Link href="/" className="flex flex-col text-[#1E1A17] no-underline">

@@ -5,6 +5,7 @@ import { getProductDetail } from "@/lib/pim";
 import { getDb } from "@/server/db";
 import { getShop } from "@/server/shop";
 import { AskButton } from "../../ask-button";
+import { addToBagAction } from "../../cart-actions";
 import { categoryHref, countryList, plural } from "../../shop-format";
 
 export default async function ProductPage({ params }: PageProps<"/p/[sku]">) {
@@ -12,8 +13,11 @@ export default async function ProductPage({ params }: PageProps<"/p/[sku]">) {
   const product = await getProductDetail(getDb(), merchant.id, decodeURIComponent(sku), merchant.defaultLocale);
   if (!product) notFound();
 
+  const availableVariants = product.variants.filter((v) => v.available);
   const colours = [...new Set(product.variants.map((v) => v.colour))];
   const sizes = [...new Set(product.variants.map((v) => v.size))];
+  const availableColours = [...new Set(availableVariants.map((v) => v.colour))];
+  const availableSizes = [...new Set(availableVariants.map((v) => v.size))];
   const variant = (colour: string, size: string) => product.variants.find((v) => v.colour === colour && v.size === size);
   const soldOut = product.availability === "out_of_stock";
   const shipping = product.madeToOrder ? `made to order in ${plural(product.leadTimeDays, "day")}` : `ships in ${plural(product.leadTimeDays, "day")}`;
@@ -88,21 +92,34 @@ export default async function ProductPage({ params }: PageProps<"/p/[sku]">) {
             </table>
           </div>
 
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              disabled
-              aria-describedby="bag-note"
-              className="min-h-12 flex-[1_1_200px] cursor-not-allowed rounded-full border border-[#7A1F2B] bg-[#7A1F2B] px-6 text-[15px] font-semibold text-white opacity-60"
-            >
-              {soldOut ? "Sold out" : "Add to bag"}
-            </button>
+          <div className="flex flex-wrap items-end gap-3">
+            {soldOut ? (
+              <button type="button" disabled className="min-h-12 flex-[1_1_200px] cursor-not-allowed rounded-full border border-[#7A1F2B] bg-[#7A1F2B] px-6 text-[15px] font-semibold text-white opacity-60">Sold out</button>
+            ) : (
+              <form action={addToBagAction} className="flex flex-wrap items-end gap-3">
+                <input type="hidden" name="sku" value={product.sku} />
+                <label className="flex flex-col gap-1 text-xs font-semibold text-[#6B635B]">Size
+                  <select name="size" required className="min-h-11 rounded-full border border-[#C9BFB2] bg-white px-4 text-sm text-[#1E1A17]">
+                    {availableSizes.map((size) => <option key={size} value={size}>{size}</option>)}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-semibold text-[#6B635B]">Colour
+                  <select name="colour" required className="min-h-11 rounded-full border border-[#C9BFB2] bg-white px-4 text-sm text-[#1E1A17]">
+                    {availableColours.map((colour) => <option key={colour} value={colour}>{colour}</option>)}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-semibold text-[#6B635B]">Quantity
+                  <input type="number" name="quantity" min={1} max={50} defaultValue={1} required className="min-h-11 w-20 rounded border border-[#C9BFB2] px-3 text-sm text-[#1E1A17]" />
+                </label>
+                <button type="submit" className="min-h-12 cursor-pointer rounded-full border border-[#7A1F2B] bg-[#7A1F2B] px-6 text-[15px] font-semibold text-white">Add to bag</button>
+              </form>
+            )}
             <AskButton text={`Tell me about the ${product.name} (${product.sku})`} className="flex-[1_1_200px]">
               Ask about this
             </AskButton>
           </div>
           <p id="bag-note" className="m-0 text-[13px] text-[#6B635B]">
-            Online checkout is coming soon. Until then, ask the assistant and the shop will help you order.
+            We check the current catalogue price and stock when you add an item and again before payment.
           </p>
 
           <div className="flex flex-col gap-2 border-t border-[#EDE6DC] pt-4 text-sm">
