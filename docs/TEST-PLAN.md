@@ -111,7 +111,7 @@ new test fail; the code was restored.
 | DW-20 | Buyer sign up and sign in | 13 + 2 browser | Pass | Typecheck, lint, build, mutation |
 | DW-09 | Cart and Stripe Checkout | 9 + 1 scripted + 1 browser | Pass | Typecheck, lint, 232 tests, build, 5 browser tests; expiry mutation detected |
 | DW-11 | Stripe webhook and order states | 10 | Pass | PR #3 merged; 242 tests; typecheck, lint, build; signed webhook integration cases; double-payment mutation check failed as expected |
-| DW-12 | Usage meter | 49 + 1 browser | Pass | Done locally; typecheck, lint, 471 tests with coverage, build, 10 browser tests; plan-check and refund-window mutations detected. Sandbox run (test 8; G13, G17, G28) waits for the owner's go-ahead |
+| DW-12 | Usage meter | 49 + 1 browser | Pass | PR #11 merged; typecheck, lint, 471 tests with coverage, build, 10 browser tests; plan-check and refund-window mutations detected. Sandbox run (test 8; G13, G17, G28) waits for the owner's go-ahead |
 | DW-10 | Quotes, approval, Payment Links | — | Not started | |
 | DW-14 | Seller inbox | 35 + 1 browser | Pass | PR #7 merged; typecheck, lint, 394 tests with coverage, build, 7 browser tests; cancel mutation detected. Quote approval, usage, WhatsApp delivery and test-chat filter wait for DW-10, DW-12, DW-13, DW-17 |
 | DW-13 | WhatsApp channel | 29 + 2 browser | Pass | PR #9 merged; typecheck, lint, 422 tests with coverage, build, 9 browser tests; signature and seller-reply mutations detected. Payment confirmations on WhatsApp and message templates deferred |
