@@ -1,7 +1,7 @@
 # Handoff: where the build stands
 
 Written 5 Dec 2026 when the build moved to Claude Code on the owner's PC.
-Update this file at the end of each ticket. Last updated 5 Dec 2026, DW-11 merged into `feat/dw-20-buyer-accounts`; deployment is deferred pending owner approval.
+Update this file at the end of each ticket. Last updated 6 Dec 2026, DW-18, DW-19 and DW-14 merged into `feat/dw-20-buyer-accounts`; deployment is deferred pending owner approval.
 
 ## State
 
@@ -16,16 +16,16 @@ Update this file at the end of each ticket. Last updated 5 Dec 2026, DW-11 merge
 | DW-09 Cart and Stripe Checkout | `feat/dw-09-cart-checkout` | **Done; PR #2 merged** into `feat/dw-20-buyer-accounts` as `732b075`; not deployed |
 | DW-11 Stripe webhook and order states | `feat/dw-11-stripe-webhook` | **Done; PR #3 merged** into `feat/dw-20-buyer-accounts` as `3c16677`; 10 webhook tests, 242 total tests, typecheck, lint and build pass; not deployed |
 | DW-13 WhatsApp | `feat/dw-13-whatsapp` (worktree `.worktrees/dw-13`) | Local implementation committed; its branch records 18 tests passing, but it is based on DW-07 and is not integrated |
-| DW-14 Seller dashboard | `feat/dw-14-dashboard` (worktree `.worktrees/dw-14`) | Done locally, 35 tests + 1 browser test. Stacked on DW-19; migration `0011_dw14_inbox`; 394 tests with coverage, build and 7 browser tests pass; not pushed. Quote approval (DW-10), usage (DW-12), WhatsApp sending (DW-13) and the test-chat filter (DW-17) are marked hooks. Built ahead of order at the owner's request (5 Dec 2026) |
-| DW-18 Catalogue of 50 | `feat/dw-18-catalogue-50` (worktree `.worktrees/dw-18`) | Done, 29 tests. Rebased onto `feat/dw-20-buyer-accounts` with migration `0009_dw18_search_description`; 321 tests with coverage, build and 5 browser tests pass. Built ahead of the documented order at the owner's request (5 Dec 2026) |
-| DW-19 Smarter search | `feat/dw-19-smart-search` (worktree `.worktrees/dw-19`) | Done locally, 37 tests + 1 browser test. Stacked on DW-18; migration `0010_dw19_synonyms`; 359 tests with coverage, build and 6 browser tests pass; not pushed. Built ahead of order at the owner's request (5 Dec 2026) |
+| DW-14 Seller dashboard | `feat/dw-14-dashboard` | **Done; PR #7 merged** into `feat/dw-20-buyer-accounts` as `379f148`; 35 tests + 1 browser test; migration `0011_dw14_inbox`; 394 tests with coverage, build and 7 browser tests pass; not deployed. Quote approval (DW-10), usage (DW-12), WhatsApp sending (DW-13) and the test-chat filter (DW-17) are marked hooks. Built ahead of order at the owner's request (5 Dec 2026) |
+| DW-18 Catalogue of 50 | `feat/dw-18-catalogue-50` | **Done; PR #5 merged** into `feat/dw-20-buyer-accounts` as `5f5ffeb`; 29 tests; migration `0009_dw18_search_description`; 321 tests with coverage, build and 5 browser tests pass. Built ahead of the documented order at the owner's request (5 Dec 2026) |
+| DW-19 Smarter search | `feat/dw-19-smart-search` | **Done; PR #6 merged** into `feat/dw-20-buyer-accounts` as `ca879f5`; 37 tests + 1 browser test; migration `0010_dw19_synonyms`; 359 tests with coverage, build and 6 browser tests pass; not deployed. Built ahead of order at the owner's request (5 Dec 2026) |
 
 The code integration and planned Vercel Production Branch is
 `feat/dw-20-buyer-accounts`, matching DW-09 PR #2's merge target. Do not target
 the default documentation branch or stale `master` baseline for feature code
 or deployment. First deployment remains separate from this merge and still
-requires owner approval. The DW-13 worktree and the stacked DW-18, DW-19 and
-DW-14 branches are local and not pushed. Docs PR #1 was closed unmerged on 5 Dec 2026: its commits were already
+requires owner approval. DW-18, DW-19 and DW-14 were merged on 6 Dec 2026
+through stacked PRs #5, #6 and #7; the DW-13 worktree is local and not pushed. Docs PR #1 was closed unmerged on 5 Dec 2026: its commits were already
 in `feat/dw-20-buyer-accounts` through the stacked DW-06 to DW-11 branches.
 
 ## How to pick up the next ticket
@@ -221,7 +221,7 @@ the `is_test` inbox filter (DW-17).
 - DW-13 is a local, unmerged worktree based on DW-07. Do not merge or reuse
   its temporary migration number; rebase it after DW-10 and regenerate its
   migration. DW-18 (0009), DW-19 (0010) and DW-14 (0011) were built ahead of
-  order and stack linearly on `feat/dw-20-buyer-accounts`; tickets built
+  order and are merged into `feat/dw-20-buyer-accounts`; tickets built
   after them (DW-12, DW-10, DW-13, DW-17, DW-15) take migration 0012 onwards
   and should fill DW-14's marked hooks.
 - DW-18 used port 3100 and DW-14 used 3120; this session's browser tests use
