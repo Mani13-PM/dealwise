@@ -1,7 +1,7 @@
 # Handoff: where the build stands
 
 Written 5 Dec 2026 when the build moved to Claude Code on the owner's PC.
-Update this file at the end of each ticket. Last updated 6 Dec 2026, DW-18, DW-19, DW-14, DW-13 and DW-12 merged into `feat/dw-20-buyer-accounts`, and DW-10 built on its branch; deployment is deferred pending owner approval.
+Update this file at the end of each ticket. Last updated 6 Dec 2026, DW-18, DW-19, DW-14, DW-13, DW-12 and DW-10 merged into `feat/dw-20-buyer-accounts`; deployment is deferred pending owner approval.
 
 ## State
 
@@ -18,7 +18,7 @@ Update this file at the end of each ticket. Last updated 6 Dec 2026, DW-18, DW-1
 | DW-13 WhatsApp | `feat/dw-13-whatsapp` | **Done; PR #9 merged** into `feat/dw-20-buyer-accounts` as `c2815cb`; 29 tests + 2 browser tests; no migration; 422 tests with coverage, build and 9 browser tests pass; not deployed. Seller replies now send on WhatsApp. Built ahead of DW-12 and DW-10 at the owner's request (6 Dec 2026) |
 | DW-14 Seller dashboard | `feat/dw-14-dashboard` | **Done; PR #7 merged** into `feat/dw-20-buyer-accounts` as `379f148`; 35 tests + 1 browser test; migration `0011_dw14_inbox`; 394 tests with coverage, build and 7 browser tests pass; not deployed. Quote approval (DW-10), usage (DW-12), WhatsApp sending (DW-13) and the test-chat filter (DW-17) are marked hooks. Built ahead of order at the owner's request (5 Dec 2026) |
 | DW-12 Usage meter and seller plan | `feat/dw-12-usage-billing` | **Done; PR #11 merged** into `feat/dw-20-buyer-accounts` as `b0853e2`; 49 tests + 1 browser test; migration `0012_dw12_billing` (new `billing_accounts` table); 471 tests with coverage (thresholds raised), build and 10 browser tests pass; not deployed. Fills DW-14's usage hook. The sandbox run (ticket test 8; G13, G17, G28) needs the owner's go-ahead |
-| DW-10 Quotes, approval, Payment Links | `feat/dw-10-quotes-approval` | **Done on its branch**, from `52cbf13`; 43 tests + 1 browser test; migration `0013_dw10_quotes` (new `quotes` and `quote_line_items` tables; `orders.quote_id` and `orders.stripe_payment_link_id`); 514 tests with coverage (thresholds raised), build and 11 browser tests pass; not deployed. Fills DW-14's quote hook. Run `pnpm db:migrate` against Neon after merging |
+| DW-10 Quotes, approval, Payment Links | `feat/dw-10-quotes-approval` | **Done; PR #13 merged** into `feat/dw-20-buyer-accounts` as `7bbd096`; 43 tests + 1 browser test; migration `0013_dw10_quotes` (new `quotes` and `quote_line_items` tables; `orders.quote_id` and `orders.stripe_payment_link_id`); 514 tests with coverage (thresholds raised), build and 11 browser tests pass; not deployed. Fills DW-14's quote hook. Run `pnpm db:migrate` against Neon before the deployed app uses quotes |
 | DW-18 Catalogue of 50 | `feat/dw-18-catalogue-50` | **Done; PR #5 merged** into `feat/dw-20-buyer-accounts` as `5f5ffeb`; 29 tests; migration `0009_dw18_search_description`; 321 tests with coverage, build and 5 browser tests pass. Built ahead of the documented order at the owner's request (5 Dec 2026) |
 | DW-19 Smarter search | `feat/dw-19-smart-search` | **Done; PR #6 merged** into `feat/dw-20-buyer-accounts` as `ca879f5`; 37 tests + 1 browser test; migration `0010_dw19_synonyms`; 359 tests with coverage, build and 6 browser tests pass; not deployed. Built ahead of order at the owner's request (5 Dec 2026) |
 
@@ -27,8 +27,8 @@ The code integration and planned Vercel Production Branch is
 the default documentation branch or stale `master` baseline for feature code
 or deployment. First deployment remains separate from this merge and still
 requires owner approval. DW-18, DW-19 and DW-14 were merged on 6 Dec 2026
-through stacked PRs #5, #6 and #7, DW-13 through PR #9 and DW-12 through
-PR #11. No feature worktrees remain. Docs PR #1 was closed unmerged on 5 Dec 2026: its commits were already
+through stacked PRs #5, #6 and #7, DW-13 through PR #9, DW-12 through
+PR #11 and DW-10 through PR #13. No feature worktrees remain. Docs PR #1 was closed unmerged on 5 Dec 2026: its commits were already
 in `feat/dw-20-buyer-accounts` through the stacked DW-06 to DW-11 branches.
 
 ## How to pick up the next ticket
@@ -196,9 +196,10 @@ customer, G20), `sellerReply`, `translateMessage` (cached in
 `message_translations`; the model gets no tools and the message as data),
 `overview`, `listOrders` and `cancelUnpaidOrder` (expires the Stripe session
 first; refuses if Stripe says it was just paid). Pages are in
-`src/app/dashboard` (`/dashboard` is the overview; `inbox`, `orders`), and
-refresh every 10 seconds while visible. Marked hooks: `pendingQuotes` (DW-10),
-`usageThisPeriod` (DW-12) and the `is_test` inbox filter (DW-17). WhatsApp
+`src/app/dashboard` (`/dashboard` is the overview; `inbox`, `orders`,
+`quotes`), and refresh every 10 seconds while visible. `pendingQuotes` is
+filled by DW-10 and `usageThisPeriod` by DW-12; the `is_test` inbox filter
+(DW-17) is the last marked hook. WhatsApp
 seller replies are sent by DW-13 through `sellerReply`'s `sendWhatsApp`.
 
 ## How billing works (DW-12)
