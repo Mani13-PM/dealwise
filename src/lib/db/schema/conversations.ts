@@ -1,4 +1,4 @@
-import { bigint, index, jsonb, pgEnum, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigint, index, jsonb, pgEnum, pgTable, primaryKey, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { createdAt, ts, updatedAt } from "./columns";
 import { customers } from "./crm";
 import { merchants } from "./merchant";
@@ -27,6 +27,10 @@ export const conversations = pgTable(
     customerId: uuid("customer_id").references(() => customers.id, { onDelete: "set null" }),
     status: conversationStatus("status").notNull().default("assistant"),
     lastMessageAt: ts("last_message_at"),
+    /** When the buyer last wrote; DW-13 uses it for WhatsApp's 24-hour window (G19). */
+    lastBuyerMessageAt: ts("last_buyer_message_at"),
+    /** The newest message seq the seller has seen; buyer messages after it are unread (DW-14). */
+    sellerReadSeq: bigint("seller_read_seq", { mode: "number" }).notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -60,6 +64,21 @@ export const messages = pgTable(
     // NULLs are distinct in Postgres, so only messages with a channel id are de-duplicated.
     uniqueIndex("messages_channel_message").on(t.merchantId, t.channelMessageId),
   ],
+);
+
+/** Cached translations of messages for the seller (DW-14). */
+export const messageTranslations = pgTable(
+  "message_translations",
+  {
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => messages.id, { onDelete: "cascade" }),
+    /** Target language, e.g. "en". */
+    lang: text("lang").notNull(),
+    text: text("text").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.messageId, t.lang] })],
 );
 
 export const leadIntent = pgEnum("lead_intent", ["unknown", "product_enquiry", "price_enquiry", "custom_order", "bulk_order", "support"]);

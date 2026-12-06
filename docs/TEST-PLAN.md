@@ -44,10 +44,14 @@ tests, which are not counted, so the overall figure understates them.
 | --- | --- | --- | --- | --- |
 | First baseline (242 tests) | 62.0% | 50.4% | 62.0% | 64.2% |
 | After coverage tests (293 tests) | 66.3% | 55.3% | 65.4% | 67.1% |
+| After DW-18 and DW-19 (359 tests) | 68.2% | 57.9% | 67.1% | 68.8% |
+| After DW-14 (394 tests) | 68.9% | 57.3% | 67.3% | 69.4% |
 | Money, checkout, webhooks, identity, rules (`src/lib/{commerce,stripe,buyers,auth,money,rules}`) | 93.5% | 88.6% | 92.9% | 95.1% |
 
-Thresholds sit just under these figures: 66/55/65/67 overall and 93/88/92/95
-for the money and identity folders. Raise them as tests are added; never lower
+Thresholds sit just under these figures: 68/57/67/69 overall and 93/88/92/95
+for the money and identity folders. DW-14's pages added about 400 lines that
+only the browser tests run; its server-action tests brought the overall
+figures back above the floors. Raise them as tests are added; never lower
 them to make a change pass.
 
 Tests added from the report, highest risk first:
@@ -107,7 +111,7 @@ new test fail; the code was restored.
 | DW-11 | Stripe webhook and order states | 10 | Pass | PR #3 merged; 242 tests; typecheck, lint, build; signed webhook integration cases; double-payment mutation check failed as expected |
 | DW-12 | Usage meter | — | Not started | |
 | DW-10 | Quotes, approval, Payment Links | — | Not started | |
-| DW-14 | Seller inbox | — | WIP branch only | Service/schema/tests exist on a DW-08-based branch; pages/docs pending |
+| DW-14 | Seller inbox | 35 + 1 browser | Pass | Stacked on DW-19; typecheck, lint, 394 tests with coverage, build, 7 browser tests; cancel mutation detected. Quote approval, usage, WhatsApp delivery and test-chat filter wait for DW-10, DW-12, DW-13, DW-17 |
 | DW-13 | WhatsApp channel | 18 | Branch pass, not integrated | Branch test plan records pass; based on DW-07 and must be rebased after DW-10 |
 | DW-17 | Assistant setup page | — | Not started | |
 | DW-15 | Settings and encrypted keys | — | Not started | |
@@ -613,3 +617,74 @@ Notes:
   effort with no retries. Whether it answers inside 2.5 seconds in practice
   is untested until a key is set; when it doesn't, buyers get the lexical
   order.
+
+## DW-14 Seller dashboard
+
+Files: `src/lib/inbox/inbox.integration.test.ts` (PGlite, full demo seed;
+fake translator and `FakeStripe`, never the network),
+`src/lib/inbox/inbox.test.ts` (no database), `src/app/dashboard/actions.test.ts`
+(the dashboard's server actions with the session, database and services
+faked), `src/lib/agent/model.test.ts` and the browser test `e2e/inbox.spec.ts`.
+
+| # | Test | Proves | Result |
+| --- | --- | --- | --- |
+| 1 | Take over pauses every open chat of that customer; a buyer message then gets no assistant reply on web or WhatsApp | Ticket test 1; G20 | Pass |
+| 2 | Take over on a guest chat pauses only that chat | Edge case | Pass |
+| 3 | Hand back on one chat resumes all of the customer's chats; the next buyer message gets an assistant reply | Ticket test 3 | Pass |
+| 4 | Another merchant's conversation can't be taken over | Merchant scoping | Pass |
+| 5 | A seller reply is refused before take over, then stored with role seller and returned by the web widget's poll | Ticket test 2; G7 | Pass |
+| 6 | A WhatsApp seller reply leaves the "arrives with DW-13" note | Marked hook for DW-13 | Pass |
+| 7 | Unread counts drop after opening; phones are masked to the last four digits; unlinked chats show "Guest" | Ticket test 4; masking rule | Pass |
+| 8 | Filters: chats the seller is handling, and chats needing a reply | Inbox filters | Pass |
+| 9 | A translation is cached: the second view makes no model call; the request has no tools and wraps the message as data | Ticket test 5; untrusted input | Pass |
+| 10 | No key → "Translation needs the AI key"; a failing model → "Translation unavailable"; another merchant's message isn't found | Edge cases | Pass |
+| 11 | Overview: leads by stage, paid today and in 7 days, 7-day revenue and handed-off chats on a seeded set of orders | Ticket test 6 | Pass |
+| 12 | Cancelling an unpaid checkout expires its Stripe session first; cancelling twice is refused | Order cancel | Pass |
+| 13 | A bag that never reached checkout is cancelled without calling Stripe | Order cancel | Pass |
+| 14 | If Stripe says the session was just paid, nothing changes and the webhook records the payment | No lost payment | Pass |
+| 15 | Paid orders, another shop's orders and unknown ids are never cancelled | Authorisation and state rules | Pass |
+| 16 | The orders list shows flags, the Stripe test-dashboard link and what can be cancelled, with the unpaid, paid and flagged filters; the overview counts flagged orders and reports quotes and usage as not yet available | Orders and "Needs you" | Pass |
+| 17 | Take over twice adds one note; empty and over-long replies are refused and replies are trimmed; the seller's own reply isn't unread; a closed chat can't be handed back and leaves "needs reply" | Edge cases | Pass |
+| 18 | An empty translation isn't cached; a later one is, and the conversation view shows it | Edge case | Pass |
+| 19 | Non-Latin scripts are detected for the Translate button; Latin-script messages aren't | Translation trigger | Pass |
+| 20 | Only real-looking payment intent ids become Stripe dashboard links | No crafted links | Pass |
+| 21–27 | Inbox actions: the seller session is checked before any change and a refused session changes nothing; the demo merchant scopes every call; replies are counted and passed through untouched; a refused reply or translation shows the service's message and refreshes nothing; missing fields reach the service as empty; other errors are rethrown | Server action glue; authorisation | Pass |
+| 28–30 | Cancel action: session first, then the shop's Stripe gateway; "just paid" is shown, not swallowed; other errors are rethrown | Server action glue | Pass |
+| 31–33 | DW-19's search-word actions: save reports the stored word, validation problems are shown, removal checks the session and is merchant-scoped | Server action glue | Pass |
+| 34–35 | No `ANTHROPIC_API_KEY` (or a blank one) means no model client, so translation reports that it needs the key; a key gives a client | Translation trigger | Pass |
+| B1 | Browser at 390 px: a buyer asks in the web chat; the seller signs in on a phone, sees the overview, finds the chat in the inbox with an unread badge, takes over with a full-width button, replies; the buyer's widget shows the reply from "Shop owner"; the seller hands back; the orders page fits the screen | Ticket test 7 without quotes; phone layout | Pass |
+
+Mutation checks: letting `cancelUnpaidOrder` cancel even when Stripe reports
+the session complete turns test 14 red; removing the session check from the
+inbox actions turns tests 21 and 22 red. Both were restored.
+
+Validation (5 Dec 2026), stacked on `feat/dw-19-smart-search`: `pnpm typecheck`
+and `pnpm lint` pass; `pnpm test:coverage` passes with 394 tests
+(68.9/57.3/67.3/69.4; the first run hit PGlite setup timeouts and the rerun
+passed); `pnpm build` passes; `E2E_PORT=3110 pnpm test:e2e` passes all 7
+browser tests (the inbox test passed on its own after a fix to pick the newest
+row). Migration `0011_dw14_inbox` adds two `conversations` columns and the
+`message_translations` table. No call to Claude or Stripe was made: tests use
+fakes.
+
+Deferred, with marked hooks (the tickets they depend on aren't built yet):
+
+- Quote approval on a phone (the ticket's test 7) and "quotes to approve" in
+  the overview: DW-10. `overview().pendingQuotes` is null and the page says
+  "Arrives with quotes (DW-10)".
+- Dealwise usage this period: DW-12. `overview().usageThisPeriod` is null.
+- Sending seller replies to WhatsApp: DW-13. `deliverSellerReply` leaves a
+  system note until DW-13's `sendText` (with the 24-hour window, G19) replaces it.
+- Hiding test chats from the inbox: DW-17 adds `is_test`; there's no filter yet.
+
+Notes:
+
+- Migration `0011_dw14_inbox` adds `conversations.last_buyer_message_at`
+  (DW-13 uses it for the 24-hour window), `conversations.seller_read_seq` and
+  the `message_translations` cache. It was regenerated after rebasing the WIP
+  branch onto DW-19; the WIP branch's temporary migration was dropped.
+- `/dashboard` now opens the overview instead of redirecting to Products.
+- The inbox and conversation pages re-fetch their server data every 10
+  seconds while the tab is visible (`router.refresh()`).
+- Cancelling an unpaid order doesn't touch stock: stock is taken only when the
+  webhook records the payment (DW-11).

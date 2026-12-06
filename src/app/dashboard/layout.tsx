@@ -4,6 +4,9 @@ import { requireSession } from "@/server/session";
 import { logout } from "../login/actions";
 
 const NAV = [
+  { href: "/dashboard", label: "Overview" },
+  { href: "/dashboard/inbox", label: "Inbox" },
+  { href: "/dashboard/orders", label: "Orders" },
   { href: "/dashboard/catalogue", label: "Products" },
   { href: "/dashboard/catalogue/attributes", label: "Attributes" },
   { href: "/dashboard/catalogue/import", label: "Import" },
@@ -21,11 +24,11 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="border-b bg-background">
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-6 px-6 py-3">
-          <Link href="/dashboard/catalogue" className="font-semibold">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
+          <Link href="/dashboard" className="font-semibold">
             Dealwise AI Assistant
           </Link>
-          <nav className="flex gap-4 text-sm text-muted-foreground">
+          <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
             {NAV.map((item) => (
               <Link key={item.href} href={item.href} className="hover:text-foreground">
                 {item.label}
@@ -39,7 +42,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
           </form>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
         <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
           <Guarded>{children}</Guarded>
         </Suspense>
