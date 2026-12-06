@@ -1,7 +1,7 @@
 # Handoff: where the build stands
 
 Written 5 Dec 2026 when the build moved to Claude Code on the owner's PC.
-Update this file at the end of each ticket. Last updated 6 Dec 2026, DW-18, DW-19, DW-14 and DW-13 merged into `feat/dw-20-buyer-accounts`; deployment is deferred pending owner approval.
+Update this file at the end of each ticket. Last updated 6 Dec 2026, DW-18, DW-19, DW-14 and DW-13 merged into `feat/dw-20-buyer-accounts`; DW-12 done locally; deployment is deferred pending owner approval.
 
 ## State
 
@@ -17,6 +17,7 @@ Update this file at the end of each ticket. Last updated 6 Dec 2026, DW-18, DW-1
 | DW-11 Stripe webhook and order states | `feat/dw-11-stripe-webhook` | **Done; PR #3 merged** into `feat/dw-20-buyer-accounts` as `3c16677`; 10 webhook tests, 242 total tests, typecheck, lint and build pass; not deployed |
 | DW-13 WhatsApp | `feat/dw-13-whatsapp` | **Done; PR #9 merged** into `feat/dw-20-buyer-accounts` as `c2815cb`; 29 tests + 2 browser tests; no migration; 422 tests with coverage, build and 9 browser tests pass; not deployed. Seller replies now send on WhatsApp. Built ahead of DW-12 and DW-10 at the owner's request (6 Dec 2026) |
 | DW-14 Seller dashboard | `feat/dw-14-dashboard` | **Done; PR #7 merged** into `feat/dw-20-buyer-accounts` as `379f148`; 35 tests + 1 browser test; migration `0011_dw14_inbox`; 394 tests with coverage, build and 7 browser tests pass; not deployed. Quote approval (DW-10), usage (DW-12), WhatsApp sending (DW-13) and the test-chat filter (DW-17) are marked hooks. Built ahead of order at the owner's request (5 Dec 2026) |
+| DW-12 Usage meter and seller plan | `feat/dw-12-usage-billing` | **Done locally, not pushed**; 49 tests + 1 browser test; migration `0012_dw12_billing` (new `billing_accounts` table); 471 tests with coverage (thresholds raised), build and 10 browser tests pass. Fills DW-14's usage hook. The sandbox run (ticket test 8; G13, G17, G28) needs the owner's go-ahead |
 | DW-18 Catalogue of 50 | `feat/dw-18-catalogue-50` | **Done; PR #5 merged** into `feat/dw-20-buyer-accounts` as `5f5ffeb`; 29 tests; migration `0009_dw18_search_description`; 321 tests with coverage, build and 5 browser tests pass. Built ahead of the documented order at the owner's request (5 Dec 2026) |
 | DW-19 Smarter search | `feat/dw-19-smart-search` | **Done; PR #6 merged** into `feat/dw-20-buyer-accounts` as `ca879f5`; 37 tests + 1 browser test; migration `0010_dw19_synonyms`; 359 tests with coverage, build and 6 browser tests pass; not deployed. Built ahead of order at the owner's request (5 Dec 2026) |
 
@@ -198,6 +199,25 @@ refresh every 10 seconds while visible. Marked hooks: `pendingQuotes` (DW-10),
 `usageThisPeriod` (DW-12) and the `is_test` inbox filter (DW-17). WhatsApp
 seller replies are sent by DW-13 through `sellerReply`'s `sendWhatsApp`.
 
+## How billing works (DW-12)
+
+`src/lib/stripe/billing.ts`, with the Stripe calls behind `BillingGateway`
+(`billing-gateway.ts`: `StripeBillingGateway`, and `FakeBilling` for tests).
+`billingGateway()` is null in `STRIPE_MODE=mock`: no plan can start, nothing
+is sent, and the Billing page says so. **Start plan** (`startPlan`) creates
+the Stripe customer once (on a test clock when `STRIPE_BILLING_INTERVAL=day`)
+and opens Checkout in subscription mode. The Stripe webhook updates
+`billing_accounts` from the plan Checkout, `customer.subscription.*` and
+`invoice.*` events, never calling Stripe inside its transaction and ignoring
+events older than the last one applied. `flushUsage` sends the pending
+`usage_events` rows (one meter event per paid order, identifier = order id;
+refunds cancel within 24 hours, else -1; no plan means `skipped`; 5 failed
+tries mean `failed`). It runs after each Stripe webhook (`after()`) and on
+each Billing page load. `/dashboard/billing` shows the plan, usage this
+period, the upcoming and last invoice, a payment warning, recent usage and,
+for the demo, **Advance demo clock**. The overview's usage card uses
+`usageThisPeriod`.
+
 ## How WhatsApp works (DW-13)
 
 `src/lib/channels/whatsapp`: `handleWebhook` checks Meta's signature over the
@@ -236,9 +256,9 @@ confirmations on WhatsApp, and templates (G19).
 
 - DW-18 (0009), DW-19 (0010) and DW-14 (0011) were built ahead of order and
   are merged into `feat/dw-20-buyer-accounts`. DW-13 (no migration, PR #9) is
-  merged too and fills DW-14's WhatsApp hook. Tickets still to build
-  (DW-12, DW-10, DW-17, DW-15) take migration 0012 onwards and should fill
-  DW-14's remaining marked hooks.
+  merged too and fills DW-14's WhatsApp hook. DW-12 takes migration 0012
+  and fills the usage hook. Tickets still to build (DW-10, DW-17, DW-15)
+  take migration 0013 onwards and should fill DW-14's remaining marked hooks.
 - DW-18 used port 3100 and DW-14 used 3120; this session's browser tests use
   `E2E_PORT=3110`. A timed-out test is rerun once before counting it as failed.
 - DW-18 changes `seedDemo` options; the agreed merged signature is

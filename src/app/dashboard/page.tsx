@@ -61,7 +61,8 @@ export default async function OverviewPage() {
           <Stat
             label="Dealwise usage"
             value={o.usageThisPeriod ? formatMoney(o.usageThisPeriod.amountMinor, "USD") : "—"}
-            hint={o.usageThisPeriod ? `${o.usageThisPeriod.paidOrders} paid orders this period` : "Arrives with the usage meter (DW-12)"}
+            hint={o.usageThisPeriod ? `${o.usageThisPeriod.paidOrders} paid orders this period` : "No Dealwise plan yet"}
+            href="/dashboard/billing"
           />
         </div>
       </section>

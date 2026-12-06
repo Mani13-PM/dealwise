@@ -37,3 +37,39 @@ export const usageEvents = pgTable("usage_events", {
   uniqueIndex("usage_events_order_kind").on(t.orderId, t.kind),
   index("usage_events_pending").on(t.merchantId, t.status, t.occurredAt),
 ]);
+
+/**
+ * The seller's Dealwise plan (DW-12): one row per merchant, copied from the
+ * billing account's Stripe customer, subscription and latest invoice. The
+ * `*_event_at` columns hold the Stripe event time last applied, so an older
+ * event delivered late never overwrites a newer state.
+ */
+export const billingAccounts = pgTable("billing_accounts", {
+  merchantId: uuid("merchant_id").primaryKey().references(() => merchants.id, { onDelete: "cascade" }),
+  stripeCustomerId: text("stripe_customer_id").notNull().unique(),
+  stripeSubscriptionId: text("stripe_subscription_id"),
+  stripeSubscriptionItemId: text("stripe_subscription_item_id"),
+  /** Copied from Stripe: incomplete, active, trialing, past_due, canceled… */
+  subscriptionStatus: text("subscription_status"),
+  priceLookupKey: text("price_lookup_key").notNull(),
+  currentPeriodStart: ts("current_period_start"),
+  currentPeriodEnd: ts("current_period_end"),
+  /**
+   * Real time when this period was first seen. With a test clock the period
+   * dates are clock time, so "usage this period" counts rows sent since here.
+   */
+  periodSeenAt: ts("period_seen_at"),
+  subscriptionEventAt: ts("subscription_event_at"),
+  /** Demo only: the Stripe test clock the customer is attached to. */
+  testClockId: text("test_clock_id"),
+  lastInvoiceId: text("last_invoice_id"),
+  /** The invoice's status, or `payment_failed` after a failed payment. */
+  lastInvoiceStatus: text("last_invoice_status"),
+  lastInvoiceTotal: integer("last_invoice_total"),
+  lastInvoiceCurrency: text("last_invoice_currency"),
+  invoiceEventAt: ts("invoice_event_at"),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+});
+
+export type BillingAccount = typeof billingAccounts.$inferSelect;

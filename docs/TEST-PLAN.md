@@ -47,10 +47,11 @@ tests, which are not counted, so the overall figure understates them.
 | After DW-18 and DW-19 (359 tests) | 68.2% | 57.9% | 67.1% | 68.8% |
 | After DW-14 (394 tests) | 68.9% | 57.3% | 67.3% | 69.4% |
 | After DW-13 (422 tests) | 70.0% | 58.6% | 68.2% | 70.5% |
-| Money, checkout, webhooks, identity, rules (`src/lib/{commerce,stripe,buyers,auth,money,rules}`) | 93.5% | 88.6% | 92.9% | 95.1% |
+| After DW-12 (471 tests) | 71.3% | 59.6% | 69.0% | 71.8% |
+| Money, checkout, webhooks, identity, rules (`src/lib/{commerce,stripe,buyers,auth,money,rules}`), after DW-12 | 94.7% | 89.9% | 94.3% | 96.0% |
 
-Thresholds sit just under these figures: 69/58/68/70 overall and 93/88/92/95
-for the money and identity folders. DW-14's pages added about 400 lines that
+Thresholds sit just under these figures: 71/59/69/71 overall and 94/89/94/95
+for the money and identity folders (raised with DW-12). DW-14's pages added about 400 lines that
 only the browser tests run; its server-action tests brought the overall
 figures back above the floors. Raise them as tests are added; never lower
 them to make a change pass.
@@ -110,7 +111,7 @@ new test fail; the code was restored.
 | DW-20 | Buyer sign up and sign in | 13 + 2 browser | Pass | Typecheck, lint, build, mutation |
 | DW-09 | Cart and Stripe Checkout | 9 + 1 scripted + 1 browser | Pass | Typecheck, lint, 232 tests, build, 5 browser tests; expiry mutation detected |
 | DW-11 | Stripe webhook and order states | 10 | Pass | PR #3 merged; 242 tests; typecheck, lint, build; signed webhook integration cases; double-payment mutation check failed as expected |
-| DW-12 | Usage meter | — | Not started | |
+| DW-12 | Usage meter | 49 + 1 browser | Pass | Done locally; typecheck, lint, 471 tests with coverage, build, 10 browser tests; plan-check and refund-window mutations detected. Sandbox run (test 8; G13, G17, G28) waits for the owner's go-ahead |
 | DW-10 | Quotes, approval, Payment Links | — | Not started | |
 | DW-14 | Seller inbox | 35 + 1 browser | Pass | PR #7 merged; typecheck, lint, 394 tests with coverage, build, 7 browser tests; cancel mutation detected. Quote approval, usage, WhatsApp delivery and test-chat filter wait for DW-10, DW-12, DW-13, DW-17 |
 | DW-13 | WhatsApp channel | 29 + 2 browser | Pass | PR #9 merged; typecheck, lint, 422 tests with coverage, build, 9 browser tests; signature and seller-reply mutations detected. Payment confirmations on WhatsApp and message templates deferred |
@@ -673,7 +674,7 @@ Deferred, with marked hooks (the tickets they depend on aren't built yet):
 - Quote approval on a phone (the ticket's test 7) and "quotes to approve" in
   the overview: DW-10. `overview().pendingQuotes` is null and the page says
   "Arrives with quotes (DW-10)".
-- Dealwise usage this period: DW-12. `overview().usageThisPeriod` is null.
+- Dealwise usage this period: filled by DW-12 (`usageThisPeriod`).
 - Sending seller replies to WhatsApp: done in DW-13 (`sellerReply`'s
   `sendWhatsApp`, wired to DW-13's `sendText`).
 - Hiding test chats from the inbox: DW-17 adds `is_test`; there's no filter yet.
@@ -690,6 +691,81 @@ Notes:
   seconds while the tab is visible (`router.refresh()`).
 - Cancelling an unpaid order doesn't touch stock: stock is taken only when the
   webhook records the payment (DW-11).
+
+## DW-12 Usage meter and seller plan
+
+Files: `src/lib/stripe/billing.integration.test.ts` (PGlite, full demo seed;
+buyer orders paid through the signed DW-11 webhook; billing events signed with
+a test secret; Stripe replaced by `FakeBilling`),
+`src/lib/stripe/billing-gateway.test.ts` (the real gateway against a stubbed
+Stripe client, checking each call's parameters; environment handling),
+`src/app/dashboard/billing/actions.test.ts` (server actions with fakes), and
+the browser test `e2e/billing.spec.ts`. No test calls Stripe or uses a key.
+
+| # | Test | Proves | Result |
+| --- | --- | --- | --- |
+| 1 | `startPlan` creates the test clock and customer once, then a subscription Checkout with the metered price, no quantity, the plan metadata and the Billing page URLs | Ticket test 1 | Pass |
+| 2 | A retry after a lost database write reuses the same clock and customer (idempotency keys) | No duplicate Stripe customers | Pass |
+| 3 | A monthly plan has no test clock | `STRIPE_BILLING_INTERVAL=month` | Pass |
+| 4 | Refuses in mock mode, for an unknown shop, without the price ("Run pnpm stripe:setup"), and for active, trialing or past-due plans | No second plan; mock mode explicit | Pass |
+| 5 | A cancelled plan starts again with the same customer | Re-subscribe | Pass |
+| 6 | The subscription Checkout event makes the plan active and saves the ids; `customer.subscription.created` fills in the item and period | Ticket test 2 | Pass |
+| 7 | A subscription event that arrives before the Checkout event is kept | Webhook order | Pass |
+| 8 | An older subscription event delivered late is ignored; `deleted` cancels the plan | Out-of-order events | Pass |
+| 9 | A new subscription replaces an ended one, never a live one | Plan integrity | Pass |
+| 10 | Plan Checkouts for another shop, another customer, without the purpose, not complete or without a subscription, and events for unknown customers, are ignored | Untrusted events | Pass |
+| 11 | `invoice.payment_failed` shows the "update your card" warning; a later paid invoice clears it; an older event is ignored | Ticket test 7 | Pass |
+| 12 | A past-due plan shows the overdue warning | Ticket test 7 | Pass |
+| 13 | A paid order with an active plan sends one meter event, identifier = order id, value 1, at the order's time | Ticket test 3 | Pass |
+| 14 | With a test clock, usage is stamped at the clock's time, read once per flush | G28 (as designed; sandbox to confirm) | Pass |
+| 15 | A replayed payment event sends one meter event; Stripe's duplicate answer after a lost write counts as sent | Ticket test 4 | Pass |
+| 16 | No plan, or a cancelled plan: the row is skipped and Stripe isn't called; usage before a plan stays unbilled | Ticket test 5; G20 | Pass |
+| 17 | In mock mode a billable row waits instead of being marked sent | No silent mock | Pass |
+| 18 | A refund within 24 hours cancels the meter event (both rows cancelled) | Ticket test 6 | Pass |
+| 19 | A refund after 24 hours sends `-1` with identifier `<order id>:refund` | Ticket test 6; G13 | Pass |
+| 20 | A refund waits for its paid event; a refund of an unbilled order is skipped | Refund ordering | Pass |
+| 21 | A failed meter call stays pending with its error code and fails after 5 attempts | Retry path | Pass |
+| 22 | A failed cancel is retried like a send | Retry path | Pass |
+| 23 | `flushAllPendingUsage` (run after each webhook) sends every shop's rows; a clock failure stays on the row | Post-response flush | Pass |
+| 24 | Usage this period = paid orders sent less refunds, on the Billing page and the overview; a new period starts at zero | DW-14 hook filled | Pass |
+| 25 | With a test clock, the period counts from when it was seen, not the clock's dates | Demo clock | Pass |
+| 26 | A renewal records when the new period was seen; a repeat doesn't move it | Period tracking | Pass |
+| 27 | `advanceDemoClock` moves a ready clock by a day and an hour, waits while it moves, refuses in mock mode or without a clock | Demo clock | Pass |
+| 28 | `billingView` shows plan, upcoming invoice, clock, usage and labelled recent rows | Billing page data | Pass |
+| 29 | `billingView` reports a Stripe failure rather than guessing, and doesn't preview without a live plan | No silent fallback | Pass |
+| 30 | Every usage status has a label ("Not billed (no plan yet)") | Seller-facing wording | Pass |
+| 31–37 | Real gateway: clock, customer (with and without email or clock), price lookup, plan Checkout (refuses a session without a URL), meter event, cancel adjustment and invoice preview send the documented parameters; duplicate answers are recognised, other errors rethrown | API shapes | Pass |
+| 38–42 | `isDuplicateMeterEvent` matches only Stripe's reused-identifier answer; `billingGateway` is null in mock mode, refuses a missing or live key and never falls back; `billingInterval` accepts only day or month; `FakeBilling` honours idempotency | Configuration | Pass |
+| 43–49 | Actions: session first; Start plan redirects to Checkout (`APP_BASE_URL`, else the request origin); refusals and Stripe failures become messages; Advance clock refreshes the page or says it is still moving | Wiring | Pass |
+| B1 | Browser, 390 px wide: the overview's usage card links to Billing; the page states mock mode, shows "No plan yet", a disabled Start plan, the meter-lag note and no demo clock; nothing overflows | The screen in mock mode | Pass |
+
+Ticket test 8 (start a plan with a test card in the sandbox, pay two orders,
+advance the clock, see a $1.00 invoice) is manual and needs the owner's
+go-ahead to call the Stripe sandbox. It also settles G13, G17 and G28.
+
+Mutation checks: letting the flush send usage without a billable plan turns
+test 16 red; flipping the 24-hour cancel window turns tests 18–22 red. Both
+were restored.
+
+Validation: see the status row above.
+
+Deferred:
+
+- Updating the card from the Billing page (the Stripe customer portal); the
+  warning says so.
+- Sandbox confirmation of G13 (negative period totals), G17 (an Indian test
+  card on a USD subscription) and G28 (meter timestamps on a test clock).
+
+Notes:
+
+- The webhook makes no Stripe calls inside its transaction, so it doesn't
+  retrieve the subscription on `checkout.session.completed` as the pseudocode
+  does; the `customer.subscription.*` events fill in the item and period. See
+  ARCHITECTURE "API decisions".
+- Usage is flushed after each Stripe webhook (`after()`, best effort) and on
+  every Billing page load; rows stay pending in the database until sent.
+- The overview's "Dealwise usage" card now shows the period's usage and links
+  to Billing.
 
 ## DW-13 WhatsApp channel
 

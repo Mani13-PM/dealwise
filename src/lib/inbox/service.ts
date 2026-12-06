@@ -6,6 +6,7 @@ import type { Db } from "@/lib/db/client";
 import { conversations, customers, leads, merchants, messages, messageTranslations, orders } from "@/lib/db/schema";
 import type { Executor } from "@/lib/pim/service";
 import type { CheckoutGateway } from "@/lib/stripe";
+import { usageThisPeriod } from "@/lib/stripe/billing";
 
 /**
  * The seller's inbox (DW-14): one list for web and WhatsApp chats, take over
@@ -297,7 +298,7 @@ export interface Overview {
   flaggedOrders: number;
   /** Quotes waiting for approval: arrives with DW-10 (quotes); null until then. */
   pendingQuotes: number | null;
-  /** Dealwise usage this billing period: arrives with DW-12 (usage meter); null until then. */
+  /** Dealwise usage this billing period (DW-12): paid orders sent to the meter, less refunds; null without a plan. */
   usageThisPeriod: { paidOrders: number; amountMinor: number } | null;
 }
 
@@ -343,7 +344,7 @@ export async function overview(db: Executor, merchantId: string, now = new Date(
     handedOff: Number(handed.n),
     flaggedOrders: Number(flagged.n),
     pendingQuotes: null,
-    usageThisPeriod: null,
+    usageThisPeriod: await usageThisPeriod(db, merchantId),
   };
 }
 
