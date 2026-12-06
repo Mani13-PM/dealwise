@@ -57,7 +57,7 @@ previous ticket in this order.
 | 17 | DW-14 | `feat/dw-14-dashboard` | Seller dashboard: inbox with take over and hand back, overview, orders, quote approval on a phone, English translation of buyer messages | DSH-02, 03, 06 | Local WIP only; based on DW-08; pages/docs pending | Take over pauses the assistant on every channel |
 | 18 | DW-15 | `feat/dw-15-onboarding-keys` | Settings: seller's Stripe and WhatsApp keys stored encrypted, shown masked | DSH-01 | Not started | Keys encrypted at rest, masked on screen, never logged |
 | 19 | DW-18 | `feat/dw-18-catalogue-50` | Catalogue to about 50 fictional products (written by Claude, generated images), each with a seller-editable search description | PIM-11 | Done on `feat/dw-18-catalogue-50` (29 tests), rebased onto the integration branch with migration `0009`; not merged | Seed and CSV import load them; no real brand names |
-| 20 | DW-19 | `feat/dw-19-smart-search` | Search descriptions and synonyms, then Claude re-ranks the top 20; size, budget and country stay hard filters | PIM-08 | Not started | Hard filters never bypassed; re-rank can't add products |
+| 20 | DW-19 | `feat/dw-19-smart-search` | Search descriptions and synonyms, then Claude re-ranks the top 20; size, budget and country stay hard filters | PIM-08 | Done on `feat/dw-19-smart-search` (37 tests + 1 browser), stacked on DW-18 with migration `0010`; not merged | Hard filters never bypassed; re-rank can't add products |
 | 21 | DW-16 | `test/dw-16-acceptance` | Acceptance run, README, write-up, deploy config | AC-01…15 | README drafted | AC-01…AC-15 and a browser run of the three journeys |
 
 Orders 1 to 16 are the core journey; 17 to 20 are in scope and are built

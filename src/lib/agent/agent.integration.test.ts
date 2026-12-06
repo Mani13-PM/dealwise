@@ -7,6 +7,7 @@ import { getCart } from "@/lib/commerce";
 import type { DbHandle } from "@/lib/db/client";
 import { agentRuns } from "@/lib/db/schema";
 import { seedDemo } from "@/lib/demo/seed";
+import type { RerankRequest, SearchReranker } from "@/lib/pim/smart-search";
 import { createTestDb } from "@/test/db";
 import { BUSY_REPLY, CHAT_LIMIT, hashKey, hit, MAX_TOOL_CALLS, PRICE_REPLACEMENT, runAssistant, SAFE_FALLBACK, type ModelClient, type ModelTurnRequest } from "./index";
 
@@ -231,5 +232,45 @@ describe("DW-07 limits", () => {
     expect(reply).not.toBeNull();
     const [old] = await handle.db.select().from(agentRuns).where(and(eq(agentRuns.conversationId, conv.id), eq(agentRuns.triggerSeq, 0)));
     expect(old).toMatchObject({ status: "failed", errorCode: "stale" });
+  });
+});
+
+describe("DW-19 search_products with the re-ranker", () => {
+  it("passes Claude's order and reasons to the reply's product cards", async () => {
+    const calls: RerankRequest[] = [];
+    const reranker: SearchReranker = {
+      async rerank(req) {
+        calls.push(req);
+        return { ranking: [...req.candidates].reverse().map((c, i) => ({ sku: c.sku, reason: i === 0 ? "Soft silk that suits an evening wedding" : "Costs $10 less" })) };
+      },
+    };
+    let lastSku = "";
+    const { model, requests } = fakeModel([
+      () => [tool("search_products", { query: "wedding" })],
+      (req) => {
+        const result = JSON.parse(String((req.messages.at(-1)!.content as Anthropic.ToolResultBlockParam[])[0].content));
+        lastSku = result.products[0].sku;
+        expect(result.products[0].why).toBe("Soft silk that suits an evening wedding");
+        expect(result.products[1]).not.toHaveProperty("why");
+        return [text(`You might like ${result.products[0].name}.`)];
+      },
+    ]);
+    const conv = await chat("dw19-rerank");
+    const reply = await say(conv.id, "Something for a wedding", { db: handle.db, model, reranker });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].candidates.length).toBeGreaterThan(6);
+    expect(lastSku).toBe(calls[0].candidates.at(-1)!.sku);
+    expect(reply?.message.cards).toEqual([{ type: "product", sku: lastSku, reason: "Soft silk that suits an evening wedding" }]);
+    expect(requests).toHaveLength(2);
+  });
+
+  it("tells the assistant when the shop doesn't deliver to the buyer's country", async () => {
+    const { model, requests } = fakeModel([() => [tool("search_products", { query: "lehenga", ship_to: "in" })], () => [text("Sorry, we don't deliver there yet.")]]);
+    const conv = await chat("dw19-country");
+    const reply = await say(conv.id, "Lehenga to Mumbai?", { db: handle.db, model });
+    const result = JSON.parse(String((requests[1].messages.at(-1)!.content as Anthropic.ToolResultBlockParam[])[0].content));
+    expect(result).toMatchObject({ count: 0, products: [] });
+    expect(result.note).toMatch(/doesn't deliver/);
+    expect(reply?.message.cards).toEqual([]);
   });
 });

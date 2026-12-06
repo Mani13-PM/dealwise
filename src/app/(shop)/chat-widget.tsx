@@ -41,6 +41,7 @@ function Card({ card }: { card: ChatCard }) {
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-sm">{card.name}</span>
         <span className="text-sm font-semibold">{card.priceFormatted}</span>
+        {card.reason ? <span className="text-xs text-[#4A433D]" data-testid="chat-product-reason">Why: {card.reason}</span> : null}
         <span className="text-xs font-semibold text-[#7A1F2B]">View</span>
       </span>
     </Link>

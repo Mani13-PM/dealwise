@@ -112,7 +112,7 @@ new test fail; the code was restored.
 | DW-17 | Assistant setup page | — | Not started | |
 | DW-15 | Settings and encrypted keys | — | Not started | |
 | DW-18 | 50-product catalogue | 29 | Pass | Rebased onto the integration branch; typecheck, lint, 321 tests with coverage, build, 5 browser tests; two mutations detected |
-| DW-19 | Smarter search | — | Not started | |
+| DW-19 | Smarter search | 37 + 1 browser | Pass | Stacked on DW-18; typecheck, lint, 359 tests with coverage, build, 6 browser tests; three mutations detected |
 | DW-16 | Acceptance tests | — | Not started | |
 
 Rows are in build order (see [TICKETS.md](TICKETS.md)).
@@ -533,3 +533,83 @@ Notes:
 - A seller who clears a search description to empty gets the fixture text
   back on the next seed; any other edit is kept.
 - Browser tests: all 5 pass against `next start` with the 50-product catalogue.
+
+## DW-19 Smarter search
+
+Files: `src/lib/pim/smart-search.integration.test.ts` (PGlite, full
+50-product seed, fake re-ranker), `src/lib/pim/smart-search.test.ts` and
+`src/lib/agent/rerank.test.ts` (no database; the Anthropic client gets a fake
+`fetch`, never the network), two cases in
+`src/lib/agent/agent.integration.test.ts`, one in
+`src/lib/storefront/storefront.integration.test.ts`, and the browser test
+`e2e/search-words.spec.ts`.
+
+| # | Test | Proves | Result |
+| --- | --- | --- | --- |
+| 1 | Claude's order with an invented SKU, a sold-out product, an over-budget product, a lower-case and a repeated SKU: only real candidates are kept, once each, then the rest in lexical order; a reason that names a price is dropped; Claude saw only the filtered candidates as public summaries | Ticket test 1; hard filters hold | Pass |
+| 2 | A re-ranker that never answers: lexical order comes back in under 3 seconds, the request is aborted, and the warning doesn't contain the buyer's words | Ticket test 2; G24 | Pass |
+| 3 | "lengha for sangeet" finds the festive lehengas (LG-150, LG-135) after those tagged Sangeet; without the "sangeet" search word, "sangeet" doesn't reach them | Ticket test 3 | Pass |
+| 4 | Without an AI key the result is lexical, identical on every run and equal to `searchProducts` | Ticket test 4 | Pass |
+| 5 | The same search twice (even re-cased and re-spaced) makes one AI call; another query or an edit to a candidate asks again | Ticket test 5; stale orderings aren't reused | Pass |
+| 6 | No AI call without query words, or when the candidates fit within the limit | Claude only re-orders when it can matter | Pass |
+| 7 | A re-ranker error gives lexical order and isn't cached | Fallback | Pass |
+| 8 | An answer with no usable SKU, or no ranking at all, keeps lexical order and is asked again next time | Edge case: nothing useful | Pass |
+| 9 | A destination outside the countries served returns nothing and doesn't call Claude; `gb` is accepted, `USA` refused | Country is a hard filter | Pass |
+| 10 | Adding a country to the shop's countries served makes it deliverable | Follows the seller's settings | Pass |
+| 11 | A word only in the search description finds the product | Search descriptions are scored | Pass |
+| 12 | "ethnic" → "kurta set, anarkali" matches whole phrases; category matches outrank description mentions | Multi-word expansions | Pass |
+| 13 | "saari" finds sarees through the search word, and nothing without it | Seeded search words work | Pass |
+| 14 | The colour bonus never makes a product match on its own | Bonus only re-orders | Pass |
+| 15 | Defaults are seeded once; re-seeding keeps the seller's change | Seed is safe to rerun | Pass |
+| 16 | Add, replace and remove a word; "  Ghararas " is saved as "sharara", phrases deduplicated, a phrase equal to the word dropped | Dashboard behaviour | Pass |
+| 17 | Another shop's words can't be deleted or seen | Merchant scoping | Pass |
+| 18 | Two-word and one-letter terms are refused | Matches the database check | Pass |
+| 19–20 | Reasons: short plain text kept, long ones cut to 12 words; prices, numbers, links, addresses and markup dropped | The AI never states a price on a card | Pass |
+| 21–22 | `applyRanking` keeps candidate SKUs once each, appends the rest; malformed rankings count as nothing used | Ticket edge cases | Pass |
+| 23–25 | Cache: LRU eviction, 10-minute expiry, keys change with query words, filters, candidates, their last edit and the shop | Cache spec | Pass |
+| 26–28 | Search-word parsing: normalising, every problem listed at once, valid defaults that don't repeat built-in spellings | Input validation | Pass |
+| 29–30 | Plurals are folded before built-in spellings; expansions keep the buyer's own word first; a synonym match is worth less than a direct one but more than the next field | Scoring rules | Pass |
+| 31 | The Claude re-ranker sends structured output (`json_schema`) at low effort, no tools, and the buyer's words as JSON data under a system prompt that says so | Prompt-injection boundary | Pass |
+| 32 | A refusal or cut-off answer gives an empty ranking; unparseable text is an error that smart search falls back from | Fallback | Pass |
+| 33 | Aborting the search aborts the request | Timeout reaches the network call | Pass |
+| 34 | No key, or a blank one, means no re-ranker | Scripted/lexical mode | Pass |
+| 35 | `search_products` in the assistant passes Claude's order to the model with `why`, and the reply's product card carries the checked reason | End to end through the tool loop | Pass |
+| 36 | `search_products` with `ship_to: "in"` tells the assistant the shop doesn't deliver there | Country hard filter in chat | Pass |
+| 37 | Stored product cards show a clean reason; a reason with a price is dropped when shown | Defence in depth for stored cards | Pass |
+| B1 | Browser: the seller signs in, sees the seeded "saari", adds "Kaftans → kurta set", the public search finds kurta sets for "kaftan", a two-word term is explained, removing it restores no results | Dashboard and search together | Pass |
+
+Mutation checks: letting `applyRanking` accept any SKU turns tests 1, 8 and
+21 red; scoring a synonym like a direct match (`SYNONYM_FACTOR = 1`) turns
+tests 3 and 30 red; never reading the cache turns test 5 red.
+
+Validation (5 Dec 2026), stacked on `feat/dw-18-catalogue-50`:
+`pnpm typecheck`, `pnpm lint`, `pnpm test:coverage` (359 tests; coverage
+68.2/57.9/67.1/68.8, thresholds raised to 68/57/67/68; the first run had two
+setup timeouts under load and passed on the one allowed rerun), `pnpm build`
+and `E2E_PORT=3110 pnpm test:e2e` all pass. Migration `0010_dw19_synonyms`
+adds the `search_synonyms` table. No call to Claude was made: the key is
+empty, and tests use fakes.
+
+Notes:
+
+- Scoring: name and category 3, search description, colours, occasions and
+  style 2, description, fabric and attributes 1, plus 1 when a requested
+  colour is one the product is listed in (only for products that already
+  match). A match through a search word counts 0.9 of its field's weight, so
+  the buyer's own word ranks first. The pseudocode doesn't weigh category, and
+  puts colours at 1; both keep their DW-03 weights (3 and 2), so DW-03's
+  results hold.
+- Fixed in DW-03's `stem`: plurals are folded before built-in spellings, so
+  "ghararas" and "saris" now match like "gharara" and "sari".
+- The cache stores only Claude's order for a given candidate list. Hard
+  filters run fresh on every search, so a sale or stock change never shows a
+  cached product that can't be bought.
+- The public products API uses the search words and the country check but
+  never Claude, so anonymous requests can't spend the seller's AI budget.
+  Only the assistant's `search_products` tool re-ranks.
+- The storefront pages have no free-text search box, so they keep plain
+  `searchProducts`; the reason ("Why: …") appears on chat product cards.
+- The re-ranker uses `ANTHROPIC_MODEL` (default `claude-opus-5-5`) at low
+  effort with no retries. Whether it answers inside 2.5 seconds in practice
+  is untested until a key is set; when it doesn't, buyers get the lexical
+  order.

@@ -18,6 +18,7 @@ Update this file at the end of each ticket. Last updated 5 Dec 2026, DW-11 merge
 | DW-13 WhatsApp | `feat/dw-13-whatsapp` (worktree `.worktrees/dw-13`) | Local implementation committed; its branch records 18 tests passing, but it is based on DW-07 and is not integrated |
 | DW-14 Seller dashboard | `feat/dw-14-dashboard` (worktree `.worktrees/dw-14`) | WIP service/schema/tests only; based on DW-08; pages and docs remain |
 | DW-18 Catalogue of 50 | `feat/dw-18-catalogue-50` (worktree `.worktrees/dw-18`) | Done, 29 tests. Rebased onto `feat/dw-20-buyer-accounts` with migration `0009_dw18_search_description`; 321 tests with coverage, build and 5 browser tests pass. Built ahead of the documented order at the owner's request (5 Dec 2026) |
+| DW-19 Smarter search | `feat/dw-19-smart-search` (worktree `.worktrees/dw-19`) | Done locally, 37 tests + 1 browser test. Stacked on DW-18; migration `0010_dw19_synonyms`; 359 tests with coverage, build and 6 browser tests pass; not pushed. Built ahead of order at the owner's request (5 Dec 2026) |
 
 The code integration and planned Vercel Production Branch is
 `feat/dw-20-buyer-accounts`, matching DW-09 PR #2's merge target. Do not target
@@ -171,6 +172,17 @@ widget is keyed on the buyer so it remounts on sign in and sign out.
 Demo buyers (the fictional customers with an email, e.g.
 priya.shah@mail.example) can sign in only when `DEMO_BUYER_PASSWORD`
 (10+ characters) is set in `.env` before `pnpm db:setup`.
+
+## How search works (DW-19)
+
+`src/lib/pim/search.ts` `rankProducts` applies the hard filters (active, in
+stock, size, colour, budget, category, occasion, destination in the shop's
+countries served) and the lexical score, with the seller's search words from
+`search_synonyms` (`synonyms.ts`; dashboard page `/dashboard/search-words`).
+`smart-search.ts` `smartSearch` lets Claude re-order only the top 20
+(`src/lib/agent/rerank.ts`, 2.5 s, then lexical order) and caches Claude's
+order for 10 minutes. Only the assistant's `search_products` tool re-ranks;
+the public products API and shop pages never call Claude.
 
 ## Running tests on this PC
 

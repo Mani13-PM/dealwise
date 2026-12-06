@@ -152,6 +152,17 @@ Refunds: within 24 hours of the event, cancel it with a meter event
 adjustment (by identifier); after that, send a `value` of -1. A refund on an
 already finalised invoice is not corrected by Stripe.
 
+## API decisions
+
+- Search re-ranking (DW-19, `src/lib/agent/rerank.ts`): `messages.parse`
+  with `output_config: { effort: "low", format: zodOutputFormat(...) }` from
+  `@anthropic-ai/sdk/helpers/zod` (structured outputs, SDK 1.17), no tools,
+  `maxRetries: 0`, a 2.5 s client timeout and an abort signal from
+  `smartSearch`. The model is `ANTHROPIC_MODEL` (default `claude-opus-5-5`).
+  Any stop reason other than `end_turn`, a parse failure or a timeout falls
+  back to the lexical order. No refusal fallback model is configured: the
+  fallback is the lexical order.
+
 ## API notes to check before coding
 
 - Stripe API version of the organisers' sandbox, especially the invoice

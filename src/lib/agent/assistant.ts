@@ -7,6 +7,7 @@ import { getSalesPolicy } from "@/lib/rules/policy";
 import { amountsIn, guardReply } from "./guard";
 import { CHAT_LIMIT, claimRun, finishRun, hashKey, hit, MERCHANT_AI_LIMIT, type AgentRun } from "./limits";
 import type { ModelClient } from "./model";
+import type { SearchReranker } from "@/lib/pim/smart-search";
 import { buildSystemPrompt } from "./prompt";
 import { scriptedTurn } from "./scripted";
 import { runTool, shopCurrency, TOOLS, type ToolContext, type ToolOutcome } from "./tools";
@@ -28,6 +29,8 @@ export interface AssistantDeps {
   db: Db;
   /** Claude, or null for scripted mode. */
   model: ModelClient | null;
+  /** Re-orders product search results (DW-19); null or absent keeps the lexical order. */
+  reranker?: SearchReranker | null;
   /** The shop's own origin, e.g. https://dealwise.example; links elsewhere are removed. */
   appOrigin?: string | null;
   /** Receives streamed text (AI mode only). The stored reply may differ if the guard changed it. */
@@ -117,7 +120,11 @@ function cardsFor(text: string, outcomes: ToolOutcome[]): MessageCard[] {
     .map(([sku, name]) => ({ sku, at: Math.min(...[lower.indexOf(name.toLowerCase()), lower.indexOf(sku.toLowerCase())].filter((i) => i >= 0)) }))
     .filter((m) => Number.isFinite(m.at))
     .sort((a, b) => a.at - b.at);
-  const products: MessageCard[] = mentioned.slice(0, 3).map((m) => ({ type: "product", sku: m.sku }));
+  const reasons = new Map(outcomes.flatMap((o) => o.cards.flatMap((card) => (card.type === "product" && card.reason ? [[card.sku, card.reason] as const] : []))));
+  const products: MessageCard[] = mentioned.slice(0, 3).map((m) => {
+    const reason = reasons.get(m.sku);
+    return reason ? { type: "product", sku: m.sku, reason } : { type: "product", sku: m.sku };
+  });
   const commerce = outcomes.flatMap((outcome) => outcome.cards.filter((card) => card.type === "cart" || card.type === "payment"));
   return [...products, ...commerce];
 }
@@ -137,7 +144,7 @@ export async function runAssistant(deps: AssistantDeps, merchantId: string, conv
   let mode: AssistantMode = deps.model ? "ai" : "scripted";
   try {
     const [shop] = await db.select().from(merchants).where(eq(merchants.id, merchantId));
-    const ctx: ToolContext = { db, merchantId, conversation, currency: shopCurrency(shop.baseCurrency) };
+    const ctx: ToolContext = { db, merchantId, conversation, currency: shopCurrency(shop.baseCurrency), reranker: deps.reranker };
     const history = await listMessages(db, merchantId, conversationId, { limit: HISTORY_LIMIT });
     const buyerMessages = history.filter((m) => m.role === "buyer");
     const lastBuyer = buyerMessages[buyerMessages.length - 1];

@@ -1,10 +1,13 @@
 import { z } from "zod";
 import { formatMoney, isCurrency, MoneyError, parseDecimalToMinor, type Currency } from "@/lib/money";
-import type { ProductAttributeValues } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
+import { merchants, type ProductAttributeValues } from "@/lib/db/schema";
 import type { AttributeDefinition } from "./attributes";
 import { PimError } from "./errors";
 import { SKU_PATTERN } from "./product-input";
+import { colourMatches, COLOUR_FAMILIES, normalise, searchTokens, stem, words } from "./search-text";
 import { listAttributes, listProducts, type Availability, type Executor, type ProductSummary } from "./service";
+import { loadSynonymMap, type SynonymMap } from "./synonyms";
 
 /**
  * Product search and detail for buyers: the storefront, chat product cards
@@ -32,6 +35,8 @@ export interface ProductSearch {
   currency?: Currency;
   /** Include products that cannot be bought now. Off by default. */
   includeOutOfStock?: boolean;
+  /** Delivery country (ISO 3166 alpha-2). Outside the shop's countries served, nothing is offered. */
+  destination?: string;
   limit?: number;
 }
 
@@ -73,6 +78,7 @@ const rawSearchSchema = z.object({
   maxPrice: z.union([z.number(), z.string().trim()]).optional(),
   currency: z.string().trim().toUpperCase().optional(),
   includeOutOfStock: z.union([z.boolean(), z.enum(["true", "false", "1", "0"])]).optional(),
+  destination: z.string().trim().toUpperCase().optional(),
   limit: z.union([z.number(), z.string().trim()]).optional(),
 });
 
@@ -114,6 +120,9 @@ export function parseProductSearch(input: Record<string, unknown>, defaultCurren
     else limit = Math.min(n, SEARCH_MAX_LIMIT);
   }
 
+  const destination = raw.destination || undefined;
+  if (destination && !/^[A-Z]{2}$/.test(destination)) errors.push("destination: use a two-letter country code such as US");
+
   if (errors.length) throw new PimError("validation", errors);
   const includeOutOfStock = raw.includeOutOfStock === true || raw.includeOutOfStock === "true" || raw.includeOutOfStock === "1";
   return {
@@ -125,73 +134,16 @@ export function parseProductSearch(input: Record<string, unknown>, defaultCurren
     maxPriceMinor,
     currency,
     includeOutOfStock,
+    destination,
     limit,
   };
 }
 
 // ---------------------------------------------------------------------------
-// Text matching
+// Text matching (shared with the seller's search words, DW-19)
 // ---------------------------------------------------------------------------
 
-const STOPWORDS = new Set(
-  "a an and any are around at be below budget can cheap colour color do does dress dresses for from have i im in is it looking me my need of on or outfit outfits please show size some something than that the to under up want wear with you your".split(" "),
-);
-
-/** A few spellings buyers use for the same garment. */
-const SYNONYMS: Record<string, string> = { sari: "saree", kurti: "kurta", lengha: "lehenga", lehnga: "lehenga", ghagra: "lehenga", gharara: "sharara" };
-
-/** Broad colour words mapped to the shades in a boutique catalogue. */
-const COLOUR_FAMILIES: Record<string, string[]> = {
-  pink: ["pink", "blush", "rose"],
-  red: ["red", "ruby", "maroon", "wine"],
-  blue: ["blue", "navy", "teal"],
-  green: ["green", "emerald", "mint", "sage", "teal"],
-  purple: ["purple", "lavender", "lilac"],
-  yellow: ["yellow", "mustard"],
-  orange: ["orange", "peach"],
-  white: ["white", "ivory", "cream"],
-  gold: ["gold", "champagne"],
-  black: ["black"],
-};
-
-function normalise(value: string): string {
-  return value
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/co-ord/g, "coord")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-}
-
-function stem(word: string): string {
-  const w = SYNONYMS[word] ?? word;
-  if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) return w.slice(0, -1);
-  return w;
-}
-
-function words(value: string): string[] {
-  const n = normalise(value);
-  return n ? n.split(" ").map(stem) : [];
-}
-
-export function searchTokens(q: string | undefined): string[] {
-  if (!q) return [];
-  return [...new Set(normalise(q).split(" ").filter((w) => w && !STOPWORDS.has(w) && !/^\d+$/.test(w)).map(stem))];
-}
-
-/** True when a catalogue colour (e.g. "Dusty Pink") satisfies a requested colour (e.g. "pink"). */
-export function colourMatches(catalogueColour: string, requested: string): boolean {
-  const have = words(catalogueColour);
-  const wanted = words(requested);
-  if (wanted.length === 0) return true;
-  if (wanted.every((w) => have.includes(w))) return true;
-  if (wanted.length === 1) {
-    const family = COLOUR_FAMILIES[wanted[0]];
-    if (family) return have.some((w) => family.includes(w));
-  }
-  return false;
-}
+export { colourMatches, searchTokens } from "./search-text";
 
 function sizeMatches(variantSize: string, requested: string): boolean {
   const v = normalise(variantSize);
@@ -276,26 +228,49 @@ export function toProductDetail(product: ProductSummary, definitions: AttributeD
 // Queries
 // ---------------------------------------------------------------------------
 
-const FIELD_WEIGHTS = { name: 3, category: 3, colours: 2, occasions: 2, other: 1 } as const;
+/**
+ * Weight of a query word found in each field (DW-03, DW-19). A word counts
+ * once, at the best field it appears in.
+ */
+const FIELD_WEIGHTS = { name: 3, category: 3, searchDescription: 2, colours: 2, occasionsStyle: 2, other: 1 } as const;
+/** Added when a requested colour is one the product is listed in. */
+const COLOUR_BONUS = 1;
+/** A match through a search word counts a little less than the buyer's own word in the same field. */
+export const SYNONYM_FACTOR = 0.9;
 
-function scoreProduct(product: ProductSummary, tokens: string[], attributeText: string): number {
+/** A query word and what it may also match: itself, then the seller's expansions as word lists. */
+export type ExpandedToken = string[][];
+
+/** Query words with the shop's search words applied, one level deep. */
+export function expandTokens(tokens: string[], synonyms: SynonymMap): ExpandedToken[] {
+  return tokens.map((t) => [[t], ...(synonyms.get(t) ?? [])]);
+}
+
+function scoreProduct(product: ProductSummary, tokens: ExpandedToken[], attributeText: string, colour: string | undefined): number {
+  const colourWords = new Set([...product.colours, ...product.stock.map((v) => v.colour)].flatMap(words));
   const fields: [number, Set<string>][] = [
     [FIELD_WEIGHTS.name, new Set(words(product.name))],
     [FIELD_WEIGHTS.category, new Set(words(product.category))],
-    [FIELD_WEIGHTS.colours, new Set([...product.colours, ...product.stock.map((v) => v.colour)].flatMap(words))],
-    [FIELD_WEIGHTS.occasions, new Set(product.occasions.flatMap(words))],
-    [FIELD_WEIGHTS.other, new Set(words([product.fabric, product.style, product.description, attributeText].join(" ")))],
+    [FIELD_WEIGHTS.searchDescription, new Set(words(product.searchDescription))],
+    [FIELD_WEIGHTS.colours, colourWords],
+    [FIELD_WEIGHTS.occasionsStyle, new Set([...product.occasions, product.style].flatMap(words))],
+    [FIELD_WEIGHTS.other, new Set(words([product.fabric, product.description, attributeText].join(" ")))],
   ];
   let score = 0;
-  for (const token of tokens) {
+  for (const alternatives of tokens) {
     let best = 0;
-    for (const [weight, set] of fields) if (set.has(token) && weight > best) best = weight;
+    alternatives.forEach((phrase, i) => {
+      const factor = i === 0 ? 1 : SYNONYM_FACTOR;
+      for (const [weight, set] of fields) if (weight * factor > best && phrase.every((w) => set.has(w))) best = weight * factor;
+    });
     if (best === 0) {
-      const family = COLOUR_FAMILIES[token];
-      if (family && [...fields[2][1]].some((w) => family.includes(w))) best = FIELD_WEIGHTS.colours;
+      const family = COLOUR_FAMILIES[alternatives[0][0]];
+      if (family && [...colourWords].some((w) => family.includes(w))) best = FIELD_WEIGHTS.colours;
     }
     score += best;
   }
+  // The bonus only reorders matches; it never makes a product match on its own.
+  if (score > 0 && colour && product.colours.some((c) => colourMatches(c, colour))) score += COLOUR_BONUS;
   return score;
 }
 
@@ -324,17 +299,35 @@ function canSupply(product: ProductSummary, { size, colour, includeOutOfStock }:
 
 const AVAILABILITY_ORDER: Record<Availability, number> = { in_stock: 0, made_to_order: 1, out_of_stock: 2 };
 
-/** Active products matching the filters, best match first. */
-export async function searchProducts(db: Executor, merchantId: string, search: ProductSearch, locale = "en"): Promise<ProductCard[]> {
-  const tokens = searchTokens(search.q);
-  const [products, definitions] = await Promise.all([listProducts(db, merchantId), tokens.length ? listAttributes(db, merchantId) : []]);
-  const limit = Math.min(Math.max(1, search.limit ?? SEARCH_DEFAULT_LIMIT), SEARCH_MAX_LIMIT);
+export interface RankedProducts {
+  /** False when the destination is outside the shop's countries served; nothing is offered then. */
+  delivers: boolean;
+  /** Products passing every hard filter, best lexical match first. */
+  products: ProductSummary[];
+}
+
+/**
+ * The hard filters, then the lexical ranking (DW-03, DW-19). Filters are never
+ * relaxed; with query words, products that match none of them are left out.
+ */
+export async function rankProducts(db: Executor, merchantId: string, search: ProductSearch, locale = "en"): Promise<RankedProducts> {
+  if (search.destination) {
+    const [shop] = await db.select({ countriesServed: merchants.countriesServed }).from(merchants).where(eq(merchants.id, merchantId));
+    if (!shop?.countriesServed.includes(search.destination.toUpperCase())) return { delivers: false, products: [] };
+  }
+  const queryWords = searchTokens(search.q);
+  const [products, definitions, synonyms] = await Promise.all([
+    listProducts(db, merchantId),
+    queryWords.length ? listAttributes(db, merchantId) : [],
+    queryWords.length ? loadSynonymMap(db, merchantId) : (new Map() as SynonymMap),
+  ]);
+  const tokens = expandTokens(queryWords, synonyms);
 
   const scored = products
     .filter((p) => passesFilters(p, search))
     .map((p) => {
       const attributeText = tokens.length ? formatAttributes(p.attributes, definitions, locale).map((a) => a.value).join(" ") : "";
-      return { product: p, score: tokens.length ? scoreProduct(p, tokens, attributeText) : 0 };
+      return { product: p, score: tokens.length ? scoreProduct(p, tokens, attributeText, search.colour) : 0 };
     })
     .filter((s) => tokens.length === 0 || s.score > 0);
 
@@ -345,7 +338,14 @@ export async function searchProducts(db: Executor, merchantId: string, search: P
       a.product.price - b.product.price ||
       a.product.sku.localeCompare(b.product.sku),
   );
-  return scored.slice(0, limit).map((s) => toProductCard(s.product));
+  return { delivers: true, products: scored.map((s) => s.product) };
+}
+
+/** Active products matching the filters, best match first, without AI. */
+export async function searchProducts(db: Executor, merchantId: string, search: ProductSearch, locale = "en"): Promise<ProductCard[]> {
+  const limit = Math.min(Math.max(1, search.limit ?? SEARCH_DEFAULT_LIMIT), SEARCH_MAX_LIMIT);
+  const { products } = await rankProducts(db, merchantId, search, locale);
+  return products.slice(0, limit).map(toProductCard);
 }
 
 /** One active product for buyers, or null when it does not exist or is not for sale. */

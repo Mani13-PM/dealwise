@@ -71,6 +71,13 @@
       "when": 1796481046803,
       "tag": "0009_dw18_search_description",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796482067788,
+      "tag": "0010_dw19_synonyms",
+      "breakpoints": true
     }
   ]
 }

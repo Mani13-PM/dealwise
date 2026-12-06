@@ -11,6 +11,7 @@ import {
 } from "@/lib/pim";
 import { DEMO_MERCHANT_SLUG } from "./constants";
 import { seedDemoBuyers } from "@/lib/buyers/service";
+import { seedDefaultSynonyms } from "@/lib/pim/synonyms";
 import { seedDemoCustomers } from "./customers";
 import { seedCatalogueFixture, type CatalogueSeedOptions } from "./seed-catalogue";
 
@@ -121,6 +122,8 @@ export async function seedDemo(db: Db, opts: CatalogueSeedOptions & { buyerPassw
 
   // PRD default sales rules; a seller's later changes are kept.
   await db.insert(salesPolicies).values({ merchantId }).onConflictDoNothing();
+  // DW-19 search words (saari → saree, …); a seller's own words and edits are kept.
+  await seedDefaultSynonyms(db, merchantId);
   await seedDemoCustomers(db, merchantId, DEMO_MERCHANT.baseCurrency, items);
   const buyers = await seedDemoBuyers(db, merchantId, opts.buyerPassword);
   return { merchantId, catalogue, buyers };
