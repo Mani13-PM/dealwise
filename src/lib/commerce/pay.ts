@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import type { Db } from "@/lib/db/client";
-import { buyerAccounts, conversations, customers, leads, merchants, orderLineItems, orders, productVariants, products } from "@/lib/db/schema";
+import { buyerAccounts, conversations, customers, leads, merchants, orderLineItems, orders, productVariants, products, quotes } from "@/lib/db/schema";
 import type { CheckoutGateway, CheckoutSessionParams } from "@/lib/stripe";
 import type Stripe from "stripe";
 import { getProductVersion } from "@/lib/pim/service";
@@ -10,6 +10,8 @@ import { getSalesPolicy } from "@/lib/rules/policy";
 
 export type OpenPayResult =
   | { kind: "redirect"; url: string; sessionId: string }
+  /** An approved quote's order: its Stripe Payment Link (DW-10). */
+  | { kind: "link"; url: string }
   | { kind: "not_found" | "paid" | "expired" | "unavailable" | "confirming" };
 
 export async function openPayLink(
@@ -30,6 +32,11 @@ export async function openPayLink(
       return { kind: "expired" };
     }
     if (order.status !== "pending_payment") return { kind: "unavailable" };
+    if (order.quoteId) {
+      // The quote's prices were checked when the seller approved it and are fixed in its Payment Link.
+      const [quote] = await tx.select({ status: quotes.status, url: quotes.paymentLinkUrl }).from(quotes).where(and(eq(quotes.merchantId, merchantId), eq(quotes.id, order.quoteId)));
+      return quote?.status === "sent" && quote.url ? { kind: "link", url: quote.url } : { kind: "unavailable" };
+    }
 
     const lines = await tx.select().from(orderLineItems).where(eq(orderLineItems.orderId, order.id)).orderBy(asc(orderLineItems.position));
     if (!lines.length || lines.some((line) => !line.productId || !line.variantId)) return { kind: "unavailable" };

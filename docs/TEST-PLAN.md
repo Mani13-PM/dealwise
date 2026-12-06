@@ -49,9 +49,12 @@ tests, which are not counted, so the overall figure understates them.
 | After DW-13 (422 tests) | 70.0% | 58.6% | 68.2% | 70.5% |
 | After DW-12 (471 tests) | 71.3% | 59.6% | 69.0% | 71.8% |
 | Money, checkout, webhooks, identity, rules (`src/lib/{commerce,stripe,buyers,auth,money,rules}`), after DW-12 | 94.7% | 89.9% | 94.3% | 96.0% |
+| After DW-10 (514 tests) | 72.8% | 61.6% | 69.7% | 73.2% |
+| The same folders plus quotes (`src/lib/quotes`), after DW-10 | 95.4% | 90.3% | 95.4% | 96.7% |
 
-Thresholds sit just under these figures: 71/59/69/71 overall and 94/89/94/95
-for the money and identity folders (raised with DW-12). DW-14's pages added about 400 lines that
+Thresholds sit just under these figures: 72/61/69/73 overall and 95/90/95/96
+for the money, identity and quote folders (raised with DW-10, which added
+`src/lib/quotes` to that group). DW-14's pages added about 400 lines that
 only the browser tests run; its server-action tests brought the overall
 figures back above the floors. Raise them as tests are added; never lower
 them to make a change pass.
@@ -112,7 +115,7 @@ new test fail; the code was restored.
 | DW-09 | Cart and Stripe Checkout | 9 + 1 scripted + 1 browser | Pass | Typecheck, lint, 232 tests, build, 5 browser tests; expiry mutation detected |
 | DW-11 | Stripe webhook and order states | 10 | Pass | PR #3 merged; 242 tests; typecheck, lint, build; signed webhook integration cases; double-payment mutation check failed as expected |
 | DW-12 | Usage meter | 49 + 1 browser | Pass | PR #11 merged; typecheck, lint, 471 tests with coverage, build, 10 browser tests; plan-check and refund-window mutations detected. Sandbox run (test 8; G13, G17, G28) waits for the owner's go-ahead |
-| DW-10 | Quotes, approval, Payment Links | — | Not started | |
+| DW-10 | Quotes, approval, Payment Links | 43 + 1 browser | Pass | Typecheck, lint, 514 tests with coverage (thresholds raised; `src/lib/quotes` joins the money group), build, 11 browser tests; approval re-check and link double-payment mutations detected. Sandbox run of a real Payment Link waits for the owner |
 | DW-14 | Seller inbox | 35 + 1 browser | Pass | PR #7 merged; typecheck, lint, 394 tests with coverage, build, 7 browser tests; cancel mutation detected. Quote approval, usage, WhatsApp delivery and test-chat filter wait for DW-10, DW-12, DW-13, DW-17 |
 | DW-13 | WhatsApp channel | 29 + 2 browser | Pass | PR #9 merged; typecheck, lint, 422 tests with coverage, build, 9 browser tests; signature and seller-reply mutations detected. Payment confirmations on WhatsApp and message templates deferred |
 | DW-17 | Assistant setup page | — | Not started | |
@@ -766,6 +769,70 @@ Notes:
   every Billing page load; rows stay pending in the database until sent.
 - The overview's "Dealwise usage" card now shows the period's usage and links
   to Billing.
+
+## DW-10 Quotes, seller approval and Payment Links
+
+Files: `src/lib/quotes/quotes.integration.test.ts` (PGlite, full demo seed;
+Stripe replaced by `FakeStripe`; link payments sent through the signed DW-11
+webhook), the DW-10 block in `src/lib/agent/agent.integration.test.ts`
+(scripted mode, the `request_quote` tool and a fake Claude),
+`src/lib/stripe/gateway.test.ts` (Payment Link calls against a stubbed Stripe
+client), `src/lib/channels/whatsapp/whatsapp.integration.test.ts` (payment
+lines), `src/app/dashboard/quotes/actions.test.ts` and
+`src/app/dashboard/actions.test.ts` (server actions with fakes), and the
+browser test `e2e/quotes.spec.ts`. No test calls Stripe or uses a key.
+
+| # | Test | Proves | Result |
+| --- | --- | --- | --- |
+| 1 | 20 pieces at 10% becomes a `pending_approval` quote priced by code (lines, subtotal, discount, total, reasons, valid-until), the lead moves to quoted, and the buyer's chat card shows the number, status and pieces but no total | Ticket test 1 | Pass |
+| 2 | A bulk request under the minimum is refused with "Bulk pricing starts at 10 pieces." and saves no quote | Ticket test 2 | Pass |
+| 3 | A discount over the shop's limit or under the minimum price is refused; a request the rules allow is sent back to the bag (`not_needed`) | Rules at proposal | Pass |
+| 4 | Bad input is refused before the rules: no lines, quantity 0 or 501, 21 lines, 91%, a note over 1000 characters, an unknown SKU, an unknown chat | Untrusted input | Pass |
+| 5 | With no lines the bag is quoted; a buyer note marks custom work; only one quote waits per chat (`already_pending`) | Bag quotes; G-one-at-a-time | Pass |
+| 6 | An unserved destination hands the chat to the seller and is stored on the quote | Destination rule | Pass |
+| 7 | Approving makes a `pending_payment` order (number, pay code, pay-by = end of valid-until day, quote id) and one Payment Link: limit 1 payment, order/shop/quote ids in both metadata fields, free-delivery rate, countries served, redirect to the thanks page, quantity-1 lines that add up to the total, key `plink:<order id>`; the chat gets the approval with the `/pay/<code>` card, which opens the link; the quote card now shows the total | Ticket test 3 | Pass |
+| 8–9 | Rejecting sends the neutral line (or the seller's message, trimmed) with no amount, percent or quote number; the lead goes back to qualified (not if it moved on) and the assistant takes the chat back; a second reject is `already_decided` | Ticket test 4; G18 | Pass |
+| 10 | A pending or rejected quote never gets a link (`sendQuoteLink` and `approveQuote` refuse; unknown ids are `not_found`) | Ticket test 5 | Pass |
+| 11 | Approving after the stock ran out is refused with "Only 5 of …" and makes no order or link | Ticket test 6 | Pass |
+| 12 | A product taken off sale before approval is a refusal, not a crash | Fresh check | Pass |
+| 13 | Two approvals at once: one succeeds, the other gets `already_decided`; one order, one link | Edge case | Pass |
+| 14 | A price change since the quote saves the new figures and refuses with `changed`; approving again uses them | Fresh check | Pass |
+| 15 | A Payment Link failure leaves the quote approved with its order and no chat message; the pay link says unavailable; the retry makes one link with the same key; a second retry is refused | Edge case | Pass |
+| 16 | The seller edits quantities, one discount and a private note; stock and the floor still apply, the shop's 30% limit still applies, a refused edit saves nothing, the note is kept when omitted, and a decided quote can't be edited | Edit with approval | Pass |
+| 17 | WhatsApp: the approval is sent with its payment card; a refused, failing or unwired send leaves the seller a note; a web chat never calls WhatsApp | DW-13 delivery; G19 | Pass |
+| 18 | Paying through the link (signed webhook with `payment_link`) marks the order and quote paid, stores the session, takes the stock, adds no double-payment flag; the link is switched off once; a second session on the same link is flagged | Ticket test 7; G15 | Pass |
+| 19 | A link payment whose metadata names another order or shop, or an unknown link, is not applied | Untrusted events | Pass |
+| 20 | After the valid-until date the quote and order expire (not on the day itself), the pay link says expired and the link is switched off; a late payment still marks the quote paid; a cancelled order cancels its quote | Ticket test 8 | Pass |
+| 21 | A link Stripe won't switch off is counted and switched off on the next run | Retry path | Pass |
+| 22 | The Quotes list filters waiting, open and all; the detail view; a quote card from another chat is not shown | Views | Pass |
+| 23–27 | Assistant: without a product code it asks for one (no handoff); a scripted bulk quote shows the quote card and no price, and a second waits; under the minimum, missing details and unknown codes get answers; a custom bag and a 20% discount become quotes, 35% is refused; Claude's `request_quote` makes a quote and a price in its reply is replaced | Tool and scripted mode | Pass |
+| 28 | `request_quote` returns status only (no amounts), refuses unknown fields such as a price, and saves nothing in a test chat | No tool accepts a price | Pass |
+| 29–30 | Real gateway: `paymentLinks.create` with the idempotency key, `update(id, { active: false })`, errors rethrown; `FakeStripe` links honour keys, fail on request and switch off | API shapes | Pass |
+| 31–32 | WhatsApp writes `/pay/<code>` as a full address (absolute URLs unchanged, quote cards add no line) and delivers an approval with it | DW-13 fix | Pass |
+| 33–43 | Actions: session first; approve uses `APP_BASE_URL`, else the request origin, then localhost; "link not created" is reported; refusals become messages (a `changed` refusal refreshes the page); other errors are rethrown; WhatsApp sends keep cards; retry link, reject and edit pass their fields; cancelling an order cancels its quote and switches the link off, and still reports the cancellation if Stripe fails | Wiring | Pass |
+| B1 | Browser: the buyer asks for 20 pieces of LG-130 and sees the quote card with no price; the seller, 390 px wide, opens it from the overview, sees the reason and $5,200.00, approves with a full-width button, the page says it was sent, and the buyer's chat gets the approval and the pay link; nothing overflows | Ticket journey 2 on a phone | Pass |
+
+Mutation checks: skipping approval's fresh rules check turns test 10 red;
+flagging every link payment as a double payment turns test 17 red. Both were
+restored.
+
+Deferred:
+
+- Ticket test 7 against the sandbox (a real Payment Link paid with a test
+  card) belongs to the owner-approved sandbox run.
+- Editing which products are on a quote (the seller changes quantities and the
+  discount; the buyer asks again for other products).
+- A WhatsApp template for "quote ready" outside the 24-hour window (G19).
+
+Notes:
+
+- G9: one Stripe line per order line with inline `price_data`, not separate
+  Price objects; see ARCHITECTURE "API decisions".
+- Approval checks the rules and stock again against the current catalogue and
+  refreshes the valid-until date to today plus the shop's validity days. If
+  any price changed, the new figures are saved and the seller approves again.
+- Quote orders keep using `/pay/<code>`; while the quote is sent it redirects
+  to the Payment Link.
 
 ## DW-13 WhatsApp channel
 

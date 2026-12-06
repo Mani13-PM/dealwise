@@ -1,7 +1,7 @@
 # Handoff: where the build stands
 
 Written 5 Dec 2026 when the build moved to Claude Code on the owner's PC.
-Update this file at the end of each ticket. Last updated 6 Dec 2026, DW-18, DW-19, DW-14, DW-13 and DW-12 merged into `feat/dw-20-buyer-accounts`; deployment is deferred pending owner approval.
+Update this file at the end of each ticket. Last updated 6 Dec 2026, DW-18, DW-19, DW-14, DW-13 and DW-12 merged into `feat/dw-20-buyer-accounts`, and DW-10 built on its branch; deployment is deferred pending owner approval.
 
 ## State
 
@@ -18,6 +18,7 @@ Update this file at the end of each ticket. Last updated 6 Dec 2026, DW-18, DW-1
 | DW-13 WhatsApp | `feat/dw-13-whatsapp` | **Done; PR #9 merged** into `feat/dw-20-buyer-accounts` as `c2815cb`; 29 tests + 2 browser tests; no migration; 422 tests with coverage, build and 9 browser tests pass; not deployed. Seller replies now send on WhatsApp. Built ahead of DW-12 and DW-10 at the owner's request (6 Dec 2026) |
 | DW-14 Seller dashboard | `feat/dw-14-dashboard` | **Done; PR #7 merged** into `feat/dw-20-buyer-accounts` as `379f148`; 35 tests + 1 browser test; migration `0011_dw14_inbox`; 394 tests with coverage, build and 7 browser tests pass; not deployed. Quote approval (DW-10), usage (DW-12), WhatsApp sending (DW-13) and the test-chat filter (DW-17) are marked hooks. Built ahead of order at the owner's request (5 Dec 2026) |
 | DW-12 Usage meter and seller plan | `feat/dw-12-usage-billing` | **Done; PR #11 merged** into `feat/dw-20-buyer-accounts` as `b0853e2`; 49 tests + 1 browser test; migration `0012_dw12_billing` (new `billing_accounts` table); 471 tests with coverage (thresholds raised), build and 10 browser tests pass; not deployed. Fills DW-14's usage hook. The sandbox run (ticket test 8; G13, G17, G28) needs the owner's go-ahead |
+| DW-10 Quotes, approval, Payment Links | `feat/dw-10-quotes-approval` | **Done on its branch**, from `52cbf13`; 43 tests + 1 browser test; migration `0013_dw10_quotes` (new `quotes` and `quote_line_items` tables; `orders.quote_id` and `orders.stripe_payment_link_id`); 514 tests with coverage (thresholds raised), build and 11 browser tests pass; not deployed. Fills DW-14's quote hook. Run `pnpm db:migrate` against Neon after merging |
 | DW-18 Catalogue of 50 | `feat/dw-18-catalogue-50` | **Done; PR #5 merged** into `feat/dw-20-buyer-accounts` as `5f5ffeb`; 29 tests; migration `0009_dw18_search_description`; 321 tests with coverage, build and 5 browser tests pass. Built ahead of the documented order at the owner's request (5 Dec 2026) |
 | DW-19 Smarter search | `feat/dw-19-smart-search` | **Done; PR #6 merged** into `feat/dw-20-buyer-accounts` as `ca879f5`; 37 tests + 1 browser test; migration `0010_dw19_synonyms`; 359 tests with coverage, build and 6 browser tests pass; not deployed. Built ahead of order at the owner's request (5 Dec 2026) |
 
@@ -146,8 +147,9 @@ lookup key `dealwise_order_paid_day` ($0.50, daily). `pnpm stripe:setup`
 
 `src/lib/agent`: `runAssistant(deps, merchantId, conversationId, triggerSeq)`.
 No `ANTHROPIC_API_KEY` → scripted mode (the key is empty in `.env` today).
-Tools are in `tools.ts`; DW-09 adds the cart tools and DW-10 adds
-`request_quote` there (until then, buying and quotes hand off to the seller). The reply guard is `guard.ts`. Tests use a
+Tools are in `tools.ts`; DW-09 added the cart tools and DW-10
+`request_quote` (bulk, custom and better-price requests become quotes; the
+handoff tool is for "talk to a person" and things the assistant can't do). The reply guard is `guard.ts`. Tests use a
 fake model client (`agent.integration.test.ts`), never the network.
 
 ## How the shop and chat work (DW-08)
@@ -218,6 +220,28 @@ period, the upcoming and last invoice, a payment warning, recent usage and,
 for the demo, **Advance demo clock**. The overview's usage card uses
 `usageThisPeriod`.
 
+## How quotes work (DW-10)
+
+`src/lib/quotes/service.ts`. The assistant's `request_quote` tool calls
+`createQuote`: lines from the tool or the buyer's bag, priced and checked by
+the rules engine; a refusal returns the reason, a deal the rules allow goes
+back to the bag (`not_needed`), and only one quote per chat waits at a time.
+The buyer sees the quote card (number, status, pieces; no price until
+approved). The seller works on `/dashboard/quotes` (list) and
+`/dashboard/quotes/<id>`: `editQuote` (quantities, one discount, a private
+note; the rules run again with the seller's approval, so stock and the floor
+still apply), `approveQuote` (fresh check against the current catalogue and
+stock; if prices changed, the new figures are saved and the seller approves
+again; then the order and the Payment Link, made outside the transaction) and
+`rejectQuote` (the seller's message or a neutral line, never the terms; the
+assistant takes the chat back). If Stripe fails, the quote stays approved and
+**Send payment link** retries with the same idempotency key. The buyer gets
+the shop's `/pay/<code>` link, which redirects to the Payment Link; on
+WhatsApp it is sent as a full address. The DW-11 webhook matches link
+payments by `orders.stripe_payment_link_id` and marks the quote paid.
+`expireQuotes` and `deactivateClosedLinks` run on the Quotes pages, after
+each Stripe webhook and when the seller cancels a quote's order.
+
 ## How WhatsApp works (DW-13)
 
 `src/lib/channels/whatsapp`: `handleWebhook` checks Meta's signature over the
@@ -257,8 +281,9 @@ confirmations on WhatsApp, and templates (G19).
 - DW-18 (0009), DW-19 (0010) and DW-14 (0011) were built ahead of order and
   are merged into `feat/dw-20-buyer-accounts`. DW-13 (no migration, PR #9) is
   merged too and fills DW-14's WhatsApp hook. DW-12 takes migration 0012
-  and fills the usage hook. Tickets still to build (DW-10, DW-17, DW-15)
-  take migration 0013 onwards and should fill DW-14's remaining marked hooks.
+  and fills the usage hook; DW-10 takes 0013 and fills the quote hook.
+  Tickets still to build (DW-17, DW-15) take migration 0014 onwards; DW-17
+  fills the last marked hook (the test-chat filter).
 - DW-18 used port 3100 and DW-14 used 3120; this session's browser tests use
   `E2E_PORT=3110`. A timed-out test is rerun once before counting it as failed.
 - DW-18 changes `seedDemo` options; the agreed merged signature is

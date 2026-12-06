@@ -17,6 +17,8 @@ function stubStripe(overrides: {
   expire?: () => Promise<unknown>;
   retrieve?: () => Promise<unknown>;
   rates?: { id: string; metadata: Record<string, string> }[];
+  createLink?: () => Promise<unknown>;
+  updateLink?: () => Promise<unknown>;
 } = {}) {
   const rates = overrides.rates ?? [];
   const client = {
@@ -26,6 +28,10 @@ function stubStripe(overrides: {
         expire: vi.fn(overrides.expire ?? (async () => ({}))),
         retrieve: vi.fn(overrides.retrieve ?? (async () => ({ status: "open" }))),
       },
+    },
+    paymentLinks: {
+      create: vi.fn(overrides.createLink ?? (async () => ({ id: "plink_1", url: "https://buy.stripe.com/test_1" }))),
+      update: vi.fn(overrides.updateLink ?? (async () => ({ id: "plink_1", active: false }))),
     },
     shippingRates: {
       list: vi.fn(() => (async function* () {
@@ -119,6 +125,18 @@ describe("StripeCheckoutGateway", () => {
     expect(client.shippingRates.list).toHaveBeenCalledTimes(1);
   });
 
+  it("creates a Payment Link with the idempotency key and switches one off (DW-10)", async () => {
+    const { client, gateway } = stubStripe();
+    const params = { line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: 1000, product_data: { name: "Kurta × 20" } } }] };
+    expect(await gateway.createPaymentLink(params, "plink:order-1")).toEqual({ id: "plink_1", url: "https://buy.stripe.com/test_1" });
+    expect(client.paymentLinks.create).toHaveBeenCalledWith(params, { idempotencyKey: "plink:order-1" });
+    await gateway.deactivatePaymentLink("plink_1");
+    expect(client.paymentLinks.update).toHaveBeenCalledWith("plink_1", { active: false });
+
+    const outage = stubStripe({ createLink: async () => { throw new Stripe.errors.StripeAPIError({ message: "Stripe is down", type: "api_error" }); } });
+    await expect(outage.gateway.createPaymentLink(params, "plink:order-2")).rejects.toBeInstanceOf(Stripe.errors.StripeAPIError);
+  });
+
   it("asks for stripe:setup when there is no free-delivery rate", async () => {
     const { gateway } = stubStripe({ rates: [{ id: "shr_other", metadata: { dealwise: "something_else" } }] });
     await expect(gateway.freeShippingRateId()).rejects.toThrow(/pnpm stripe:setup/);
@@ -143,5 +161,27 @@ describe("FakeStripe", () => {
     expect(await fake.expireCheckoutSession(first.id)).toBe("expired");
     expect(await fake.expireCheckoutSession(first.id)).toBe("already_expired");
     expect(fake.expired).toEqual([first.id]);
+  });
+
+  it("records Payment Links, honours idempotency keys, fails on request and switches links off", async () => {
+    const fake = new FakeStripe();
+    const params = { line_items: [], after_completion: { type: "redirect" as const, redirect: { url: "https://shop.example/pay/X/thanks" } } };
+    const first = await fake.createPaymentLink(params, "plink:a");
+    expect(first).toEqual({ id: expect.stringMatching(/^plink_mock_[0-9a-f]{16}$/), url: "https://shop.example/pay/X/thanks" });
+    expect(await fake.createPaymentLink(params, "plink:a")).toEqual(first);
+    const second = await fake.createPaymentLink({ line_items: [] }, "plink:b");
+    expect(second.url).toBe("/");
+    expect(second.id).not.toBe(first.id);
+    expect(fake.links.map((l) => l.active)).toEqual([true, true]);
+
+    await fake.deactivatePaymentLink(first.id);
+    expect(fake.links[0].active).toBe(false);
+    await expect(fake.deactivatePaymentLink("plink_unknown")).rejects.toThrow(/No such payment link/);
+
+    fake.failLinks.push(new Error("down"), new Error("still down"));
+    await expect(fake.createPaymentLink(params, "plink:c")).rejects.toThrow("down");
+    await expect(fake.deactivatePaymentLink(second.id)).rejects.toThrow("still down");
+    expect(fake.links).toHaveLength(2);
+    expect(fake.links[1].active).toBe(true);
   });
 });

@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { getDb } from "@/lib/db/client";
-import { billingGateway } from "@/lib/stripe";
+import { deactivateClosedLinks } from "@/lib/quotes";
+import { billingGateway, shopCheckoutGateway } from "@/lib/stripe";
 import { flushAllPendingUsage } from "@/lib/stripe/billing";
 import { receiveStripeWebhook } from "@/lib/stripe/webhook";
 
@@ -19,6 +20,13 @@ export async function POST(request: Request): Promise<Response> {
         await flushAllPendingUsage(db, billingGateway());
       } catch {
         // A key problem in test mode: the rows stay pending and the Billing page shows the error.
+      }
+      // Paid, expired and cancelled quotes keep their Payment Link until it is switched off here
+      // or on the next Quotes page load (DW-10). A link is limited to one payment anyway.
+      try {
+        await deactivateClosedLinks(db, shopCheckoutGateway());
+      } catch {
+        // Left for the next run: the quote has no linkDeactivatedAt yet.
       }
     });
   }

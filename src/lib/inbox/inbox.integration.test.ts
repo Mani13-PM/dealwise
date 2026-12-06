@@ -370,7 +370,7 @@ describe("DW-14 orders: list and cancel", () => {
 
     const o = await overview(handle.db, shopId);
     expect(o.flaggedOrders).toBe(1);
-    expect(o.pendingQuotes).toBeNull();
+    expect(o.pendingQuotes).toBe(0);
     expect(o.usageThisPeriod).toBeNull();
   });
 });
