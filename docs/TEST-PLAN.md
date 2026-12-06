@@ -111,12 +111,12 @@ new test fail; the code was restored.
 | DW-11 | Stripe webhook and order states | 10 | Pass | PR #3 merged; 242 tests; typecheck, lint, build; signed webhook integration cases; double-payment mutation check failed as expected |
 | DW-12 | Usage meter | — | Not started | |
 | DW-10 | Quotes, approval, Payment Links | — | Not started | |
-| DW-14 | Seller inbox | 35 + 1 browser | Pass | Stacked on DW-19; typecheck, lint, 394 tests with coverage, build, 7 browser tests; cancel mutation detected. Quote approval, usage, WhatsApp delivery and test-chat filter wait for DW-10, DW-12, DW-13, DW-17 |
+| DW-14 | Seller inbox | 35 + 1 browser | Pass | PR #7 merged; typecheck, lint, 394 tests with coverage, build, 7 browser tests; cancel mutation detected. Quote approval, usage, WhatsApp delivery and test-chat filter wait for DW-10, DW-12, DW-13, DW-17 |
 | DW-13 | WhatsApp channel | 18 | Branch pass, not integrated | Branch test plan records pass; based on DW-07 and must be rebased after DW-10 |
 | DW-17 | Assistant setup page | — | Not started | |
 | DW-15 | Settings and encrypted keys | — | Not started | |
-| DW-18 | 50-product catalogue | 29 | Pass | Rebased onto the integration branch; typecheck, lint, 321 tests with coverage, build, 5 browser tests; two mutations detected |
-| DW-19 | Smarter search | 37 + 1 browser | Pass | Stacked on DW-18; typecheck, lint, 359 tests with coverage, build, 6 browser tests; three mutations detected |
+| DW-18 | 50-product catalogue | 29 | Pass | PR #5 merged; typecheck, lint, 321 tests with coverage, build, 5 browser tests; two mutations detected |
+| DW-19 | Smarter search | 37 + 1 browser | Pass | PR #6 merged; typecheck, lint, 359 tests with coverage, build, 6 browser tests; three mutations detected |
 | DW-16 | Acceptance tests | — | Not started | |
 
 Rows are in build order (see [TICKETS.md](TICKETS.md)).
