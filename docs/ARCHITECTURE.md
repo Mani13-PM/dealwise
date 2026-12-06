@@ -218,9 +218,49 @@ already finalised invoice is not corrected by Stripe.
     the identifier); whether a period may total below zero (G13); and an
     Indian test card on a USD subscription (G17).
 
+- Stripe Payment Links for approved quotes (DW-10, `src/lib/quotes/service.ts`
+  and `src/lib/stripe/gateway.ts`), on the pinned API version
+  `2026-11-18.endive` (SDK 23.2.0). Parameters were taken from the SDK's
+  types (`resources/PaymentLinks.d.ts`) and Stripe's
+  [Payment Links API](https://docs.stripe.com/api/payment-link/create):
+  - `paymentLinks.create` with idempotency key `plink:<order id>`, so the
+    "Send payment link" retry after a failure never makes a second link.
+  - `line_items[]` use inline `price_data { currency, unit_amount,
+    product_data { name } }` with `quantity: 1`: one line per order line,
+    priced at our line total and named "<name> · <size> · <colour> × <qty>",
+    so Stripe's total equals ours. This replaces the pseudocode's separate
+    Price objects (G9): no extra API calls and no Prices left behind. Up to 20
+    line items, matching the 20-line quote limit.
+  - `restrictions.completed_sessions.limit: 1` (one payment per link),
+    `shipping_address_collection.allowed_countries` from the shop's countries
+    served, `shipping_options: [{ shipping_rate }]` with the free-delivery rate
+    from `stripe:setup`, `after_completion { type: "redirect", redirect { url:
+    <origin>/pay/<code>/thanks } }` and an `inactive_message`.
+  - `metadata` and `payment_intent_data.metadata` are both `{ order_id,
+    merchant_id, quote_id }`. Stripe copies a link's `metadata` to the
+    Checkout Sessions it creates (G15).
+  - The webhook matches a session to its order by `session.payment_link`
+    (stored on the order as `stripe_payment_link_id`, unique), and refuses
+    the match if the session's metadata names another order or shop. The
+    link's first completed session is the expected one, so it isn't flagged
+    as a double payment; it is stored as the order's Checkout Session.
+  - Links are switched off with `paymentLinks.update(id, { active: false })`
+    for paid, expired and cancelled quotes. This runs after each Stripe
+    webhook (`after()`, best effort), on each Quotes page load and when the
+    seller cancels the order; a failure is retried on the next run
+    (`link_deactivated_at` stays empty). The one-payment restriction closes a
+    link anyway, so this mostly matters for expiry.
+  - The buyer is sent the shop's own `/pay/<code>` link, which redirects to
+    the Payment Link while the quote is sent and the order is unpaid. Chat
+    cards, WhatsApp and the thanks page work the same as for Checkout.
+  - Mock mode (`FakeStripe`): link ids are `plink_mock_<random>`, because the
+    database id is unique and a restarted mock server must not reuse one; the
+    mock link URL is the thanks page.
+
 ## API notes to check before coding
 
 - Stripe API version of the organisers' sandbox, especially the invoice
   preview call used for the upcoming Dealwise invoice.
 - Adaptive Pricing availability for the sandbox's country.
-- Payment Link `restrictions.completed_sessions.limit` for one-time quote links.
+- Payment Link `restrictions.completed_sessions.limit` for one-time quote
+  links: in the SDK types and used by DW-10; to confirm in the sandbox run.

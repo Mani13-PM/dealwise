@@ -52,7 +52,7 @@ interface CartContext {
 
 const utcDate = (date: Date) => date.toISOString().slice(0, 10);
 
-function randomPayCode(): string {
+export function randomPayCode(): string {
   const bytes = randomBytes(8);
   let bits = 0;
   let value = 0;
@@ -112,12 +112,41 @@ async function catalogueFor(db: Executor, merchantId: string): Promise<Map<strin
   return new Map((await listProducts(db, merchantId, { includeInactive: true })).map((product) => [product.sku, product]));
 }
 
+/** A line to price: the product SKU, the exact variant, the quantity and the discount asked for. */
+export interface RequestedLine {
+  sku: string;
+  size: string;
+  colour: string;
+  quantity: number;
+  discountBps: number;
+}
+
+/** What else the buyer asked for, passed to the rules engine as-is. */
+export interface DealFlags {
+  now?: Date;
+  bulkRequest?: boolean;
+  specialPrice?: boolean;
+  custom?: boolean;
+  sellerApproved?: boolean;
+  /** Warn when delivery would be later than the lead's needed-by date (quotes). */
+  checkNeededBy?: boolean;
+}
+
+/**
+ * Prices lines from the current catalogue and checks them against the shop's
+ * rules for this conversation's buyer (customer type, destination). Unknown
+ * products or variants are a CartError. Shared by the cart and quotes (DW-10).
+ */
+export async function evaluateRequest(db: Executor, merchantId: string, conversation: { id: string; customerId: string | null }, requested: RequestedLine[], opts: DealFlags = {}): Promise<DealDecision> {
+  return evaluateLines(db, merchantId, { conversationId: conversation.id, conversation: { customerId: conversation.customerId } }, requested, opts);
+}
+
 async function evaluateLines(
   db: Executor,
   merchantId: string,
-  context: CartContext,
-  requested: { sku: string; size: string; colour: string; quantity: number; discountBps: number }[],
-  opts: { now?: Date; bulkRequest?: boolean } = {},
+  context: { conversationId: string; conversation: { customerId: string | null } },
+  requested: RequestedLine[],
+  opts: DealFlags = {},
 ): Promise<DealDecision> {
   const policy = await getSalesPolicy(db, merchantId);
   const catalogue = await catalogueFor(db, merchantId);
@@ -153,6 +182,10 @@ async function evaluateLines(
     countriesServed: policy.countriesServed,
     today: utcDate(opts.now ?? new Date()),
     bulkRequest: opts.bulkRequest,
+    specialPrice: opts.specialPrice,
+    custom: opts.custom,
+    sellerApproved: opts.sellerApproved,
+    neededBy: opts.checkNeededBy ? lead?.details.neededBy : undefined,
   });
 }
 

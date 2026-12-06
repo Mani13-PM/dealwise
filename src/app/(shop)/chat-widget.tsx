@@ -28,6 +28,18 @@ function Card({ card }: { card: ChatCard }) {
       </a>
     );
   }
+  if (card.type === "quote") {
+    return (
+      <div data-testid="chat-quote-card" className="flex flex-col gap-0.5 rounded-xl border border-[#EDE6DC] bg-white p-3 text-[#1E1A17]">
+        <span className="text-sm font-semibold">Quote {card.number}</span>
+        <span className="text-xs text-[#4A433D]">
+          {card.itemCount} {card.itemCount === 1 ? "piece" : "pieces"}
+          {card.totalFormatted ? ` · ${card.totalFormatted}` : ""}
+        </span>
+        <span className="text-xs text-[#4A433D]" data-testid="chat-quote-status">{card.statusLabel}</span>
+      </div>
+    );
+  }
   if (card.type === "cart") {
     return (
       <Link href={card.href} className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#7A1F2B] bg-white px-4 text-sm font-semibold text-[#7A1F2B] no-underline">

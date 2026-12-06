@@ -5,10 +5,11 @@ import type { SearchReranker } from "@/lib/pim/smart-search";
 import { BUYER_COOKIE, cookieFrom, readBuyerSession, type BuyerSession } from "@/lib/buyers";
 import { appendMessage, getOrCreateConversation, linkCustomer, listMessages, type Message } from "@/lib/conversations";
 import type { Db } from "@/lib/db/client";
-import { conversations, messages, orderLineItems, orders, type MessageCard } from "@/lib/db/schema";
+import { conversations, messages, orderLineItems, orders, quoteLineItems, quotes, type MessageCard } from "@/lib/db/schema";
 import { jsonError, json } from "@/lib/http/json";
 import { formatMoney, isCurrency } from "@/lib/money";
 import { listProducts, sanitiseReason, toProductCard } from "@/lib/pim";
+import { BUYER_QUOTE_STATUS } from "@/lib/quotes";
 import { newVisitorId, readVisitorId, signVisitorId, visitorCookieFrom, visitorCookieHeader } from "./visitor";
 
 /**
@@ -38,7 +39,9 @@ export interface ChatContext {
 export type ChatCard =
   | { type: "product"; sku: string; name: string; priceFormatted: string; imageUrl: string | null; href: string; reason?: string }
   | { type: "payment"; href: string }
-  | { type: "cart"; href: string; totalFormatted: string; itemCount: number };
+  | { type: "cart"; href: string; totalFormatted: string; itemCount: number }
+  /** A quote: the total only once the seller has approved it (DW-10). */
+  | { type: "quote"; number: string; status: string; statusLabel: string; itemCount: number; totalFormatted: string | null };
 
 export interface ChatMessage {
   seq: number;
@@ -101,7 +104,27 @@ export async function toChatMessages(db: Db, merchantId: string, rows: Message[]
       if (isCurrency(order.currency)) carts.set(order.id, { type: "cart", href: "/bag", totalFormatted: formatMoney(order.total, order.currency, "en-US"), itemCount: lines.reduce((sum, line) => sum + line.quantity, 0) });
     }
   }
-  const resolve = (card: MessageCard): ChatCard | null => {
+  const quoteIds = [...new Set(rows.flatMap((m) => m.cards.flatMap((card) => (card.type === "quote" ? [card.quoteId] : []))))];
+  const quoteCards = new Map<string, { conversationId: string; card: ChatCard }>();
+  if (quoteIds.length) {
+    const quoteRows = await db.select().from(quotes).where(and(eq(quotes.merchantId, merchantId), inArray(quotes.id, quoteIds)));
+    const quoteLines = quoteRows.length ? await db.select().from(quoteLineItems).where(inArray(quoteLineItems.quoteId, quoteRows.map((q) => q.id))) : [];
+    for (const quote of quoteRows) {
+      const priced = quote.status === "approved" || quote.status === "sent" || quote.status === "paid";
+      quoteCards.set(quote.id, {
+        conversationId: quote.conversationId,
+        card: {
+          type: "quote",
+          number: quote.number,
+          status: quote.status,
+          statusLabel: BUYER_QUOTE_STATUS[quote.status],
+          itemCount: quoteLines.filter((line) => line.quoteId === quote.id).reduce((sum, line) => sum + line.quantity, 0),
+          totalFormatted: priced && isCurrency(quote.currency) ? formatMoney(quote.total, quote.currency, "en-US") : null,
+        },
+      });
+    }
+  }
+  const resolve = (card: MessageCard, conversationId: string): ChatCard | null => {
     if (card.type === "product") {
       const p = products.get(card.sku);
       if (!p) return null;
@@ -110,13 +133,17 @@ export async function toChatMessages(db: Db, merchantId: string, rows: Message[]
     }
     if (card.type === "payment") return isPayLink(card.url) ? { type: "payment", href: card.url } : null;
     if (card.type === "cart") return carts.get(card.orderId) ?? null;
+    if (card.type === "quote") {
+      const quote = quoteCards.get(card.quoteId);
+      return quote && quote.conversationId === conversationId ? quote.card : null;
+    }
     return null;
   };
   return rows.map((m) => ({
     seq: m.seq,
     role: m.role,
     text: m.text,
-    cards: m.cards.map(resolve).filter((c): c is ChatCard => c !== null),
+    cards: m.cards.map((card) => resolve(card, m.conversationId)).filter((c): c is ChatCard => c !== null),
     createdAt: m.createdAt.toISOString(),
   }));
 }

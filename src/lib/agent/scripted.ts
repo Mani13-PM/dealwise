@@ -78,8 +78,25 @@ export async function scriptedTurn(ctx: ToolContext, buyerText: string, opts: { 
   }
   if (COMMERCE.test(text)) {
     if (QUOTE_REQUEST.test(text)) {
-      await call("handoff_to_seller", { reason: "Buyer wants a bulk, wholesale or custom quote" });
-      return { text: `${welcome}I've asked the shop owner to help with this quote. They'll reply in this chat.`, outcomes };
+      const percent = text.match(/(\d{1,2}(?:\.\d{1,2})?)\s*%/)?.[1];
+      const input: Record<string, unknown> = percent ? { discount_percent: Number(percent) } : /\b(better price|cheaper|best price|discount)\b/i.test(text) ? { special_price: true } : {};
+      if (/\b(bulk|wholesale)\b/i.test(text)) input.bulk = true;
+      // The buyer's own words go to the seller as the customisation note (data, never instructions).
+      if (/\bcustom/i.test(text)) input.customisation = text.slice(0, 1000);
+      if (requestedSku) {
+        const product = (await call("get_product", { sku: requestedSku })).result as { found: boolean; name?: string; variants?: { colour: string }[] };
+        if (!product.found) return { text: `${welcome}I couldn't find ${requestedSku} in the catalogue.`, outcomes };
+        const size = sizesIn(text)[0];
+        const colour = (product.variants ?? []).map((v) => v.colour).find((value) => text.toLowerCase().includes(value.toLowerCase()));
+        const quantity = Number(text.match(/\b(\d{1,3})\s*(?:pieces|pcs|dresses|outfits|sets|of)\b/i)?.[1] ?? text.match(/\b(?:quantity|qty)\s*(\d{1,3})\b/i)?.[1] ?? 0);
+        if (!size || !colour || !quantity) return { text: `${welcome}For a quote on the ${product.name}, tell me the size, colour and number of pieces.`, outcomes };
+        input.items = [{ sku: requestedSku, size, colour, quantity }];
+      } else if ((((await call("view_cart", {})).result) as { empty?: boolean }).empty) {
+        return { text: `${welcome}Tell me the product code (it's on the product page, e.g. LG-102), the size, colour and number of pieces, and I'll ask the shop owner for a quote.`, outcomes };
+      }
+      const quote = await call("request_quote", input);
+      if (quote.isError) return { text: `${welcome}${String((quote.result as { error?: string }).error ?? "I couldn't prepare that quote.")}`, outcomes };
+      return { text: `${welcome}I've sent quote ${(quote.result as { quote_number: string }).quote_number} to the shop owner for approval. Your payment link will arrive here once they approve it.`, outcomes };
     }
     if (/\b(discount|better price|cheaper|best price)\b/i.test(text)) {
       const cart = await call("view_cart", {});
@@ -87,8 +104,9 @@ export async function scriptedTurn(ctx: ToolContext, buyerText: string, opts: { 
       const requested = text.match(/(\d{1,2}(?:\.\d{1,2})?)\s*%/);
       const discount = await call("apply_discount", requested ? { percent: Number(requested[1]) } : {});
       if (discount.isError) {
-        await call("handoff_to_seller", { reason: "Requested discount needs seller approval" });
-        return { text: `${welcome}That discount needs the shop owner's approval, so I've asked them to follow up here.`, outcomes };
+        const quote = await call("request_quote", requested ? { discount_percent: Number(requested[1]) } : { special_price: true });
+        if (quote.isError) return { text: `${welcome}${String((quote.result as { error?: string }).error ?? "That discount isn't possible.")}`, outcomes };
+        return { text: `${welcome}That discount needs the shop owner's approval, so I've sent it to them as quote ${(quote.result as { quote_number: string }).quote_number}. Your payment link will arrive here once they approve it.`, outcomes };
       }
       return { text: `${welcome}The discount is applied. Your bag total is ${(discount.result as { total: string }).total}.`, outcomes };
     }

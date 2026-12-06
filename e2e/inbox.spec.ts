@@ -20,7 +20,7 @@ test.describe("DW-14 seller inbox on a phone", () => {
     await seller.getByLabel("Password").fill("e2e-demo-password");
     await seller.getByRole("button", { name: /sign in/i }).click();
     await expect(seller.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
-    await expect(seller.getByText("Arrives with quotes (DW-10)")).toBeVisible();
+    await expect(seller.getByRole("link", { name: /Quotes to approve/ })).toBeVisible();
 
     await seller.getByRole("link", { name: "Inbox", exact: true }).click();
     // Newest first: the buyer's chat is the top row. It shows the latest message, the assistant's answer.

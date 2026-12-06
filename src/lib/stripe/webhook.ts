@@ -6,6 +6,7 @@ import { conversations, leads, orderLineItems, orders, productVariants, products
 import { appendMessage, setLeadStage } from "@/lib/conversations";
 import { promoteAfterPurchase } from "@/lib/crm";
 import type { Tx } from "@/lib/pim/service";
+import { markQuotePaid } from "@/lib/quotes";
 import { onInvoiceEvent, onPlanCheckout, onSubscriptionEvent } from "./billing";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -107,6 +108,15 @@ function orderIdFromSession(session: Stripe.Checkout.Session): string | null {
 }
 
 async function findSessionOrder(tx: Tx, session: Stripe.Checkout.Session) {
+  // A quote's Payment Link (DW-10): the link id is the match (G15); metadata must agree if present.
+  const linkId = typeof session.payment_link === "string" ? session.payment_link : session.payment_link?.id ?? null;
+  if (linkId) {
+    const [order] = await tx.select().from(orders).where(eq(orders.stripePaymentLinkId, linkId));
+    if (!order) return null;
+    if (session.metadata?.merchant_id && session.metadata.merchant_id !== order.merchantId) return null;
+    if (session.metadata?.order_id && session.metadata.order_id !== order.id) return null;
+    return order;
+  }
   const orderId = orderIdFromSession(session);
   const merchantId = session.metadata?.merchant_id;
   if (!orderId || !merchantId || !UUID.test(merchantId)) return null;
@@ -122,6 +132,8 @@ async function markPaid(tx: Tx, session: Stripe.Checkout.Session): Promise<boole
   if (!locked) return false;
 
   const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id ?? null;
+  // Paid through the quote's Payment Link: its first completed session is the expected one.
+  const viaLink = Boolean(locked.stripePaymentLinkId) && session.payment_link !== null && session.payment_link !== undefined;
   if (locked.status === "paid" || locked.status === "refunded") {
     if ((paymentIntentId && locked.stripePaymentIntentId !== paymentIntentId) || locked.stripeCheckoutSessionId !== session.id) await addOrderFlag(tx, locked.merchantId, locked.id, "double_payment");
     return true;
@@ -130,7 +142,7 @@ async function markPaid(tx: Tx, session: Stripe.Checkout.Session): Promise<boole
   const lines = await tx.select().from(orderLineItems).where(eq(orderLineItems.orderId, locked.id)).orderBy(orderLineItems.variantId);
   if (lines.length === 0) return false;
   const flags = new Set(locked.flags);
-  if (locked.stripeCheckoutSessionId !== session.id) flags.add("double_payment");
+  if (locked.stripeCheckoutSessionId !== session.id && !(viaLink && !locked.stripeCheckoutSessionId)) flags.add("double_payment");
 
   for (const line of lines) {
     if (!line.variantId || !line.productId) {
@@ -155,6 +167,7 @@ async function markPaid(tx: Tx, session: Stripe.Checkout.Session): Promise<boole
     status: "paid",
     paidAt: new Date(),
     stripePaymentIntentId: paymentIntentId,
+    ...(viaLink ? { stripeCheckoutSessionId: session.id } : {}),
     presentmentCurrency: session.currency.toLowerCase(),
     presentmentTotal: session.amount_total,
     shipCountry: session.collected_information?.shipping_details?.address?.country ?? null,
@@ -162,6 +175,7 @@ async function markPaid(tx: Tx, session: Stripe.Checkout.Session): Promise<boole
     updatedAt: new Date(),
   }).where(and(eq(orders.id, locked.id), eq(orders.merchantId, locked.merchantId)));
 
+  if (locked.quoteId) await markQuotePaid(tx, locked.quoteId);
   if (locked.customerId) await promoteAfterPurchase(tx, locked.merchantId, locked.customerId);
   if (locked.conversationId) {
     const [conversation] = await tx.select({ id: conversations.id }).from(conversations)

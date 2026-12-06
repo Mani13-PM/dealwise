@@ -5,11 +5,11 @@ import { appendMessage, getConversation, getLead, getOrCreateConversation, linkC
 import { findCustomerByVerifiedIdentity } from "@/lib/crm";
 import { getCart } from "@/lib/commerce";
 import type { DbHandle } from "@/lib/db/client";
-import { agentRuns } from "@/lib/db/schema";
+import { agentRuns, productVariants, products, quotes } from "@/lib/db/schema";
 import { seedDemo } from "@/lib/demo/seed";
 import type { RerankRequest, SearchReranker } from "@/lib/pim/smart-search";
 import { createTestDb } from "@/test/db";
-import { BUSY_REPLY, CHAT_LIMIT, hashKey, hit, MAX_TOOL_CALLS, PRICE_REPLACEMENT, runAssistant, SAFE_FALLBACK, type ModelClient, type ModelTurnRequest } from "./index";
+import { BUSY_REPLY, CHAT_LIMIT, hashKey, hit, MAX_TOOL_CALLS, PRICE_REPLACEMENT, runAssistant, runTool, SAFE_FALLBACK, type ModelClient, type ModelTurnRequest } from "./index";
 
 let handle: DbHandle;
 let merchantId: string;
@@ -100,11 +100,12 @@ describe("DW-07 scripted assistant", () => {
     expect(roles).toEqual(["buyer", "assistant", "buyer"]);
   });
 
-  it("hands bulk price requests to the seller for a quote", async () => {
+  it("asks which product, size, colour and quantity before a bulk quote, without handing off", async () => {
     const conv = await chat("commerce");
     const reply = await say(conv.id, "Can I get a better price on 20 pieces?");
-    expect(reply?.message.text).toMatch(/shop owner/);
-    expect((await getConversation(handle.db, merchantId, conv.id)).status).toBe("seller");
+    expect(reply?.message.text).toMatch(/product code/);
+    expect(await handle.db.select().from(quotes).where(eq(quotes.conversationId, conv.id))).toEqual([]);
+    expect((await getConversation(handle.db, merchantId, conv.id)).status).toBe("assistant");
   });
 
   it("uses the cart tools in scripted mode and returns a payment card at checkout", async () => {
@@ -118,6 +119,90 @@ describe("DW-07 scripted assistant", () => {
     const checkout = await say(conv.id, "check out");
     expect(checkout?.message.text).toMatch(/secure payment link/i);
     expect(checkout?.message.cards.some((card) => card.type === "payment")).toBe(true);
+  });
+});
+
+/** AK-210 in S, Rose Gold: plenty of stock and a 60% floor, so quotes are predictable. */
+async function stockUpQuoteProduct() {
+  const [product] = await handle.db.select().from(products).where(and(eq(products.merchantId, merchantId), eq(products.sku, "AK-210")));
+  await handle.db.update(products).set({ minPrice: Math.round(product.price * 0.6) }).where(eq(products.id, product.id));
+  await handle.db.update(productVariants).set({ stock: 200 }).where(and(eq(productVariants.productId, product.id), eq(productVariants.size, "S"), eq(productVariants.colour, "Rose Gold")));
+}
+
+describe("DW-10 quotes from the assistant", () => {
+  it("requests a bulk quote in scripted mode: the buyer sees the quote card and no price, and only one waits at a time", async () => {
+    await stockUpQuoteProduct();
+    const conv = await chat("quote-bulk");
+    const reply = await say(conv.id, "I'd like a bulk quote for 20 pieces of AK-210 size S in Rose Gold");
+    expect(reply?.message.text).toMatch(/sent quote Q-\d+ to the shop owner for approval/);
+    expect(reply?.message.text).not.toMatch(/\$/);
+    expect(reply?.message.cards).toEqual([{ type: "quote", quoteId: expect.any(String) }]);
+    const [quote] = await handle.db.select().from(quotes).where(eq(quotes.conversationId, conv.id));
+    expect(quote).toMatchObject({ status: "pending_approval", flags: expect.objectContaining({ bulkRequest: true }) });
+    expect((await getLead(handle.db, merchantId, conv.id)).stage).toBe("quoted");
+
+    const again = await say(conv.id, "Make it a bulk quote for 30 pieces of AK-210 size S in Rose Gold");
+    expect(again?.message.text).toMatch(/already with the shop/);
+  });
+
+  it("refuses a bulk quote under the minimum, and asks for missing details or an unknown code", async () => {
+    await stockUpQuoteProduct();
+    const conv = await chat("quote-refused");
+    expect((await say(conv.id, "Bulk quote for 5 pieces of AK-210 size S in Rose Gold"))?.message.text).toMatch(/Bulk pricing starts at 10 pieces/);
+    expect((await say(conv.id, "Bulk quote for AK-210 please"))?.message.text).toMatch(/size, colour and number of pieces/);
+    expect((await say(conv.id, "Bulk quote for ZZ-999 size S, 20 pieces"))?.message.text).toMatch(/couldn't find ZZ-999/);
+    expect(await handle.db.select().from(quotes).where(eq(quotes.conversationId, conv.id))).toEqual([]);
+  });
+
+  it("quotes the bag, and turns a discount above the automatic limit into a quote for the owner", async () => {
+    await stockUpQuoteProduct();
+    const bag = await chat("quote-bag");
+    await say(bag.id, "Add AK-210 size S colour Rose Gold to my bag");
+    const custom = await say(bag.id, "Can you quote a custom version of my bag?");
+    expect(custom?.message.text).toMatch(/sent quote Q-\d+/);
+
+    const discount = await chat("quote-discount");
+    await say(discount.id, "Add AK-210 size S colour Rose Gold to my bag");
+    const reply = await say(discount.id, "Can I get a 20% discount?");
+    expect(reply?.message.text).toMatch(/needs the shop owner's approval, so I've sent it to them as quote Q-\d+/);
+    const [quote] = await handle.db.select().from(quotes).where(eq(quotes.conversationId, discount.id));
+    expect(quote).toMatchObject({ requestedDiscountBps: 2000, status: "pending_approval" });
+
+    const refused = await chat("quote-discount-refused");
+    await say(refused.id, "Add AK-210 size S colour Rose Gold to my bag");
+    expect((await say(refused.id, "Can I get a 35% discount?"))?.message.text).toMatch(/more than the shop allows/);
+  });
+
+  it("request_quote returns status only, refuses unknown fields such as a price, and saves nothing in a test chat", async () => {
+    await stockUpQuoteProduct();
+    const conv = await chat("quote-tool");
+    const ctx = { db: handle.db, merchantId, conversation: conv, currency: "USD" as const };
+    const items = [{ sku: "AK-210", size: "S", colour: "Rose Gold", quantity: 20 }];
+
+    expect((await runTool(ctx, "request_quote", { items, price: 1 })).isError).toBe(true);
+    expect((await runTool({ ...ctx, dryRun: true }, "request_quote", { items, bulk: true })).result).toEqual({ saved: false, note: "Test chat: no quote was made." });
+    expect(await handle.db.select().from(quotes).where(eq(quotes.conversationId, conv.id))).toEqual([]);
+
+    const made = await runTool(ctx, "request_quote", { items, discount_percent: 10, bulk: true });
+    expect(made.isError).toBeFalsy();
+    expect(made.result).toEqual({ sent_to_shop: true, quote_number: expect.stringMatching(/^Q-\d+$/), status: "waiting for the shop owner's approval", note: expect.stringContaining("Don't mention any price") });
+    expect(made.amounts).toEqual([]);
+    expect(made.cards).toEqual([{ type: "quote", quoteId: expect.any(String) }]);
+
+    const twice = await runTool(ctx, "request_quote", { items });
+    expect(twice).toMatchObject({ isError: true, result: { error: expect.stringContaining("already with the shop") } });
+  });
+
+  it("Claude's request_quote call makes the quote, and the reply can't invent its price", async () => {
+    await stockUpQuoteProduct();
+    const conv = await chat("quote-claude");
+    const { model } = fakeModel([
+      () => [tool("request_quote", { items: [{ sku: "AK-210", size: "S", colour: "Rose Gold", quantity: 25 }], bulk: true })],
+      () => [text("I've sent your quote to the shop owner. It should come to about $1,999.")],
+    ]);
+    const reply = await say(conv.id, "25 pieces of AK-210 in S, Rose Gold, wholesale please", { db: handle.db, model });
+    expect(reply?.message.text).not.toContain("$1,999");
+    expect(await handle.db.select().from(quotes).where(eq(quotes.conversationId, conv.id))).toHaveLength(1);
   });
 });
 

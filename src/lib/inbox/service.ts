@@ -6,6 +6,7 @@ import type { Db } from "@/lib/db/client";
 import { conversations, customers, leads, merchants, messages, messageTranslations, orders } from "@/lib/db/schema";
 import type { Executor } from "@/lib/pim/service";
 import type { CheckoutGateway } from "@/lib/stripe";
+import { pendingQuoteCount } from "@/lib/quotes";
 import { usageThisPeriod } from "@/lib/stripe/billing";
 
 /**
@@ -296,8 +297,8 @@ export interface Overview {
   handedOff: number;
   /** Orders the webhook flagged (oversold, paid twice) that are still open to act on. */
   flaggedOrders: number;
-  /** Quotes waiting for approval: arrives with DW-10 (quotes); null until then. */
-  pendingQuotes: number | null;
+  /** Quotes waiting for the seller's approval (DW-10). */
+  pendingQuotes: number;
   /** Dealwise usage this billing period (DW-12): paid orders sent to the meter, less refunds; null without a plan. */
   usageThisPeriod: { paidOrders: number; amountMinor: number } | null;
 }
@@ -343,7 +344,7 @@ export async function overview(db: Executor, merchantId: string, now = new Date(
     currency: merchant.currency,
     handedOff: Number(handed.n),
     flaggedOrders: Number(flagged.n),
-    pendingQuotes: null,
+    pendingQuotes: await pendingQuoteCount(db, merchantId),
     usageThisPeriod: await usageThisPeriod(db, merchantId),
   };
 }

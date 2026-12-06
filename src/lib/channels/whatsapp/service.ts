@@ -190,7 +190,8 @@ export async function renderForWhatsApp(deps: WhatsAppDeps, text: string, cards:
       lines.push(`${product.name} · ${product.priceFormatted} · ${origin}/p/${encodeURIComponent(product.sku)}`);
       if (i === 0 && origin) imageLink = await whatsappImageLink(deps, product.imageUrls[0], origin);
     } else if (card.type === "payment") {
-      lines.push(`Pay securely: ${card.url}`);
+      // The chat stores the shop's own /pay/<code> path; WhatsApp needs the full address.
+      lines.push(`Pay securely: ${card.url.startsWith("/") ? `${origin}${card.url}` : card.url}`);
     }
   }
   const body = [text, ...lines].join("\n").slice(0, TEXT_LIMIT);

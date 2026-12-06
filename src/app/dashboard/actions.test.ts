@@ -30,6 +30,8 @@ const m = vi.hoisted(() => {
     model: { fake: "model" },
     whatsappDeps: vi.fn(async () => ({ fake: "whatsapp-deps" })),
     sendText: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => true),
+    expireQuotes: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => 0),
+    deactivateClosedLinks: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => ({ deactivated: 0, failed: 0 })),
   };
 });
 
@@ -48,6 +50,11 @@ vi.mock("@/lib/inbox", async (importOriginal) => ({
   sellerReply: m.sellerReply,
   translateMessage: m.translateMessage,
   cancelUnpaidOrder: m.cancelUnpaidOrder,
+}));
+vi.mock("@/lib/quotes", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/quotes")>()),
+  expireQuotes: m.expireQuotes,
+  deactivateClosedLinks: m.deactivateClosedLinks,
 }));
 vi.mock("@/lib/pim", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/pim")>()),
@@ -162,7 +169,20 @@ describe("orders action", () => {
     expect(state).toEqual({ errors: [], cancelled: true });
     expect(m.log).toEqual(["session", "cancel"]);
     expect(m.cancelUnpaidOrder).toHaveBeenCalledWith(m.db, "merchant-1", "order-1", { gateway: m.gateway });
-    expect(refreshed()).toEqual(["/dashboard/orders", "/dashboard"]);
+    // An order from a quote: its quote is cancelled and its Payment Link switched off straight away (DW-10).
+    expect(m.expireQuotes).toHaveBeenCalledWith(m.db, "merchant-1");
+    expect(m.deactivateClosedLinks).toHaveBeenCalledWith(m.db, m.gateway, { merchantId: "merchant-1" });
+    expect(refreshed()).toEqual(["/dashboard/quotes", "/dashboard/orders", "/dashboard"]);
+  });
+
+  it("still reports the cancellation when the link can't be switched off yet; the next sweep retries", async () => {
+    m.cancelUnpaidOrder.mockResolvedValueOnce("cancelled");
+    m.deactivateClosedLinks.mockRejectedValueOnce(new TypeError("Stripe unreachable"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await orders.cancelOrderAction({ errors: [] }, form({ orderId: "order-1" }))).toEqual({ errors: [], cancelled: true });
+    expect(warn).toHaveBeenCalledWith("[orders] quote link not switched off yet: TypeError");
+    warn.mockRestore();
+    expect(refreshed()).toEqual(["/dashboard/quotes", "/dashboard/orders", "/dashboard"]);
   });
 
   it("shows why an order can't be cancelled, and refreshes nothing", async () => {
@@ -173,6 +193,7 @@ describe("orders action", () => {
 
     expect(state).toEqual({ errors: ["The buyer has just paid for this order; it will show as paid in a moment"] });
     expect(m.revalidatePath).not.toHaveBeenCalled();
+    expect(m.deactivateClosedLinks).not.toHaveBeenCalled();
   });
 
   it("a missing order id reaches the service as empty; other errors are rethrown", async () => {

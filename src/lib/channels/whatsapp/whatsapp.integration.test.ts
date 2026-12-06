@@ -8,7 +8,7 @@ import { agentRuns, conversations, customers, messages, products } from "@/lib/d
 import { seedDemo } from "@/lib/demo/seed";
 import { addProductImage, makeMainImage } from "@/lib/pim/images";
 import { createTestDb } from "@/test/db";
-import { deliver, handleWebhook, metaAdapter, mockAdapter, processWhatsApp, retryStaleRuns, verifyChallenge, type WhatsAppDeps } from "./index";
+import { deliver, handleWebhook, metaAdapter, mockAdapter, processWhatsApp, renderForWhatsApp, retryStaleRuns, verifyChallenge, type WhatsAppDeps } from "./index";
 
 const SECRET = "test-app-secret";
 const VERIFY = "test-verify-token";
@@ -282,6 +282,26 @@ describe("DW-13 WhatsApp retries", () => {
     await retryStaleRuns(deps({ now: later(1) }));
     await processWhatsApp(deps(), conv.id);
     expect(adapter.outbox.filter((s) => s.to === phone)).toHaveLength(1);
+  });
+});
+
+describe("DW-10 WhatsApp payment lines", () => {
+  it("writes the shop's /pay link as a full address and leaves an absolute one alone; quote cards add no line", async () => {
+    const relative = await renderForWhatsApp(deps(), "Your quote is approved.", [{ type: "payment", url: "/pay/ABCDEFGHJKMN" }, { type: "quote", quoteId: crypto.randomUUID() }]);
+    expect(relative).toEqual({ body: `Your quote is approved.\nPay securely: ${ORIGIN}/pay/ABCDEFGHJKMN`, imageLink: null });
+    const absolute = await renderForWhatsApp(deps(), "Pay here.", [{ type: "payment", url: "https://buy.stripe.com/test_1" }]);
+    expect(absolute.body).toBe("Pay here.\nPay securely: https://buy.stripe.com/test_1");
+    const trailing = await renderForWhatsApp(deps({ appOrigin: `${ORIGIN}/` }), "Pay.", [{ type: "payment", url: "/pay/ABCDEFGHJKMN" }]);
+    expect(trailing.body).toBe(`Pay.\nPay securely: ${ORIGIN}/pay/ABCDEFGHJKMN`);
+  });
+
+  it("delivers an approved quote's message with its payment line", async () => {
+    const phone = "+12015550177";
+    await post(payload(phone.slice(1), [{ text: "Hello" }]));
+    const [conversation] = await handle.db.select().from(conversations).where(and(eq(conversations.merchantId, merchantId), eq(conversations.externalId, phone)));
+    const { message } = await appendMessage(handle.db, merchantId, conversation.id, { role: "assistant", text: "Good news: your quote is approved.", cards: [{ type: "payment", url: "/pay/ABCDEFGHJKMN" }] });
+    expect(await deliver(deps(), conversation.id, message)).toBe(true);
+    expect(adapter.outbox.filter((s) => s.to === phone).at(-1)?.body).toBe(`Good news: your quote is approved.\nPay securely: ${ORIGIN}/pay/ABCDEFGHJKMN`);
   });
 });
 

@@ -46,7 +46,7 @@ export default async function OverviewPage() {
         <div className="grid gap-3 sm:grid-cols-3">
           <Stat label="Chats you're handling" value={o.handedOff} href="/dashboard/inbox?filter=handed_off" />
           <Stat label="Flagged orders" value={o.flaggedOrders} hint="Oversold or paid twice" href="/dashboard/orders?filter=flagged" />
-          <Stat label="Quotes to approve" value={o.pendingQuotes ?? "—"} hint={o.pendingQuotes === null ? "Arrives with quotes (DW-10)" : undefined} />
+          <Stat label="Quotes to approve" value={o.pendingQuotes} href="/dashboard/quotes" />
         </div>
       </section>
 

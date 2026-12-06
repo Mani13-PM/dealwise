@@ -1,5 +1,5 @@
 import { StripeBillingGateway, type BillingGateway } from "./billing-gateway";
-import { assertTestKey, FakeStripe, StripeCheckoutGateway, stripeClient, type CheckoutGateway } from "./gateway";
+import { assertTestKey, FakeStripe, StripeCheckoutGateway, stripeClient, type ShopGateway } from "./gateway";
 
 export * from "./billing-gateway";
 export * from "./gateway";
@@ -17,8 +17,8 @@ export function stripeMode(env: Record<string, string | undefined> = process.env
 let fake: FakeStripe | null = null;
 let real: { key: string; gateway: StripeCheckoutGateway } | null = null;
 
-/** The seller's Stripe account, for buyer Checkout. One instance per process. */
-export function shopCheckoutGateway(env: Record<string, string | undefined> = process.env): CheckoutGateway {
+/** The seller's Stripe account, for buyer Checkout and quote Payment Links. One instance per process. */
+export function shopCheckoutGateway(env: Record<string, string | undefined> = process.env): ShopGateway {
   if (stripeMode(env) === "mock") return (fake ??= new FakeStripe());
   const key = assertTestKey(env.STRIPE_SHOP_SECRET_KEY, "STRIPE_SHOP_SECRET_KEY");
   if (real?.key !== key) real = { key, gateway: new StripeCheckoutGateway(stripeClient(key)) };

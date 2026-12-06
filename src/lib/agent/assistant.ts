@@ -125,7 +125,7 @@ function cardsFor(text: string, outcomes: ToolOutcome[]): MessageCard[] {
     const reason = reasons.get(m.sku);
     return reason ? { type: "product", sku: m.sku, reason } : { type: "product", sku: m.sku };
   });
-  const commerce = outcomes.flatMap((outcome) => outcome.cards.filter((card) => card.type === "cart" || card.type === "payment"));
+  const commerce = outcomes.flatMap((outcome) => outcome.cards.filter((card) => card.type === "cart" || card.type === "payment" || card.type === "quote"));
   return [...products, ...commerce];
 }
 

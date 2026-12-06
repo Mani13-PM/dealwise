@@ -10,7 +10,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
   try {
     const result = await openPayLink(getDb(), merchant.id, code, { gateway: shopCheckoutGateway(), appBaseUrl });
     if (result.kind === "not_found") return new Response("Payment link not found.", { status: 404 });
-    if (result.kind === "redirect") return NextResponse.redirect(new URL(result.url), 303);
+    if (result.kind === "redirect" || result.kind === "link") return NextResponse.redirect(new URL(result.url), 303);
     const target = new URL(`/pay/${code}/thanks?state=${result.kind}`, request.url);
     return NextResponse.redirect(target, 303);
   } catch (error) {

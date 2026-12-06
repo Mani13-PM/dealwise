@@ -25,6 +25,18 @@ export interface CheckoutGateway {
   freeShippingRateId(): Promise<string>;
 }
 
+export type PaymentLinkParams = Stripe.PaymentLinkCreateParams;
+
+/** Payment Links for approved quotes (DW-10), on the seller's account. */
+export interface PaymentLinkGateway {
+  createPaymentLink(params: PaymentLinkParams, idempotencyKey: string): Promise<{ id: string; url: string }>;
+  /** Switches the link off, so its URL shows Stripe's "no longer active" page. */
+  deactivatePaymentLink(id: string): Promise<void>;
+}
+
+/** The seller's account: Checkout for carts and Payment Links for quotes. */
+export type ShopGateway = CheckoutGateway & PaymentLinkGateway;
+
 /** Marks the shipping rate made by `pnpm stripe:setup`. */
 export const FREE_DELIVERY_METADATA = { dealwise: "free_delivery" } as const;
 
@@ -44,7 +56,7 @@ export function stripeClient(key: string): Stripe {
   return new Stripe(key, { apiVersion: STRIPE_API_VERSION, maxNetworkRetries: 2, appInfo: { name: "Dealwise AI Assistant" } });
 }
 
-export class StripeCheckoutGateway implements CheckoutGateway {
+export class StripeCheckoutGateway implements ShopGateway {
   readonly mode = "test" as const;
   private shippingRate: string | null = null;
 
@@ -80,10 +92,19 @@ export class StripeCheckoutGateway implements CheckoutGateway {
     }
     throw new Error("No free-delivery shipping rate in Stripe. Run `pnpm stripe:setup` first.");
   }
+
+  async createPaymentLink(params: PaymentLinkParams, idempotencyKey: string): Promise<{ id: string; url: string }> {
+    const link = await this.stripe.paymentLinks.create(params, { idempotencyKey });
+    return { id: link.id, url: link.url };
+  }
+
+  async deactivatePaymentLink(id: string): Promise<void> {
+    await this.stripe.paymentLinks.update(id, { active: false });
+  }
 }
 
 /** Records every call and returns fixed-format ids, for tests and STRIPE_MODE=mock. */
-export class FakeStripe implements CheckoutGateway {
+export class FakeStripe implements ShopGateway {
   readonly mode = "mock" as const;
   readonly created: { id: string; params: CheckoutSessionParams; idempotencyKey: string }[] = [];
   readonly expired: string[] = [];
@@ -110,6 +131,35 @@ export class FakeStripe implements CheckoutGateway {
 
   async freeShippingRateId(): Promise<string> {
     return "shr_mock_free_delivery";
+  }
+
+  readonly links: { id: string; params: PaymentLinkParams; idempotencyKey: string; active: boolean }[] = [];
+  /** Test hook: the next Payment Link calls throw these, one per call. */
+  readonly failLinks: Error[] = [];
+
+  async createPaymentLink(params: PaymentLinkParams, idempotencyKey: string): Promise<{ id: string; url: string }> {
+    const failure = this.failLinks.shift();
+    if (failure) throw failure;
+    const previous = this.links.find((l) => l.idempotencyKey === idempotencyKey);
+    if (previous) return { id: previous.id, url: this.linkUrl(previous.params) };
+    // Random, not counted: the order's link id is unique in the database, and a restarted
+    // mock server (or a second fake in a test) must not hand out an id already stored.
+    const id = `plink_mock_${crypto.randomUUID().replaceAll("-", "").slice(0, 16)}`;
+    this.links.push({ id, params, idempotencyKey, active: true });
+    return { id, url: this.linkUrl(params) };
+  }
+
+  async deactivatePaymentLink(id: string): Promise<void> {
+    const failure = this.failLinks.shift();
+    if (failure) throw failure;
+    const link = this.links.find((l) => l.id === id);
+    if (!link) throw new Error("No such payment link");
+    link.active = false;
+  }
+
+  /** As with Checkout, "paying" a mock link goes straight to the page shown after payment. */
+  private linkUrl(params: PaymentLinkParams): string {
+    return params.after_completion?.redirect?.url ?? "/";
   }
 
   /** Test helper: the buyer paid this session. */

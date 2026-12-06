@@ -9,6 +9,7 @@ import { PimError } from "@/lib/pim/errors";
 import { getProductDetail, parseProductSearch } from "@/lib/pim/search";
 import { smartSearch, type SearchReranker } from "@/lib/pim/smart-search";
 import type { Executor } from "@/lib/pim/service";
+import { createQuote, QuoteError } from "@/lib/quotes";
 import { getSalesPolicy } from "@/lib/rules/policy";
 
 /**
@@ -132,6 +133,50 @@ export const TOOLS: ToolSpec[] = [
         cards: [{ type: "payment", url: `/pay/${result.payCode}` }],
         amounts: [result.cart.subtotal, result.cart.discountTotal, result.cart.total, ...result.cart.lines.flatMap((line) => [line.unitPrice, line.lineTotal])],
       });
+    },
+  },
+  {
+    name: "request_quote",
+    description:
+      "Ask the shop owner for a quote: bulk or wholesale orders, a lower price than the bag allows, or customisation. Pass the exact items, or omit items to quote the buyer's bag. The shop's rules price it; the owner approves it in the dashboard, and the buyer then gets a payment link here. Never state a quote price or promise approval. A request the rules refuse comes back with the reason; one that needs no approval should go in the bag instead.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        items: {
+          type: "array",
+          description: "Each item: product SKU, exact size and colour, and quantity. Omit to quote the bag.",
+          items: { type: "object", properties: { sku: str("Product SKU"), size: str("Exact size"), colour: str("Exact colour"), quantity: { type: "integer", description: "Pieces, 1 to 500" } }, required: ["sku", "size", "colour", "quantity"] },
+        },
+        discount_percent: { type: "number", description: "The discount the buyer asked for, if they named one" },
+        special_price: { type: "boolean", description: "True if they asked for a better price without a number" },
+        bulk: { type: "boolean", description: "True if they asked for bulk or wholesale pricing" },
+        customisation: str("Changes they want to a design (colour, fit, embroidery), if any"),
+      },
+    },
+    parse: z
+      .object({
+        items: z.array(z.object({ sku: z.string().trim().min(1).max(40), size: z.string().trim().min(1).max(20), colour: z.string().trim().min(1).max(60), quantity: z.number().int().min(1).max(500) }).strict()).min(1).max(20).optional(),
+        discount_percent: z.number().min(0).max(90).optional(),
+        special_price: z.boolean().optional(),
+        bulk: z.boolean().optional(),
+        customisation: z.string().trim().max(1000).optional(),
+      })
+      .strict(),
+    async run(ctx, input) {
+      if (ctx.dryRun) return ok({ saved: false, note: "Test chat: no quote was made." });
+      const items = input.items as { sku: string; size: string; colour: string; quantity: number }[] | undefined;
+      const { quote, handedOff } = await createQuote(ctx.db as Db, ctx.merchantId, ctx.conversation.id, {
+        lines: items,
+        requestedPercent: input.discount_percent as number | undefined,
+        specialPrice: input.special_price as boolean | undefined,
+        bulk: input.bulk as boolean | undefined,
+        buyerNote: input.customisation as string | undefined,
+      });
+      // Status only: the buyer sees no price until the owner approves.
+      return ok(
+        { sent_to_shop: true, quote_number: quote.number, status: "waiting for the shop owner's approval", note: "Tell the buyer the shop owner will review it and the payment link will arrive in this chat. Don't mention any price." },
+        { cards: [{ type: "quote", quoteId: quote.id }], handedOff },
+      );
     },
   },
   {
@@ -308,7 +353,7 @@ export const TOOLS: ToolSpec[] = [
   {
     name: "handoff_to_seller",
     description:
-      "Hand the chat to the shop owner. Use it when the buyer asks for a person, when they want to buy, pay or get a quote (not available in chat yet), or when you can't help. Tell the buyer the owner will reply here.",
+      "Hand the chat to the shop owner. Use it when the buyer asks for a person, or when you can't help. Tell the buyer the owner will reply here.",
     inputSchema: { type: "object", properties: { reason: str("One short line for the owner") }, required: ["reason"] },
     parse: z.object({ reason: z.string().min(1).max(300) }).strict(),
     async run(ctx) {
@@ -333,6 +378,7 @@ export async function runTool(ctx: ToolContext, name: string, rawInput: unknown)
   } catch (error) {
       if (error instanceof PimError || error instanceof ConversationError) return tag(fail(error.issues));
       if (error instanceof CartError) return tag(fail([error.message]));
+      if (error instanceof QuoteError) return tag(fail(error.issues));
     throw error;
   }
 }
