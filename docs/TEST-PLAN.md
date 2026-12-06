@@ -115,7 +115,7 @@ new test fail; the code was restored.
 | DW-09 | Cart and Stripe Checkout | 9 + 1 scripted + 1 browser | Pass | Typecheck, lint, 232 tests, build, 5 browser tests; expiry mutation detected |
 | DW-11 | Stripe webhook and order states | 10 | Pass | PR #3 merged; 242 tests; typecheck, lint, build; signed webhook integration cases; double-payment mutation check failed as expected |
 | DW-12 | Usage meter | 49 + 1 browser | Pass | PR #11 merged; typecheck, lint, 471 tests with coverage, build, 10 browser tests; plan-check and refund-window mutations detected. Sandbox run (test 8; G13, G17, G28) waits for the owner's go-ahead |
-| DW-10 | Quotes, approval, Payment Links | 43 + 1 browser | Pass | Typecheck, lint, 514 tests with coverage (thresholds raised; `src/lib/quotes` joins the money group), build, 11 browser tests; approval re-check and link double-payment mutations detected. Sandbox run of a real Payment Link waits for the owner |
+| DW-10 | Quotes, approval, Payment Links | 43 + 1 browser | Pass | PR #13 merged; typecheck, lint, 514 tests with coverage (thresholds raised; `src/lib/quotes` joins the money group), build, 11 browser tests; approval re-check and link double-payment mutations detected. Sandbox run of a real Payment Link waits for the owner |
 | DW-14 | Seller inbox | 35 + 1 browser | Pass | PR #7 merged; typecheck, lint, 394 tests with coverage, build, 7 browser tests; cancel mutation detected. Quote approval, usage, WhatsApp delivery and test-chat filter wait for DW-10, DW-12, DW-13, DW-17 |
 | DW-13 | WhatsApp channel | 29 + 2 browser | Pass | PR #9 merged; typecheck, lint, 422 tests with coverage, build, 9 browser tests; signature and seller-reply mutations detected. Payment confirmations on WhatsApp and message templates deferred |
 | DW-17 | Assistant setup page | — | Not started | |
@@ -675,8 +675,8 @@ fakes.
 Deferred, with marked hooks (the tickets they depend on aren't built yet):
 
 - Quote approval on a phone (the ticket's test 7) and "quotes to approve" in
-  the overview: DW-10. `overview().pendingQuotes` is null and the page says
-  "Arrives with quotes (DW-10)".
+  the overview: done in DW-10 (`/dashboard/quotes`, `pendingQuoteCount`,
+  browser test `e2e/quotes.spec.ts`).
 - Dealwise usage this period: filled by DW-12 (`usageThisPeriod`).
 - Sending seller replies to WhatsApp: done in DW-13 (`sellerReply`'s
   `sendWhatsApp`, wired to DW-13's `sendText`).
