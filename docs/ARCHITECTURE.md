@@ -178,6 +178,46 @@ already finalised invoice is not corrected by Stripe.
   body with the app secret). Outside the 24-hour customer-service window
   nothing is sent until templates are approved (G19).
 
+- Stripe Billing (DW-12, `src/lib/stripe/billing.ts` and
+  `billing-gateway.ts`), on the pinned API version `2026-11-18.endive` (SDK
+  23.2.0). Parameter shapes were taken from the SDK's types and Stripe's docs:
+  - Usage: `billing.meterEvents.create({ event_name, payload: {
+    stripe_customer_id, value }, identifier, timestamp })`. The identifier is
+    the order id (the refund's is `<order id>:refund`); Stripe rejects a
+    repeated identifier for at least 24 hours, and that answer is counted as
+    sent. The timestamp must be within the past 35 days and at most 5 minutes
+    ahead. [Meter events](https://docs.stripe.com/api/billing/meter-event),
+    [v2 meter events](https://docs.stripe.com/api/v2/meter-events),
+    [Recording usage](https://docs.stripe.com/billing/subscriptions/usage-based/recording-usage-api.md)
+  - Refunds: within 24 hours, `billing.meterEventAdjustments.create({
+    event_name, type: "cancel", cancel: { identifier } })`; after that a
+    `value` of `-1`.
+  - Sign-up: `customers.create` (idempotency key `cust:<merchant id>[:<clock>]`,
+    `test_clock` for the demo), then `checkout.sessions.create` in
+    `subscription` mode with the metered price and no quantity, plus
+    `metadata` and `subscription_data.metadata` `{ merchant_id, purpose:
+    "dealwise_plan" }`.
+  - Demo clock: `testHelpers.testClocks.create({ frozen_time })` at the top
+    of the hour (so a retry within the hour reuses it through its idempotency
+    key), `.retrieve`, and `.advance({ frozen_time })` by a day and an hour,
+    only when the status is `ready`. [Test your Billing integration](https://docs.stripe.com/billing/testing)
+  - Upcoming invoice: `invoices.createPreview({ customer, subscription })`.
+    On this API version the billing period is on the subscription item
+    (`items.data[0].current_period_start` and `_end`), not the subscription.
+  - The webhook makes no Stripe calls inside its transaction: unlike the
+    pseudocode, the subscription is not retrieved on
+    `checkout.session.completed`. The Checkout event links the subscription
+    and marks the plan active; the `customer.subscription.*` events (which the
+    endpoint receives anyway) fill in the item and period. Each event is
+    applied only if it is not older than the last one applied
+    (`subscription_event_at`, `invoice_event_at`).
+  - Still to confirm in the sandbox (needs the owner's go-ahead): whether
+    meter events stamped with a test clock's time are accepted and billed in
+    the clock's period (G28); the exact v1 error code for a repeated
+    identifier (the code matches `duplicate_meter_event` or a message naming
+    the identifier); whether a period may total below zero (G13); and an
+    Indian test card on a USD subscription (G17).
+
 ## API notes to check before coding
 
 - Stripe API version of the organisers' sandbox, especially the invoice

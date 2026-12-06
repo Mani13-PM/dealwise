@@ -6,6 +6,7 @@ import { conversations, leads, orderLineItems, orders, productVariants, products
 import { appendMessage, setLeadStage } from "@/lib/conversations";
 import { promoteAfterPurchase } from "@/lib/crm";
 import type { Tx } from "@/lib/pim/service";
+import { onInvoiceEvent, onPlanCheckout, onSubscriptionEvent } from "./billing";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -71,7 +72,7 @@ async function dispatch(tx: Tx, event: Stripe.Event): Promise<boolean> {
   switch (event.type) {
     case "checkout.session.completed": {
       const session = event.data.object as Stripe.Checkout.Session;
-      if (session.mode === "subscription") return false; // DW-12 adds the billing handler.
+      if (session.mode === "subscription") return onPlanCheckout(tx, session);
       return session.payment_status === "paid" ? markPaid(tx, session) : false;
     }
     case "checkout.session.async_payment_succeeded":
@@ -84,6 +85,14 @@ async function dispatch(tx: Tx, event: Stripe.Event): Promise<boolean> {
       return noteFailedIntent(tx, event.data.object as Stripe.PaymentIntent);
     case "charge.refunded":
       return markRefunded(tx, event.data.object as Stripe.Charge);
+    case "customer.subscription.created":
+    case "customer.subscription.updated":
+    case "customer.subscription.deleted":
+      return onSubscriptionEvent(tx, event.data.object, event.type, event.created);
+    case "invoice.finalized":
+    case "invoice.paid":
+    case "invoice.payment_failed":
+      return onInvoiceEvent(tx, event.data.object, event.type, event.created);
     default:
       return false;
   }

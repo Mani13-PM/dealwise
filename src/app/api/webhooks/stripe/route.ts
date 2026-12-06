@@ -1,11 +1,26 @@
+import { after } from "next/server";
 import { getDb } from "@/lib/db/client";
+import { billingGateway } from "@/lib/stripe";
+import { flushAllPendingUsage } from "@/lib/stripe/billing";
 import { receiveStripeWebhook } from "@/lib/stripe/webhook";
 
 export async function POST(request: Request): Promise<Response> {
   const rawBody = Buffer.from(await request.arrayBuffer());
-  const status = await receiveStripeWebhook(getDb(), rawBody, request.headers.get("stripe-signature"), {
+  const db = getDb();
+  const status = await receiveStripeWebhook(db, rawBody, request.headers.get("stripe-signature"), {
     shop: process.env.STRIPE_SHOP_WEBHOOK_SECRET,
     billing: process.env.STRIPE_BILLING_WEBHOOK_SECRET,
   });
+  // Best effort after the answer: the usage rows are already saved as pending,
+  // and the Billing page and the next webhook flush them again.
+  if (status === 200) {
+    after(async () => {
+      try {
+        await flushAllPendingUsage(db, billingGateway());
+      } catch {
+        // A key problem in test mode: the rows stay pending and the Billing page shows the error.
+      }
+    });
+  }
   return new Response(null, { status });
 }

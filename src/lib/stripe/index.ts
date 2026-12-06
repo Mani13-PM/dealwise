@@ -1,5 +1,7 @@
+import { StripeBillingGateway, type BillingGateway } from "./billing-gateway";
 import { assertTestKey, FakeStripe, StripeCheckoutGateway, stripeClient, type CheckoutGateway } from "./gateway";
 
+export * from "./billing-gateway";
 export * from "./gateway";
 export * from "./setup";
 
@@ -21,4 +23,25 @@ export function shopCheckoutGateway(env: Record<string, string | undefined> = pr
   const key = assertTestKey(env.STRIPE_SHOP_SECRET_KEY, "STRIPE_SHOP_SECRET_KEY");
   if (real?.key !== key) real = { key, gateway: new StripeCheckoutGateway(stripeClient(key)) };
   return real.gateway;
+}
+
+let billing: { key: string; gateway: StripeBillingGateway } | null = null;
+
+/**
+ * Dealwise's own Stripe account, for the seller's usage plan (DW-12). Null in
+ * mock mode: no plan can be started and nothing is sent to a meter, and the
+ * Billing page says so. A test-mode key problem is an error, never mock.
+ */
+export function billingGateway(env: Record<string, string | undefined> = process.env): BillingGateway | null {
+  if (stripeMode(env) === "mock") return null;
+  const key = assertTestKey(env.STRIPE_BILLING_SECRET_KEY, "STRIPE_BILLING_SECRET_KEY");
+  if (billing?.key !== key) billing = { key, gateway: new StripeBillingGateway(stripeClient(key)) };
+  return billing.gateway;
+}
+
+/** STRIPE_BILLING_INTERVAL: `day` (default, the demo with a test clock) or `month`. */
+export function billingInterval(env: Record<string, string | undefined> = process.env): "day" | "month" {
+  const value = env.STRIPE_BILLING_INTERVAL?.trim() || "day";
+  if (value !== "day" && value !== "month") throw new Error("STRIPE_BILLING_INTERVAL must be day or month.");
+  return value;
 }
