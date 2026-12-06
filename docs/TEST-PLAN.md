@@ -46,9 +46,10 @@ tests, which are not counted, so the overall figure understates them.
 | After coverage tests (293 tests) | 66.3% | 55.3% | 65.4% | 67.1% |
 | After DW-18 and DW-19 (359 tests) | 68.2% | 57.9% | 67.1% | 68.8% |
 | After DW-14 (394 tests) | 68.9% | 57.3% | 67.3% | 69.4% |
+| After DW-13 (422 tests) | 70.0% | 58.6% | 68.2% | 70.5% |
 | Money, checkout, webhooks, identity, rules (`src/lib/{commerce,stripe,buyers,auth,money,rules}`) | 93.5% | 88.6% | 92.9% | 95.1% |
 
-Thresholds sit just under these figures: 68/57/67/69 overall and 93/88/92/95
+Thresholds sit just under these figures: 69/58/68/70 overall and 93/88/92/95
 for the money and identity folders. DW-14's pages added about 400 lines that
 only the browser tests run; its server-action tests brought the overall
 figures back above the floors. Raise them as tests are added; never lower
@@ -112,7 +113,7 @@ new test fail; the code was restored.
 | DW-12 | Usage meter | — | Not started | |
 | DW-10 | Quotes, approval, Payment Links | — | Not started | |
 | DW-14 | Seller inbox | 35 + 1 browser | Pass | PR #7 merged; typecheck, lint, 394 tests with coverage, build, 7 browser tests; cancel mutation detected. Quote approval, usage, WhatsApp delivery and test-chat filter wait for DW-10, DW-12, DW-13, DW-17 |
-| DW-13 | WhatsApp channel | 18 | Branch pass, not integrated | Branch test plan records pass; based on DW-07 and must be rebased after DW-10 |
+| DW-13 | WhatsApp channel | 29 + 2 browser | Pass | Rebased onto the integration branch after DW-14; typecheck, lint, 422 tests with coverage, build, 9 browser tests; signature and seller-reply mutations detected. Payment confirmations on WhatsApp and message templates deferred |
 | DW-17 | Assistant setup page | — | Not started | |
 | DW-15 | Settings and encrypted keys | — | Not started | |
 | DW-18 | 50-product catalogue | 29 | Pass | PR #5 merged; typecheck, lint, 321 tests with coverage, build, 5 browser tests; two mutations detected |
@@ -633,7 +634,7 @@ faked), `src/lib/agent/model.test.ts` and the browser test `e2e/inbox.spec.ts`.
 | 3 | Hand back on one chat resumes all of the customer's chats; the next buyer message gets an assistant reply | Ticket test 3 | Pass |
 | 4 | Another merchant's conversation can't be taken over | Merchant scoping | Pass |
 | 5 | A seller reply is refused before take over, then stored with role seller and returned by the web widget's poll | Ticket test 2; G7 | Pass |
-| 6 | A WhatsApp seller reply leaves the "arrives with DW-13" note | Marked hook for DW-13 | Pass |
+| 6 | Replaced by DW-13: a WhatsApp seller reply is sent through `sendText` (see DW-13 tests 20–22) | Hook filled | — |
 | 7 | Unread counts drop after opening; phones are masked to the last four digits; unlinked chats show "Guest" | Ticket test 4; masking rule | Pass |
 | 8 | Filters: chats the seller is handling, and chats needing a reply | Inbox filters | Pass |
 | 9 | A translation is cached: the second view makes no model call; the request has no tools and wraps the message as data | Ticket test 5; untrusted input | Pass |
@@ -673,14 +674,15 @@ Deferred, with marked hooks (the tickets they depend on aren't built yet):
   the overview: DW-10. `overview().pendingQuotes` is null and the page says
   "Arrives with quotes (DW-10)".
 - Dealwise usage this period: DW-12. `overview().usageThisPeriod` is null.
-- Sending seller replies to WhatsApp: DW-13. `deliverSellerReply` leaves a
-  system note until DW-13's `sendText` (with the 24-hour window, G19) replaces it.
+- Sending seller replies to WhatsApp: done in DW-13 (`sellerReply`'s
+  `sendWhatsApp`, wired to DW-13's `sendText`).
 - Hiding test chats from the inbox: DW-17 adds `is_test`; there's no filter yet.
 
 Notes:
 
 - Migration `0011_dw14_inbox` adds `conversations.last_buyer_message_at`
-  (DW-13 uses it for the 24-hour window), `conversations.seller_read_seq` and
+  (a copy of the newest buyer message's time; DW-13 checks the 24-hour window
+  against the message itself), `conversations.seller_read_seq` and
   the `message_translations` cache. It was regenerated after rebasing the WIP
   branch onto DW-19; the WIP branch's temporary migration was dropped.
 - `/dashboard` now opens the overview instead of redirecting to Products.
@@ -688,3 +690,82 @@ Notes:
   seconds while the tab is visible (`router.refresh()`).
 - Cancelling an unpaid order doesn't touch stock: stock is taken only when the
   webhook records the payment (DW-11).
+
+## DW-13 WhatsApp channel
+
+Files: `src/lib/channels/whatsapp/whatsapp.integration.test.ts` (PGlite, full
+demo seed; webhooks signed with a test secret, replies in the mock adapter's
+outbox, scripted assistant, the Meta adapter against a fake `fetch`),
+`src/lib/channels/whatsapp/whatsapp.test.ts` (no database), three tests in
+`src/lib/inbox/inbox.integration.test.ts`, one in
+`src/app/dashboard/actions.test.ts`, and the browser test
+`e2e/whatsapp.spec.ts`. No test uses the network, a key or a real number.
+
+The ticket was first built on DW-07 and has now been rebased onto the
+integration branch after DW-14, so it uses the current assistant (with DW-19's
+re-ranker), DW-18's PNG illustrations and DW-14's inbox.
+
+| # | Test | Proves | Result |
+| --- | --- | --- | --- |
+| 1 | Answers Meta's verification with the challenge only for the right token | Ticket test 1; wrong or empty token gets 403 | Pass |
+| 2 | Rejects a bad or missing signature with 401 and stores nothing | Ticket test 2; HMAC over the raw body | Pass |
+| 3 | Ignores messages for another phone number id | Only our number's messages are stored | Pass |
+| 4 | Creates one customer and one conversation for a new number, even with two concurrent webhooks | Ticket test 3 | Pass |
+| 5 | Welcomes the known demo number by name | Ticket test 4; the verified sender links the customer; wamid stored on the reply | Pass |
+| 6 | Skips a redelivered message: no second run and no second reply | Ticket test 5 | Pass |
+| 7 | Stores a non-text message and replies that only text is read | Ticket test 6; no AI run | Pass |
+| 8 | Reads an interactive reply's title as the buyer's text | Button and list replies | Pass |
+| 9 | Doesn't send outside the 24-hour window and leaves a note for the seller | Ticket test 7; G19 | Pass |
+| 10 | Leaves a note for the seller when Meta refuses the send | Error code only, no body | Pass |
+| 11 | Stores the message but doesn't reply once the seller has taken over | Take over wins | Pass |
+| 12 | Retries a failed run, and answers once the model is back | `retryStaleRuns` recovers lost replies | Pass |
+| 13 | Stops after three failed runs and tells the seller | At most 3 attempts per buyer message | Pass |
+| 14 | Doesn't answer a message twice when a retry and the webhook's own run overlap | One reply per buyer message | Pass |
+| 15 | Product cards become lines with shop links, under the first product's PNG illustration | Name · price · `APP_BASE_URL/p/<sku>`; G29 | Pass |
+| 16 | Sends text when the first product's image is a type WhatsApp can't show (WebP) | Only JPEG and PNG are sent as images | Pass |
+| 17 | Sends at most one image, the first product's, with the text as its caption | G29 | Pass |
+| 18 | Posts a text message to the Cloud API with the bearer token | Request shape | Pass |
+| 19 | Retries once on 429 or 5xx, never on other errors | One retry; Meta error code kept | Pass |
+| 20 | A seller reply reaches the buyer's phone and keeps Meta's message id | DW-14 hook filled | Pass |
+| 21 | A seller reply outside the 24-hour window is kept but not sent; the seller sees why | G19 for seller replies | Pass |
+| 22 | A seller reply is kept with a note when sending fails or no sender is wired; web replies need no sender | No lost replies | Pass |
+| 23 | The reply action sends through `sendText` with the server's WhatsApp context, built only for WhatsApp chats | Wiring | Pass |
+| 24–27 | Mode is mock unless `WHATSAPP_MODE` is exactly `meta`; mock shares one outbox; meta mode refuses to start without its token and phone number id; Graph v26.0 by default; missing secrets are refused by the signature check | Explicit mock mode; configuration | Pass |
+| 28–29 | Malformed messages, odd type names, over-long ids, non-object payloads and other numbers' messages are skipped or made safe | Untrusted input | Pass |
+| B1 | Browser: Meta's verification answers only the right token; unsigned and wrongly signed webhooks get 401 | Ticket tests 1–2 through the real route | Pass |
+| B2 | Browser: a signed webhook from the demo number is answered "Welcome back, Priya"; the inbox shows the chat with a masked phone under the "WhatsApp mock" label; the seller takes over, replies with no "not delivered" note, and hands back | Ticket test 4 and the seller's side, end to end | Pass |
+
+Ticket test 8 (a real phone and a real reply, recorded for the video) is
+manual and needs the owner's Meta test number and keys.
+
+Mutation checks: making `verifySignature` accept any signature turns test 2
+red; reporting a seller reply as sent without calling the sender turns tests
+20–22 red. Both were restored.
+
+Validation (6 Dec 2026), on `feat/dw-20-buyer-accounts` after PR #8:
+`pnpm typecheck` and `pnpm lint` pass (no warnings); `pnpm test:coverage`
+passes with 422 tests (70.0/58.6/68.2/70.5; thresholds raised to
+69/58/68/70); `pnpm build` passes; `E2E_PORT=3110 pnpm test:e2e` passes all 9
+browser tests (B2 passed on its own after scoping one assertion to the
+message list). No call to Meta, Claude or Stripe was made.
+
+Deferred:
+
+- "Payment received" on WhatsApp. The Stripe webhook (DW-11) stores the
+  confirmation in the chat, but nothing sends it to the buyer's phone yet. It
+  needs a post-response send with a retry path, and outside 24 hours the
+  "payment received" template (G19).
+- Message templates (G19): outside the 24-hour window nothing is sent and the
+  seller sees a note. Templates must first be approved in Meta.
+- Delivery statuses (sent, delivered, read) are ignored, as the pseudocode says.
+
+Notes:
+
+- The Graph API version defaults to `v26.0`, the latest on Meta's Graph API
+  versions page; `WHATSAPP_GRAPH_VERSION` overrides it. Text is cut at 4096
+  characters and a caption must fit in 1024, per Meta's message docs.
+- The browser-test server gets fictional, test-only WhatsApp values in
+  `playwright.config.ts` so the test can sign webhooks.
+- The webhook route builds its context in `src/server/whatsapp.ts`, which the
+  inbox's reply action shares. Links use `APP_BASE_URL`, else the request's
+  origin.

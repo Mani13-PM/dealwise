@@ -40,6 +40,10 @@ export default defineConfig({
       ANTHROPIC_API_KEY: "",
       STRIPE_MODE: "mock",
       WHATSAPP_MODE: "mock",
+      // Fictional, test-only values so the browser test can sign webhooks.
+      WHATSAPP_APP_SECRET: "e2e-only-whatsapp-app-secret",
+      WHATSAPP_VERIFY_TOKEN: "e2e-only-verify-token",
+      WHATSAPP_PHONE_NUMBER_ID: "100000000000099",
     },
   },
 });

@@ -163,10 +163,24 @@ already finalised invoice is not corrected by Stripe.
   back to the lexical order. No refusal fallback model is configured: the
   fallback is the lexical order.
 
+- WhatsApp Cloud API (DW-13, `src/lib/channels/whatsapp`): messages are
+  sent with `POST https://graph.facebook.com/<version>/<phone number id>/messages`.
+  The version defaults to `v26.0`, the latest on Meta's
+  [Graph API versions page](https://developers.facebook.com/docs/graph-api/changelog/versions/)
+  (released 29 July 2026; see the
+  [v26.0 announcement](https://developers.facebook.com/blog/post/2026/07/29/introducing-graph-api-v26-and-marketing-api-v26/));
+  `WHATSAPP_GRAPH_VERSION` overrides it. Limits from Meta's
+  [text](https://developers.facebook.com/docs/whatsapp/cloud-api/messages/text-messages/)
+  and [image](https://developers.facebook.com/docs/whatsapp/cloud-api/messages/image-messages/)
+  message docs: text up to 4096 characters; image captions up to 1024; images
+  JPEG or PNG only, so other product images are sent as text. Inbound
+  webhooks are verified with `X-Hub-Signature-256` (HMAC-SHA256 of the raw
+  body with the app secret). Outside the 24-hour customer-service window
+  nothing is sent until templates are approved (G19).
+
 ## API notes to check before coding
 
 - Stripe API version of the organisers' sandbox, especially the invoice
   preview call used for the upcoming Dealwise invoice.
 - Adaptive Pricing availability for the sandbox's country.
 - Payment Link `restrictions.completed_sessions.limit` for one-time quote links.
-- WhatsApp Cloud API Graph version and message size limits.
