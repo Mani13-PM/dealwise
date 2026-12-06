@@ -1,5 +1,5 @@
 import { and, desc, eq, gt, inArray, lt, sql } from "drizzle-orm";
-import { runAssistant, STALE_RUN_MS, type ModelClient } from "@/lib/agent";
+import { getAssistantSettings, isGreeting, runAssistant, STALE_RUN_MS, type ModelClient } from "@/lib/agent";
 import type { SearchReranker } from "@/lib/pim";
 import { appendMessage, getConversation, getOrCreateConversation, linkCustomer, MAX_MESSAGE_LENGTH, type Message } from "@/lib/conversations";
 import { maskPhone, normalisePhone, upsertCustomerByPhone } from "@/lib/crm";
@@ -141,6 +141,12 @@ async function answeredAfter(db: Db, conversationId: string, seq: number): Promi
   return !!row;
 }
 
+/** True when nothing came before this message: the buyer's first-ever message in the chat. */
+async function isFirstMessage(db: Db, conversationId: string, seq: number): Promise<boolean> {
+  const [row] = await db.select({ seq: messages.seq }).from(messages).where(and(eq(messages.conversationId, conversationId), lt(messages.seq, seq))).limit(1);
+  return !row;
+}
+
 async function failedRuns(db: Db, conversationId: string, triggerSeq: number): Promise<number> {
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
@@ -164,6 +170,16 @@ export async function processWhatsApp(deps: WhatsAppDeps, conversationId: string
     const { message } = await appendMessage(db, merchantId, conversationId, { role: "assistant", text: TEXT_ONLY_REPLY });
     await deliver(deps, conversationId, message);
     return;
+  }
+
+  // A first-ever "hi" gets the seller's first message (DW-17); with none set, the assistant greets as usual.
+  if (isGreeting(buyer.text) && (await isFirstMessage(db, conversationId, buyer.seq))) {
+    const { firstMessage } = await getAssistantSettings(db, merchantId);
+    if (firstMessage) {
+      const { message } = await appendMessage(db, merchantId, conversationId, { role: "assistant", text: firstMessage });
+      await deliver(deps, conversationId, message);
+      return;
+    }
   }
 
   try {

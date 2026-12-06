@@ -5,3 +5,5 @@ export * from "./model";
 export * from "./prompt";
 export * from "./tools";
 export * from "./rerank";
+export * from "./settings";
+export * from "./test-chat";

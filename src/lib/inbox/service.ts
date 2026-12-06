@@ -43,7 +43,8 @@ export type WhatsAppSend = (conversationId: string, message: Message) => Promise
 // Inbox list
 // ---------------------------------------------------------------------------
 
-export type InboxFilter = "all" | "needs_reply" | "handed_off";
+/** "test" shows only the seller's test chats (DW-17); every other filter hides them. */
+export type InboxFilter = "all" | "needs_reply" | "handed_off" | "test";
 
 export interface InboxRow {
   id: string;
@@ -57,6 +58,8 @@ export interface InboxRow {
   unread: number;
   lastMessage: string | null;
   lastMessageAt: Date | null;
+  /** The seller's test chat (DW-17). */
+  isTest: boolean;
 }
 
 /** Newest chats first, at most 50, with unread counts from one grouped query. */
@@ -64,7 +67,7 @@ export async function listInbox(db: Executor, merchantId: string, opts: { filter
   const filter = opts.filter ?? "all";
   const unread = sql<number>`(select count(*)::int from ${messages} where ${messages.conversationId} = ${conversations.id} and ${messages.role} = 'buyer' and ${messages.seq} > ${conversations.sellerReadSeq})`;
   const lastMessage = sql<string | null>`(select ${messages.text} from ${messages} where ${messages.conversationId} = ${conversations.id} order by ${messages.seq} desc limit 1)`;
-  const where = [eq(conversations.merchantId, merchantId)];
+  const where = [eq(conversations.merchantId, merchantId), eq(conversations.isTest, filter === "test")];
   if (filter === "handed_off") where.push(eq(conversations.status, "seller"));
   if (filter === "needs_reply") where.push(sql`${unread} > 0`, ne(conversations.status, "closed"));
   const rows = await db
@@ -92,6 +95,7 @@ export async function listInbox(db: Executor, merchantId: string, opts: { filter
     unread: Number(count),
     lastMessage: last,
     lastMessageAt: c.lastMessageAt,
+    isTest: c.isTest,
   }));
 }
 
@@ -313,7 +317,8 @@ export async function overview(db: Executor, merchantId: string, now = new Date(
   const stages = await db
     .select({ stage: leads.stage, n: sql<number>`count(*)::int` })
     .from(leads)
-    .where(and(eq(leads.merchantId, merchantId), gte(leads.createdAt, weekAgo)))
+    .innerJoin(conversations, eq(conversations.id, leads.conversationId))
+    .where(and(eq(leads.merchantId, merchantId), gte(leads.createdAt, weekAgo), eq(conversations.isTest, false)))
     .groupBy(leads.stage);
   const leadsByStage: Record<LeadStage, number> = { new: 0, qualifying: 0, qualified: 0, quoted: 0, won: 0, lost: 0 };
   for (const s of stages) leadsByStage[s.stage] = Number(s.n);
@@ -329,7 +334,7 @@ export async function overview(db: Executor, merchantId: string, now = new Date(
   const [handed] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(conversations)
-    .where(and(eq(conversations.merchantId, merchantId), eq(conversations.status, "seller")));
+    .where(and(eq(conversations.merchantId, merchantId), eq(conversations.status, "seller"), eq(conversations.isTest, false)));
 
   const [flagged] = await db
     .select({ n: sql<number>`count(*)::int` })

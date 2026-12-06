@@ -1,7 +1,7 @@
 # Handoff: where the build stands
 
 Written 5 Dec 2026 when the build moved to Claude Code on the owner's PC.
-Update this file at the end of each ticket. Last updated 6 Dec 2026, DW-18, DW-19, DW-14, DW-13, DW-12 and DW-10 merged into `feat/dw-20-buyer-accounts`; deployment is deferred pending owner approval.
+Update this file at the end of each ticket. Last updated 7 Dec 2026: DW-18, DW-19, DW-14, DW-13, DW-12 and DW-10 merged into `feat/dw-20-buyer-accounts` (now the default branch); DW-17 done locally on `feat/dw-17-assistant-setup`, not pushed.
 
 ## State
 
@@ -19,6 +19,7 @@ Update this file at the end of each ticket. Last updated 6 Dec 2026, DW-18, DW-1
 | DW-14 Seller dashboard | `feat/dw-14-dashboard` | **Done; PR #7 merged** into `feat/dw-20-buyer-accounts` as `379f148`; 35 tests + 1 browser test; migration `0011_dw14_inbox`; 394 tests with coverage, build and 7 browser tests pass; not deployed. Quote approval (DW-10), usage (DW-12), WhatsApp sending (DW-13) and the test-chat filter (DW-17) are marked hooks. Built ahead of order at the owner's request (5 Dec 2026) |
 | DW-12 Usage meter and seller plan | `feat/dw-12-usage-billing` | **Done; PR #11 merged** into `feat/dw-20-buyer-accounts` as `b0853e2`; 49 tests + 1 browser test; migration `0012_dw12_billing` (new `billing_accounts` table); 471 tests with coverage (thresholds raised), build and 10 browser tests pass; not deployed. Fills DW-14's usage hook. The sandbox run (ticket test 8; G13, G17, G28) needs the owner's go-ahead |
 | DW-10 Quotes, approval, Payment Links | `feat/dw-10-quotes-approval` | **Done; PR #13 merged** into `feat/dw-20-buyer-accounts` as `7bbd096`; 43 tests + 1 browser test; migration `0013_dw10_quotes` (new `quotes` and `quote_line_items` tables; `orders.quote_id` and `orders.stripe_payment_link_id`); 514 tests with coverage (thresholds raised), build and 11 browser tests pass; not deployed. Fills DW-14's quote hook. Run `pnpm db:migrate` against Neon before the deployed app uses quotes |
+| DW-17 Assistant setup and test chat | `feat/dw-17-assistant-setup` | **Done locally, not pushed**; 33 tests + 1 browser test; migration `0014_dw17_assistant_settings` (new `assistant_settings` table; `conversations.is_test`); 547 tests with coverage (statements threshold raised to 73), build and 12 browser tests pass. Fills DW-14's test-chat filter hook. Run `pnpm db:migrate` against Neon after merging |
 | DW-18 Catalogue of 50 | `feat/dw-18-catalogue-50` | **Done; PR #5 merged** into `feat/dw-20-buyer-accounts` as `5f5ffeb`; 29 tests; migration `0009_dw18_search_description`; 321 tests with coverage, build and 5 browser tests pass. Built ahead of the documented order at the owner's request (5 Dec 2026) |
 | DW-19 Smarter search | `feat/dw-19-smart-search` | **Done; PR #6 merged** into `feat/dw-20-buyer-accounts` as `ca879f5`; 37 tests + 1 browser test; migration `0010_dw19_synonyms`; 359 tests with coverage, build and 6 browser tests pass; not deployed. Built ahead of order at the owner's request (5 Dec 2026) |
 
@@ -200,9 +201,33 @@ customer, G20), `sellerReply`, `translateMessage` (cached in
 first; refuses if Stripe says it was just paid). Pages are in
 `src/app/dashboard` (`/dashboard` is the overview; `inbox`, `orders`,
 `quotes`), and refresh every 10 seconds while visible. `pendingQuotes` is
-filled by DW-10 and `usageThisPeriod` by DW-12; the `is_test` inbox filter
-(DW-17) is the last marked hook. WhatsApp
+filled by DW-10, `usageThisPeriod` by DW-12 and the "Test chats" filter by
+DW-17; no marked hooks remain. WhatsApp
 seller replies are sent by DW-13 through `sellerReply`'s `sendWhatsApp`.
+
+## How the assistant setup works (DW-17)
+
+`src/lib/agent/settings.ts`: `assistantSettingsInput` (tone; first message
+up to 300, shop notes up to 2000, instructions up to 1000; control
+characters and fence markers stripped), `getAssistantSettings` (defaults
+until saved) and `saveAssistantSettings` (upsert). `buildSystemPrompt` puts
+the locked rules first, then shop facts, the limits from the sales rules,
+the tone, the seller's notes and instructions inside `<seller_notes>` and
+`<seller_instructions>` fences, the lead, and a closing reminder.
+
+The test chat (`src/lib/agent/test-chat.ts`) is one `web` conversation per
+shop with external id `test:seller` and `is_test = true` (G21). `runAssistant`
+sets the tools' `dryRun` from `is_test`; cart, discount and quote tools then
+run the real code inside a transaction that is always rolled back
+(`rehearse` in `tools.ts`), so the rules are checked and nothing is saved.
+Checkout only answers "a payment link would be made here". The inbox and
+overview leave test chats out; the "Test chats" filter shows them. Page:
+`/dashboard/assistant` (form, test chat, Reset).
+
+The first message is the widget's greeting (the shop layout passes it to
+`ChatWidget`) and the reply to a first-ever WhatsApp hello
+(`processWhatsApp`). Empty means the default greeting on the web and the
+assistant's own reply on WhatsApp.
 
 ## How billing works (DW-12)
 

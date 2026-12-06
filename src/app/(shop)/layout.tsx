@@ -1,7 +1,9 @@
 import { Marcellus } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
+import { firstMessageFor, getAssistantSettings } from "@/lib/agent/settings";
 import { getBuyer } from "@/server/buyer";
+import { getDb, getDemoMerchant } from "@/server/db";
 import { getShop } from "@/server/shop";
 import { stripeMode } from "@/lib/stripe";
 import { ChatWidget } from "./chat-widget";
@@ -50,8 +52,9 @@ async function AccountLink() {
  * keeps showing a previous buyer's messages.
  */
 async function Chat() {
-  const buyer = await getBuyer();
-  return <ChatWidget key={buyer?.accountId ?? "guest"} />;
+  const [buyer, merchant] = await Promise.all([getBuyer(), getDemoMerchant()]);
+  const greeting = firstMessageFor(await getAssistantSettings(getDb(), merchant.id), merchant.name);
+  return <ChatWidget key={buyer?.accountId ?? "guest"} greeting={greeting} />;
 }
 
 export default function ShopLayout({ children }: LayoutProps<"/">) {

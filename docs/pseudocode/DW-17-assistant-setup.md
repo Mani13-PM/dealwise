@@ -1,7 +1,8 @@
 # DW-17: assistant setup page and test chat
 
 Step 11 · branch `feat/dw-17-assistant-setup` · migration
-`0011_dw17_assistant_settings` · page `/dashboard/assistant`.
+`0014_dw17_assistant_settings` (built; 0011 was taken by DW-14) · page
+`/dashboard/assistant`.
 
 **Goal.** The seller sets tone, first message, shop notes and their own
 instructions, and tries the assistant in a test chat. Nothing they write can
@@ -12,7 +13,7 @@ change the locked rules, prices or other buyers' data.
 ```
 SCHEMA: assistantSettingsInput
   tone ∈ {warm, formal, playful}
-  firstMessage: 1..300 characters
+  firstMessage: 0..300 characters // empty means the default greeting
   shopNotes: 0..2000          // e.g. "We do alterations in 3 days", "Closed on Diwali"
   sellerInstructions: 0..1000 // e.g. "Suggest dupattas with every suit"
   strip control characters and the fence markers used in the prompt

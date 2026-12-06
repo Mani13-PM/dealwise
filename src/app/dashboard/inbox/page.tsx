@@ -11,6 +11,7 @@ const FILTERS: { value: InboxFilter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "needs_reply", label: "Needs reply" },
   { value: "handed_off", label: "You're replying" },
+  { value: "test", label: "Test chats" },
 ];
 
 export default async function InboxPage({ searchParams }: PageProps<"/dashboard/inbox">) {
@@ -55,6 +56,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/dashboard/
                     {r.phone ? <span className="text-xs text-muted-foreground">{r.phone}</span> : null}
                     <span className="rounded bg-muted px-1.5 text-xs">{CHANNEL_LABELS[r.channel]}</span>
                     <span className="rounded bg-muted px-1.5 text-xs">{STAGE_LABELS[r.stage]}</span>
+                    {r.isTest ? <span className="rounded bg-sky-100 px-1.5 text-xs text-sky-900">Test chat</span> : null}
                     {r.status === "seller" ? <span className="rounded bg-amber-100 px-1.5 text-xs text-amber-900">You&apos;re replying</span> : null}
                   </span>
                   <span className="truncate text-sm text-muted-foreground">{r.lastMessage ?? "No messages yet"}</span>

@@ -208,10 +208,10 @@ and `last_buyer_message_at` (also used for WhatsApp's 24-hour window, G19).
 
 It uses conversations, messages, customers and agent_runs as they are.
 
-### DW-17 `0011_dw17_assistant_settings`
+### DW-17 `0014_dw17_assistant_settings` (built; 0011 was taken by DW-14)
 
 **assistant_settings**: merchant_id PK, tone enum (warm/formal/playful),
-first_message ≤ 300, shop_notes ≤ 2000, seller_instructions ≤ 1000,
+first_message ≤ 300 (empty means the default greeting), shop_notes ≤ 2000, seller_instructions ≤ 1000,
 updated_at. Changes to **conversations**: `is_test` bool default false (G21).
 
 ### DW-15 `0013_dw15_merchant_secrets`
