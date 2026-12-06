@@ -2,7 +2,7 @@
 
 Short version of the PRD, updated 5 Dec 2026. Where this file and an older
 document disagree, this file and [TICKETS.md](TICKETS.md) win. The repository
-is still named ExportQuote; the product is Dealwise AI Assistant.
+is `dealwise` (it began as ExportQuote); the product is Dealwise AI Assistant.
 
 ## What it is
 

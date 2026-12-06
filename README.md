@@ -2,7 +2,7 @@
 
 **A sales assistant for small Indian fashion sellers who sell abroad. It answers buyers while the seller sleeps, sticks to the seller's rules, and gets the order paid through Stripe.**
 
-Built for Stripe's *Make It Count* hackathon, Cross-Border track. The repository is still named ExportQuote, after an earlier idea.
+Built for Stripe's *Make It Count* hackathon, Cross-Border track. It began as an earlier idea called ExportQuote; `TASKS.md` and some old documents still use that name.
 
 > Everything in the demo is fictional: the shop, its products, its buyers, their emails and phone numbers. Payments run only in the organisers' Stripe sandbox.
 

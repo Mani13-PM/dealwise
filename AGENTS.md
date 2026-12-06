@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Dealwise AI Assistant project instructions
 
-The repository is named ExportQuote; the product is Dealwise AI Assistant. Read `docs/PRODUCT-SPEC.md`, `docs/ARCHITECTURE.md`, `docs/PROJECT-REVIEW.md` and the assigned ticket in `docs/TICKETS.md` before implementation. Treat the spec and the ticket's tests as the working contract. `TASKS.md` describes the earlier ExportQuote product and is kept for history only.
+The repository is `dealwise` (it began as ExportQuote); the product is Dealwise AI Assistant. Read `docs/PRODUCT-SPEC.md`, `docs/ARCHITECTURE.md`, `docs/PROJECT-REVIEW.md` and the assigned ticket in `docs/TICKETS.md` before implementation. Treat the spec and the ticket's tests as the working contract. `TASKS.md` describes the earlier ExportQuote product and is kept for history only.
 
 ## Product and demo
 

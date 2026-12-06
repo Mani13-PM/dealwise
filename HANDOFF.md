@@ -23,8 +23,10 @@ Update this file at the end of each ticket. Last updated 6 Dec 2026, DW-18, DW-1
 | DW-19 Smarter search | `feat/dw-19-smart-search` | **Done; PR #6 merged** into `feat/dw-20-buyer-accounts` as `ca879f5`; 37 tests + 1 browser test; migration `0010_dw19_synonyms`; 359 tests with coverage, build and 6 browser tests pass; not deployed. Built ahead of order at the owner's request (5 Dec 2026) |
 
 The code integration and planned Vercel Production Branch is
-`feat/dw-20-buyer-accounts`, matching DW-09 PR #2's merge target. Do not target
-the default documentation branch or stale `master` baseline for feature code
+`feat/dw-20-buyer-accounts`, matching DW-09 PR #2's merge target. Since 6 Dec
+2026 it is also the repository's default branch (it was the planning branch
+`docs/dw-00-ticket-plan`, which still showed the ExportQuote README). Do not
+target `docs/dw-00-ticket-plan` or the stale `master` baseline for feature code
 or deployment. First deployment remains separate from this merge and still
 requires owner approval. DW-18, DW-19 and DW-14 were merged on 6 Dec 2026
 through stacked PRs #5, #6 and #7, DW-13 through PR #9, DW-12 through
@@ -119,8 +121,8 @@ can be run by hand from the Actions tab. Details: the Coverage section of
 `docs/TEST-PLAN.md`. Raise thresholds as tickets add tests; never lower them.
 
 DW-11 PR #3 is merged. The integration and planned Vercel Production Branch
-is `feat/dw-20-buyer-accounts`; `master` remains the old `mini-pim` baseline
-and the default branch remains documentation. Before any deployment, confirm
+is `feat/dw-20-buyer-accounts` (now also the default branch); `master`
+remains the old `mini-pim` baseline. Before any deployment, confirm
 Vercel's Production Branch and get the owner's approval. Deploy needs `STRIPE_SHOP_WEBHOOK_SECRET`,
 `STRIPE_BILLING_WEBHOOK_SECRET` and `APP_BASE_URL` in the host's settings.
 
@@ -271,8 +273,8 @@ confirmations on WhatsApp, and templates (G19).
 
 - Submit two WhatsApp templates in Meta early: "quote ready" and "payment received" (G19).
 - Before first deployment, confirm Vercel's Production Branch is
-  `feat/dw-20-buyer-accounts` and obtain owner approval. The repository's
-  default branch is for planning docs; `master` is the old `mini-pim` baseline.
+  `feat/dw-20-buyer-accounts` and obtain owner approval. That is also the
+  repository's default branch; `master` is the old `mini-pim` baseline.
 - Never paste keys into chat; `.env` stays local.
 - To try demo sign-in locally: add `DEMO_BUYER_PASSWORD` (10+ characters) to
   `D:\dealwise\.env`, then run `pnpm db:setup` from `D:\dealwise`.
