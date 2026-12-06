@@ -113,7 +113,7 @@ new test fail; the code was restored.
 | DW-12 | Usage meter | — | Not started | |
 | DW-10 | Quotes, approval, Payment Links | — | Not started | |
 | DW-14 | Seller inbox | 35 + 1 browser | Pass | PR #7 merged; typecheck, lint, 394 tests with coverage, build, 7 browser tests; cancel mutation detected. Quote approval, usage, WhatsApp delivery and test-chat filter wait for DW-10, DW-12, DW-13, DW-17 |
-| DW-13 | WhatsApp channel | 29 + 2 browser | Pass | Rebased onto the integration branch after DW-14; typecheck, lint, 422 tests with coverage, build, 9 browser tests; signature and seller-reply mutations detected. Payment confirmations on WhatsApp and message templates deferred |
+| DW-13 | WhatsApp channel | 29 + 2 browser | Pass | PR #9 merged; typecheck, lint, 422 tests with coverage, build, 9 browser tests; signature and seller-reply mutations detected. Payment confirmations on WhatsApp and message templates deferred |
 | DW-17 | Assistant setup page | — | Not started | |
 | DW-15 | Settings and encrypted keys | — | Not started | |
 | DW-18 | 50-product catalogue | 29 | Pass | PR #5 merged; typecheck, lint, 321 tests with coverage, build, 5 browser tests; two mutations detected |
