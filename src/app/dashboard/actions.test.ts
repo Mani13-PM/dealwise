@@ -19,15 +19,17 @@ const m = vi.hoisted(() => {
     getDemoMerchant: vi.fn(async () => ({ id: "merchant-1" })),
     db: { fake: "db" },
     revalidatePath: vi.fn(),
-    takeOver: vi.fn(async (..._args: unknown[]) => log.push("takeOver")),
-    handBack: vi.fn(async (..._args: unknown[]) => log.push("handBack")),
-    sellerReply: vi.fn(async (..._args: unknown[]) => log.push("sellerReply")),
-    translateMessage: vi.fn(async (..._args: unknown[]) => log.push("translate")),
-    cancelUnpaidOrder: vi.fn(async (..._args: unknown[]) => "cancelled"),
-    saveSynonym: vi.fn(async (..._args: unknown[]) => ({ term: "kaftan" })),
-    deleteSynonym: vi.fn(async (..._args: unknown[]) => true),
+    takeOver: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => log.push("takeOver")),
+    handBack: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => log.push("handBack")),
+    sellerReply: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => log.push("sellerReply")),
+    translateMessage: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => log.push("translate")),
+    cancelUnpaidOrder: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => "cancelled"),
+    saveSynonym: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => ({ term: "kaftan" })),
+    deleteSynonym: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => true),
     gateway: { fake: "gateway" },
     model: { fake: "model" },
+    whatsappDeps: vi.fn(async () => ({ fake: "whatsapp-deps" })),
+    sendText: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => true),
   };
 });
 
@@ -37,6 +39,8 @@ vi.mock("@/server/session", () => ({ requireSession: m.requireSession }));
 vi.mock("@/server/db", () => ({ getDb: () => m.db, getDemoMerchant: m.getDemoMerchant }));
 vi.mock("@/lib/agent", () => ({ modelFromEnv: () => m.model }));
 vi.mock("@/lib/stripe", () => ({ shopCheckoutGateway: () => m.gateway }));
+vi.mock("@/server/whatsapp", () => ({ whatsappDeps: m.whatsappDeps }));
+vi.mock("@/lib/channels/whatsapp", () => ({ sendText: m.sendText }));
 vi.mock("@/lib/inbox", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/inbox")>()),
   takeOver: m.takeOver,
@@ -99,10 +103,21 @@ describe("inbox actions", () => {
   it("a reply counts each send and passes the text through untouched", async () => {
     const first = await inbox.replyAction({ errors: [] }, form({ conversationId: "conv-1", text: "  Yes, XL is in stock  " }));
     expect(first).toEqual({ errors: [], sent: 1 });
-    expect(m.sellerReply).toHaveBeenCalledWith(m.db, "merchant-1", "conv-1", "  Yes, XL is in stock  ");
+    expect(m.sellerReply).toHaveBeenCalledWith(m.db, "merchant-1", "conv-1", "  Yes, XL is in stock  ", { sendWhatsApp: expect.any(Function) });
 
     const second = await inbox.replyAction(first, form({ conversationId: "conv-1", text: "Shall I add it?" }));
     expect(second).toEqual({ errors: [], sent: 2 });
+  });
+
+  it("a WhatsApp reply is sent through DW-13's sendText with the server's WhatsApp context, built only when needed", async () => {
+    await inbox.replyAction({ errors: [] }, form({ conversationId: "conv-1", text: "Hi" }));
+    expect(m.whatsappDeps).not.toHaveBeenCalled();
+
+    const [, , , , opts] = m.sellerReply.mock.calls[0] as [unknown, unknown, unknown, unknown, { sendWhatsApp: (id: string, msg: unknown) => Promise<boolean> }];
+    const message = { id: "msg-1", text: "Hi" };
+    expect(await opts.sendWhatsApp("conv-1", message)).toBe(true);
+    expect(m.whatsappDeps).toHaveBeenCalledTimes(1);
+    expect(m.sendText).toHaveBeenCalledWith({ fake: "whatsapp-deps" }, "conv-1", message);
   });
 
   it("a refused reply shows the service's message, keeps the count and refreshes nothing", async () => {
@@ -115,7 +130,7 @@ describe("inbox actions", () => {
 
   it("missing or non-text fields reach the service as empty strings, which it refuses", async () => {
     await inbox.replyAction({ errors: [] }, form({ text: new Blob(["file"]) }));
-    expect(m.sellerReply).toHaveBeenCalledWith(m.db, "merchant-1", "", "");
+    expect(m.sellerReply).toHaveBeenCalledWith(m.db, "merchant-1", "", "", { sendWhatsApp: expect.any(Function) });
   });
 
   it("an unexpected error is not swallowed and refreshes nothing", async () => {

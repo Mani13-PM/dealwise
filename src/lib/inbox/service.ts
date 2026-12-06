@@ -27,8 +27,15 @@ export const INBOX_LIMIT = 50;
 export const SELLER_REPLY_MAX = 4000;
 export const TAKE_OVER_NOTE = "The shop owner has joined the chat.";
 export const HAND_BACK_NOTE = "The assistant is back.";
-/** Left in a WhatsApp chat after a seller reply until DW-13 sends it. */
-export const WHATSAPP_PENDING_NOTE = "WhatsApp delivery arrives with DW-13: this reply is saved here but not yet sent to the buyer's phone.";
+/** Left in a WhatsApp chat when a seller reply couldn't be handed to the WhatsApp sender at all. */
+export const WHATSAPP_SEND_FAILED_NOTE = "Not delivered on WhatsApp: the reply is saved here, but sending failed. Try again shortly.";
+
+/**
+ * Sends a stored seller reply to the buyer's WhatsApp (DW-13's sendText). It
+ * applies the 24-hour window and leaves its own "not delivered" note when
+ * Meta refuses; it returns whether the message was sent.
+ */
+export type WhatsAppSend = (conversationId: string, message: Message) => Promise<boolean>;
 
 // ---------------------------------------------------------------------------
 // Inbox list
@@ -179,16 +186,33 @@ export function handBack(db: Db, merchantId: string, conversationId: string): Pr
 }
 
 /**
- * Sends a WhatsApp seller reply. Until DW-13 wires in its sendText (with the
- * 24-hour window check, G19), it only leaves a note in the chat.
+ * Hands a WhatsApp seller reply to the sender. The reply is already stored, so
+ * a failure here never loses it: the seller sees a note and can send again.
  */
-export async function deliverSellerReply(db: Executor, conversation: Conversation, message: Message): Promise<void> {
-  void message;
-  await appendMessage(db, conversation.merchantId, conversation.id, { role: "system", text: WHATSAPP_PENDING_NOTE });
+async function deliverSellerReply(db: Executor, conversation: Conversation, message: Message, send: WhatsAppSend | undefined): Promise<boolean> {
+  if (send) {
+    try {
+      return await send(conversation.id, message);
+    } catch (error) {
+      console.warn(`[inbox] WhatsApp seller reply failed: ${error instanceof Error ? error.name : "unknown"}`);
+    }
+  }
+  await appendMessage(db, conversation.merchantId, conversation.id, { role: "system", text: WHATSAPP_SEND_FAILED_NOTE });
+  return false;
 }
 
-/** Stores a seller reply. Web buyers get it through the widget's poll (G7); WhatsApp goes through deliverSellerReply. */
-export async function sellerReply(db: Executor, merchantId: string, conversationId: string, text: string): Promise<{ message: Message }> {
+/**
+ * Stores a seller reply. Web buyers get it through the widget's poll (G7);
+ * WhatsApp buyers get it through `sendWhatsApp` (DW-13). `delivered` is false
+ * when a WhatsApp reply wasn't sent; the chat then shows why.
+ */
+export async function sellerReply(
+  db: Executor,
+  merchantId: string,
+  conversationId: string,
+  text: string,
+  opts: { sendWhatsApp?: WhatsAppSend } = {},
+): Promise<{ message: Message; delivered: boolean }> {
   const body = text.trim();
   if (!body) throw new InboxError("validation", ["Write a reply first"]);
   if (body.length > SELLER_REPLY_MAX) throw new InboxError("validation", [`Replies can be at most ${SELLER_REPLY_MAX} characters`]);
@@ -196,8 +220,8 @@ export async function sellerReply(db: Executor, merchantId: string, conversation
   if (conversation.status !== "seller") throw new InboxError("not_taken_over", ["Take over first"]);
   const { message } = await appendMessage(db, merchantId, conversation.id, { role: "seller", text: body });
   await db.update(conversations).set({ sellerReadSeq: sql`greatest(${conversations.sellerReadSeq}, ${message.seq})` }).where(eq(conversations.id, conversation.id));
-  if (conversation.channel === "whatsapp") await deliverSellerReply(db, conversation, message);
-  return { message };
+  const delivered = conversation.channel === "whatsapp" ? await deliverSellerReply(db, conversation, message, opts.sendWhatsApp) : true;
+  return { message, delivered };
 }
 
 // ---------------------------------------------------------------------------

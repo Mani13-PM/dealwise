@@ -2,10 +2,11 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runAssistant, type ModelClient, type ModelTurnRequest } from "@/lib/agent";
+import { mockAdapter, sendText, type WhatsAppDeps } from "@/lib/channels/whatsapp";
 import { appendMessage, getConversation, getOrCreateConversation, listMessages, setConversationStatus, updateLead } from "@/lib/conversations";
 import { upsertCustomerByPhone } from "@/lib/crm";
 import type { DbHandle } from "@/lib/db/client";
-import { merchants, messageTranslations, orders } from "@/lib/db/schema";
+import { merchants, messages, messageTranslations, orders } from "@/lib/db/schema";
 import { seedDemo } from "@/lib/demo/seed";
 import { FakeStripe } from "@/lib/stripe";
 import { handleChatMessages, handleChatPost, readVisitorId, VISITOR_COOKIE, type ChatContext } from "@/lib/storefront";
@@ -23,7 +24,7 @@ import {
   translateMessage,
   NO_KEY_TRANSLATION,
   SELLER_REPLY_MAX,
-  WHATSAPP_PENDING_NOTE,
+  WHATSAPP_SEND_FAILED_NOTE,
 } from "./index";
 
 const SECRET = "test-secret-that-is-at-least-32-characters-long";
@@ -53,6 +54,20 @@ async function customerWithTwoChats() {
   const web = await getOrCreateConversation(handle.db, merchantId, { channel: "web", externalId: `visitor-${customerCount}`, customerId: customer.id });
   const wa = await getOrCreateConversation(handle.db, merchantId, { channel: "whatsapp", externalId: phone, customerId: customer.id });
   return { customer, web, wa, phone };
+}
+
+/** DW-13's real sendText over a mock adapter, as the inbox's reply action wires it. */
+function whatsappFor() {
+  const adapter = mockAdapter();
+  const deps: WhatsAppDeps = {
+    db: handle.db,
+    merchantId,
+    config: { appSecret: "unused", verifyToken: "unused", phoneNumberId: "unused" },
+    adapter,
+    model: null,
+    appOrigin: ORIGIN,
+  };
+  return { adapter, send: (conversationId: string, message: Parameters<typeof sendText>[2]) => sendText(deps, conversationId, message) };
 }
 
 /** A fake Claude that answers with fixed text and counts calls. */
@@ -131,16 +146,60 @@ describe("DW-14 seller replies", () => {
     expect(after.messages).toContainEqual(expect.objectContaining({ role: "seller", text: "Yes, delivery to Canada is free." }));
   });
 
-  it("a WhatsApp seller reply leaves the 'arrives with DW-13' note", async () => {
-    const { wa } = await customerWithTwoChats();
+  it("a WhatsApp seller reply reaches the buyer's phone and keeps Meta's message id (DW-13)", async () => {
+    const { wa, phone } = await customerWithTwoChats();
+    await appendMessage(handle.db, merchantId, wa.id, { role: "buyer", text: "Do you have this in blue?", channelMessageId: `wamid.in.${wa.id}` });
     await takeOver(handle.db, merchantId, wa.id);
-    await sellerReply(handle.db, merchantId, wa.id, "Namaste! Which size do you need?");
+    const whatsapp = whatsappFor();
+
+    const { message, delivered } = await sellerReply(handle.db, merchantId, wa.id, "Namaste! Which size do you need?", { sendWhatsApp: whatsapp.send });
+
+    expect(delivered).toBe(true);
+    expect(whatsapp.adapter.outbox).toEqual([expect.objectContaining({ to: phone, type: "text", body: "Namaste! Which size do you need?" })]);
+    const [stored] = await handle.db.select().from(messages).where(eq(messages.id, message.id));
+    expect(stored.channelMessageId).toBe(whatsapp.adapter.outbox[0].wamid);
+    expect((await listMessages(handle.db, merchantId, wa.id)).at(-1)).toMatchObject({ role: "seller" });
+  });
+
+  it("a WhatsApp seller reply outside the 24-hour window is kept but not sent, and the seller sees why (G19)", async () => {
+    const { wa } = await customerWithTwoChats();
+    const { message: old } = await appendMessage(handle.db, merchantId, wa.id, { role: "buyer", text: "Hello?", channelMessageId: `wamid.in.${wa.id}` });
+    await handle.db.update(messages).set({ createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) }).where(eq(messages.id, old.id));
+    await takeOver(handle.db, merchantId, wa.id);
+    const whatsapp = whatsappFor();
+
+    const { delivered } = await sellerReply(handle.db, merchantId, wa.id, "Sorry for the wait!", { sendWhatsApp: whatsapp.send });
+
+    expect(delivered).toBe(false);
+    expect(whatsapp.adapter.outbox).toEqual([]);
     const tail = (await listMessages(handle.db, merchantId, wa.id)).slice(-2).map((m) => [m.role, m.text]);
+    expect(tail[0]).toEqual(["seller", "Sorry for the wait!"]);
+    expect(tail[1][0]).toBe("system");
+    expect(tail[1][1]).toMatch(/outside the 24-hour window/);
+  });
+
+  it("a WhatsApp seller reply is kept with a note when sending fails or isn't wired, and web replies need no sender", async () => {
+    const { wa, web } = await customerWithTwoChats();
+    await appendMessage(handle.db, merchantId, wa.id, { role: "buyer", text: "Hi", channelMessageId: `wamid.in.${wa.id}` });
+    await takeOver(handle.db, merchantId, wa.id);
+
+    const failing = await sellerReply(handle.db, merchantId, wa.id, "First try", {
+      sendWhatsApp: async () => {
+        throw new Error("network down");
+      },
+    });
+    const unwired = await sellerReply(handle.db, merchantId, wa.id, "Second try");
+
+    expect([failing.delivered, unwired.delivered]).toEqual([false, false]);
+    const tail = (await listMessages(handle.db, merchantId, wa.id)).slice(-4).map((m) => [m.role, m.text]);
     expect(tail).toEqual([
-      ["seller", "Namaste! Which size do you need?"],
-      ["system", WHATSAPP_PENDING_NOTE],
+      ["seller", "First try"],
+      ["system", WHATSAPP_SEND_FAILED_NOTE],
+      ["seller", "Second try"],
+      ["system", WHATSAPP_SEND_FAILED_NOTE],
     ]);
-    expect(WHATSAPP_PENDING_NOTE).toMatch(/arrives with DW-13/);
+    // Take over paused the customer's web chat too; a web reply is delivered by the widget's poll.
+    expect((await sellerReply(handle.db, merchantId, web.id, "Also here on the website")).delivered).toBe(true);
   });
 });
 
