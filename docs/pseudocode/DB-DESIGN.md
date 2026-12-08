@@ -214,13 +214,15 @@ It uses conversations, messages, customers and agent_runs as they are.
 first_message ≤ 300 (empty means the default greeting), shop_notes ≤ 2000, seller_instructions ≤ 1000,
 updated_at. Changes to **conversations**: `is_test` bool default false (G21).
 
-### DW-15 `0013_dw15_merchant_secrets`
+### DW-15 `0015_dw15_merchant_secrets` (built; 0013 was taken by DW-10)
 
 **merchant_secrets**: (merchant_id, kind) PK. `kind` is one of
 stripe_secret_key, stripe_webhook_secret, whatsapp_access_token,
 whatsapp_app_secret, whatsapp_phone_number_id, whatsapp_verify_token.
 Columns: ciphertext bytea, iv bytea (12 bytes), auth_tag bytea, last4 text,
-updated_at. AES-256-GCM with `SETTINGS_ENCRYPTION_KEY`.
+updated_at. AES-256-GCM with `SETTINGS_ENCRYPTION_KEY`; additional data
+`<merchant_id>:<kind>`. Checks: iv 12 bytes, auth_tag 16 bytes, last4 at most
+4 characters.
 
 ### DW-18 `0014_dw18_search_description`
 

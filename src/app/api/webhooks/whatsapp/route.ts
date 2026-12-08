@@ -1,13 +1,14 @@
 import { after } from "next/server";
 import { handleWebhook, verifyChallenge, whatsappConfigFromEnv } from "@/lib/channels/whatsapp";
+import { demoSellerEnv } from "@/server/keys";
 import { whatsappDeps } from "@/server/whatsapp";
 
 // Route handlers run on the Node.js runtime by default; with cacheComponents the
 // `runtime` segment option is not allowed, so it is not set here.
 
 /** Meta's one-time webhook verification. */
-export function GET(request: Request) {
-  const { status, body } = verifyChallenge(new URL(request.url), whatsappConfigFromEnv().verifyToken);
+export async function GET(request: Request) {
+  const { status, body } = verifyChallenge(new URL(request.url), whatsappConfigFromEnv(await demoSellerEnv()).verifyToken);
   return new Response(body, { status, headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
 }
 

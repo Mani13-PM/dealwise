@@ -27,6 +27,9 @@ const m = vi.hoisted(() => {
     saveSynonym: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => ({ term: "kaftan" })),
     deleteSynonym: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => true),
     gateway: { fake: "gateway" },
+    /** DW-15: the shop gateway must be built from the seller's keys (saved in Settings, else the environment). */
+    sellerEnv: vi.fn(async (_db: unknown, merchantId: string) => ({ STRIPE_SHOP_SECRET_KEY: `seller-key-of-${merchantId}` })),
+    gatewayEnvs: [] as unknown[],
     model: { fake: "model" },
     whatsappDeps: vi.fn(async () => ({ fake: "whatsapp-deps" })),
     sendText: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => true),
@@ -40,7 +43,13 @@ vi.mock("next/cache", () => ({ revalidatePath: m.revalidatePath }));
 vi.mock("@/server/session", () => ({ requireSession: m.requireSession }));
 vi.mock("@/server/db", () => ({ getDb: () => m.db, getDemoMerchant: m.getDemoMerchant }));
 vi.mock("@/lib/agent", () => ({ modelFromEnv: () => m.model }));
-vi.mock("@/lib/stripe", () => ({ shopCheckoutGateway: () => m.gateway }));
+vi.mock("@/lib/stripe", () => ({
+  shopCheckoutGateway: (env: unknown) => {
+    m.gatewayEnvs.push(env);
+    return m.gateway;
+  },
+}));
+vi.mock("@/lib/settings", () => ({ sellerEnv: m.sellerEnv }));
 vi.mock("@/server/whatsapp", () => ({ whatsappDeps: m.whatsappDeps }));
 vi.mock("@/lib/channels/whatsapp", () => ({ sendText: m.sendText }));
 vi.mock("@/lib/inbox", async (importOriginal) => ({
@@ -79,6 +88,7 @@ const refreshed = () => m.revalidatePath.mock.calls.map(([path]) => path);
 beforeEach(() => {
   vi.resetAllMocks();
   m.log.length = 0;
+  m.gatewayEnvs.length = 0;
 });
 
 describe("inbox actions", () => {
@@ -169,6 +179,7 @@ describe("orders action", () => {
     expect(state).toEqual({ errors: [], cancelled: true });
     expect(m.log).toEqual(["session", "cancel"]);
     expect(m.cancelUnpaidOrder).toHaveBeenCalledWith(m.db, "merchant-1", "order-1", { gateway: m.gateway });
+    expect(m.gatewayEnvs).toEqual([{ STRIPE_SHOP_SECRET_KEY: "seller-key-of-merchant-1" }]);
     // An order from a quote: its quote is cancelled and its Payment Link switched off straight away (DW-10).
     expect(m.expireQuotes).toHaveBeenCalledWith(m.db, "merchant-1");
     expect(m.deactivateClosedLinks).toHaveBeenCalledWith(m.db, m.gateway, { merchantId: "merchant-1" });

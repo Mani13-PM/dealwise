@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cancelUnpaidOrder, InboxError } from "@/lib/inbox";
 import { deactivateClosedLinks, expireQuotes } from "@/lib/quotes";
 import { shopCheckoutGateway } from "@/lib/stripe";
+import { sellerEnv } from "@/lib/settings";
 import { getDb, getDemoMerchant } from "@/server/db";
 import { requireSession } from "@/server/session";
 
@@ -17,7 +18,7 @@ export async function cancelOrderAction(_prev: CancelState, formData: FormData):
   const merchant = await getDemoMerchant();
   const orderId = formData.get("orderId");
   const db = getDb();
-  const gateway = shopCheckoutGateway();
+  const gateway = shopCheckoutGateway(await sellerEnv(db, merchant.id));
   try {
     await cancelUnpaidOrder(db, merchant.id, typeof orderId === "string" ? orderId : "", { gateway });
   } catch (error) {

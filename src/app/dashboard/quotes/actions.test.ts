@@ -19,6 +19,9 @@ const m = vi.hoisted(() => {
     getDemoMerchant: vi.fn(async () => ({ id: "merchant-1" })),
     db: { fake: "db" },
     gateway: { fake: "shop-gateway" },
+    /** DW-15: the shop gateway must be built from the seller's keys (saved in Settings, else the environment). */
+    sellerEnv: vi.fn(async (_db: unknown, merchantId: string) => ({ STRIPE_SHOP_SECRET_KEY: `seller-key-of-${merchantId}` })),
+    gatewayEnvs: [] as unknown[],
     revalidatePath: vi.fn(),
     origin: "https://dash.example" as string | null,
     whatsappDeps: vi.fn(async () => ({ fake: "whatsapp-deps" })),
@@ -37,7 +40,13 @@ vi.mock("@/server/session", () => ({ requireSession: m.requireSession }));
 vi.mock("@/server/db", () => ({ getDb: () => m.db, getDemoMerchant: m.getDemoMerchant }));
 vi.mock("@/server/whatsapp", () => ({ whatsappDeps: m.whatsappDeps }));
 vi.mock("@/lib/channels/whatsapp", () => ({ deliver: m.deliver }));
-vi.mock("@/lib/stripe", () => ({ shopCheckoutGateway: () => m.gateway }));
+vi.mock("@/lib/stripe", () => ({
+  shopCheckoutGateway: (env: unknown) => {
+    m.gatewayEnvs.push(env);
+    return m.gateway;
+  },
+}));
+vi.mock("@/lib/settings", () => ({ sellerEnv: m.sellerEnv }));
 vi.mock("@/lib/quotes", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/quotes")>()),
   editQuote: m.editQuote,
@@ -60,6 +69,7 @@ const REFRESH = ["/dashboard/quotes/q-1", "/dashboard/quotes", "/dashboard"];
 
 beforeEach(() => {
   vi.resetAllMocks();
+  m.gatewayEnvs.length = 0;
   vi.unstubAllEnvs();
   m.log.length = 0;
   m.origin = "https://dash.example";
@@ -101,6 +111,7 @@ describe("approve", () => {
     expect(state).toEqual({ errors: [], message: "Approved. The payment link is in the buyer's chat." });
     expect(m.log).toEqual(["session", "approve"]);
     expect(m.approveQuote).toHaveBeenCalledWith(m.db, "merchant-1", "q-1", { gateway: m.gateway, appBaseUrl: "https://shop.example", sendWhatsApp: expect.any(Function) });
+    expect(m.gatewayEnvs).toEqual([{ STRIPE_SHOP_SECRET_KEY: "seller-key-of-merchant-1" }]);
     expect(refreshed()).toEqual(REFRESH);
   });
 

@@ -257,6 +257,35 @@ already finalised invoice is not corrected by Stripe.
     database id is unique and a restarted mock server must not reuse one; the
     mock link URL is the thanks page.
 
+- Seller keys (DW-15, `src/lib/settings/secrets.ts`, gap G22):
+  - Stored in `merchant_secrets` with Node's `aes-256-gcm`: a fresh 12-byte
+    IV per save, the 16-byte tag, and `<merchant id>:<kind>` as additional
+    data, so a row copied to another shop or kind fails to decrypt.
+    `SETTINGS_ENCRYPTION_KEY` is 32 random bytes in base64; a malformed value
+    is an error, an unset one means keys can't be saved (the environment's
+    keys still work). Key rotation is out of scope: after a change the
+    Settings page asks the seller to re-enter each saved key.
+  - A saved key wins over its environment variable
+    (`STRIPE_SHOP_SECRET_KEY`, `STRIPE_SHOP_WEBHOOK_SECRET`, `WHATSAPP_*`);
+    removing it falls back. `sellerEnv(db, merchantId)` returns the
+    environment with the saved keys in place, and every Stripe shop and
+    WhatsApp client is built from it (`shopCheckoutGateway`, `adapterFromEnv`
+    and `whatsappConfigFromEnv` no longer default to `process.env`;
+    `key-access.test.ts` scans `src` for direct reads). Dealwise's own
+    billing key (`STRIPE_BILLING_*`) stays in the environment.
+    `scripts/stripe-setup.ts` still reads the environment.
+  - Test buttons: Stripe uses the SDK's `accounts.retrieveCurrent()`
+    (`GET /v1/account`, the key's own account; SDK 23.2.0
+    `resources/Accounts.js`) and shows only the country. WhatsApp reads the
+    phone number node, `GET /<version>/<phone number id>?fields=display_phone_number`
+    with the access token as a Bearer token; the response shape (`id`,
+    `display_phone_number`) is in Meta's
+    [business phone numbers](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/phone-numbers)
+    page. Only a masked number or an HTTP status and Meta error code is
+    shown; Stripe's and Meta's messages are dropped because they can echo
+    the key. Both calls are tested against fakes only; the first real use
+    is in the owner's sandbox run.
+
 ## API notes to check before coding
 
 - Stripe API version of the organisers' sandbox, especially the invoice
@@ -264,3 +293,6 @@ already finalised invoice is not corrected by Stripe.
 - Adaptive Pricing availability for the sandbox's country.
 - Payment Link `restrictions.completed_sessions.limit` for one-time quote
   links: in the SDK types and used by DW-10; to confirm in the sandbox run.
+- The WhatsApp test button's `GET /<phone number id>?fields=display_phone_number`
+  (DW-15): Meta documents the response shape but the search found no page
+  with that exact request; confirm with a real token.

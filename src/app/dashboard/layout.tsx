@@ -16,6 +16,7 @@ const NAV = [
   { href: "/dashboard/assistant", label: "Assistant" },
   { href: "/dashboard/search-words", label: "Search words" },
   { href: "/dashboard/billing", label: "Billing" },
+  { href: "/dashboard/settings", label: "Settings" },
 ] as const;
 
 async function Guarded({ children }: { children: ReactNode }) {
