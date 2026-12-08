@@ -125,7 +125,7 @@ new test fail; the code was restored.
 | DW-15 | Settings and encrypted keys | 25 + 1 browser | Pass | PR #17 merged; typecheck, lint, 572 tests with coverage (branches and functions thresholds raised to 62 and 70), build, 13 browser tests; saved-key-precedence mutation detected. Real Stripe and Meta test-connection calls wait for the owner |
 | DW-18 | 50-product catalogue | 29 | Pass | PR #5 merged; typecheck, lint, 321 tests with coverage, build, 5 browser tests; two mutations detected |
 | DW-19 | Smarter search | 37 + 1 browser | Pass | PR #6 merged; typecheck, lint, 359 tests with coverage, build, 6 browser tests; three mutations detected |
-| DW-16 | Acceptance run (local part) | 10 + 2 browser | Pass | Typecheck, lint, 582 tests with coverage (lines threshold raised to 74), build, 15 browser tests; payment-confirmation mutation detected; `check:data` and `check:secrets` clean. Sandbox runs, manual checks on the public URL, video and submission wait for the owner |
+| DW-16 | Acceptance run (local part) | 10 + 2 browser | Pass | PR #19 merged; typecheck, lint, 582 tests with coverage (lines threshold raised to 74), build, 15 browser tests; payment-confirmation mutation detected; `check:data` and `check:secrets` clean. Sandbox runs, manual checks on the public URL, video and submission wait for the owner |
 
 Rows are in build order (see [TICKETS.md](TICKETS.md)).
 
