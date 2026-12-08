@@ -1,7 +1,7 @@
 # Handoff: where the build stands
 
 Written 5 Dec 2026 when the build moved to Claude Code on the owner's PC.
-Update this file at the end of each ticket. Last updated 9 Dec 2026: DW-18, DW-19, DW-14, DW-13, DW-12, DW-10, DW-17 and DW-15 merged into `feat/dw-20-buyer-accounts` (now the default branch). DW-16 is the last ticket.
+Update this file at the end of each ticket. Last updated 9 Dec 2026: DW-18, DW-19, DW-14, DW-13, DW-12, DW-10, DW-17 and DW-15 merged into `feat/dw-20-buyer-accounts` (now the default branch). DW-16's local part is done on `test/dw-16-acceptance`, not pushed.
 
 ## State
 
@@ -21,6 +21,7 @@ Update this file at the end of each ticket. Last updated 9 Dec 2026: DW-18, DW-1
 | DW-10 Quotes, approval, Payment Links | `feat/dw-10-quotes-approval` | **Done; PR #13 merged** into `feat/dw-20-buyer-accounts` as `7bbd096`; 43 tests + 1 browser test; migration `0013_dw10_quotes` (new `quotes` and `quote_line_items` tables; `orders.quote_id` and `orders.stripe_payment_link_id`); 514 tests with coverage (thresholds raised), build and 11 browser tests pass; not deployed. Fills DW-14's quote hook. Run `pnpm db:migrate` against Neon before the deployed app uses quotes |
 | DW-17 Assistant setup and test chat | `feat/dw-17-assistant-setup` | **Done; PR #15 merged** into `feat/dw-20-buyer-accounts` as `77a6fc0`; 33 tests + 1 browser test; migration `0014_dw17_assistant_settings` (new `assistant_settings` table; `conversations.is_test`); 547 tests with coverage (statements threshold raised to 73), build and 12 browser tests pass. Fills DW-14's test-chat filter hook; not deployed. Run `pnpm db:migrate` against Neon (0013 and 0014) before the deployed app uses it |
 | DW-15 Settings and encrypted keys | `feat/dw-15-onboarding-keys` | **Done; PR #17 merged** into `feat/dw-20-buyer-accounts` as `2bfabe6`; 25 tests + 1 browser test; migration `0015_dw15_merchant_secrets` (new `merchant_secrets` table); 572 tests with coverage (branches and functions thresholds raised to 62 and 70), build and 13 browser tests pass. Not deployed. Needs `SETTINGS_ENCRYPTION_KEY` on the host to save keys; run `pnpm db:migrate` against Neon (0013 to 0015) before the deployed app uses it |
+| DW-16 Acceptance run | `test/dw-16-acceptance` | **Local part done, not pushed**: 10 tests + 2 browser tests (the three journeys end to end with signed webhooks; data check; secrets scan); criteria D-01…D-15 in TEST-PLAN, derived from PRODUCT-SPEC at the owner's direction; `pnpm check:data` and `pnpm check:secrets`; README updated; 15 browser tests pass. Left for the owner: the sandbox runs on the public URL, `pnpm check:data` against Neon, the video and the submission |
 | DW-18 Catalogue of 50 | `feat/dw-18-catalogue-50` | **Done; PR #5 merged** into `feat/dw-20-buyer-accounts` as `5f5ffeb`; 29 tests; migration `0009_dw18_search_description`; 321 tests with coverage, build and 5 browser tests pass. Built ahead of the documented order at the owner's request (5 Dec 2026) |
 | DW-19 Smarter search | `feat/dw-19-smart-search` | **Done; PR #6 merged** into `feat/dw-20-buyer-accounts` as `ca879f5`; 37 tests + 1 browser test; migration `0010_dw19_synonyms`; 359 tests with coverage, build and 6 browser tests pass; not deployed. Built ahead of order at the owner's request (5 Dec 2026) |
 
@@ -146,6 +147,23 @@ created: meter `dealwise_order_paid`, product `dealwise_usage`, price with
 lookup key `dealwise_order_paid_day` ($0.50, daily). `pnpm stripe:setup`
 (DW-09) must find these, not create new ones. The keys in `.env` were checked
 (prefixes only): both are test keys for this sandbox and `STRIPE_MODE=test`.
+
+## Acceptance (DW-16)
+
+`src/test/journeys.integration.test.ts` runs the three demo journeys through
+the chat route handler, the scripted assistant, the pay link and quote
+service, a `FakeStripe` and signed Stripe webhooks; `e2e/journeys.spec.ts`
+and `e2e/quotes.spec.ts` are the browser side (in mock mode a browser can't
+mark an order paid: no page shows the shop's internal ids, and no test-only
+route was added). `pnpm check:data` (`src/lib/demo/data-check.ts`) checks the
+database the app uses for non-fictional emails, phones and real brands,
+printing row and field only. `pnpm check:secrets`
+(`scripts/scan-secrets.ts`, patterns in `src/lib/security/secret-scan.ts`)
+scans the git history, tracked files and `.next/static`, and checks no
+`.env` is tracked; allowed fictional values are in
+`scripts/secret-scan-allowlist.json` with their reasons. The criteria
+D-01…D-15 in `docs/TEST-PLAN.md` stand in for the PRD's AC-01…AC-15 until
+that text is available.
 
 ## How the assistant works (DW-07)
 
