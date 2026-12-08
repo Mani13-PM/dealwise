@@ -121,7 +121,7 @@ new test fail; the code was restored.
 | DW-14 | Seller inbox | 35 + 1 browser | Pass | PR #7 merged; typecheck, lint, 394 tests with coverage, build, 7 browser tests; cancel mutation detected. Quote approval, usage, WhatsApp delivery and test-chat filter wait for DW-10, DW-12, DW-13, DW-17 |
 | DW-13 | WhatsApp channel | 29 + 2 browser | Pass | PR #9 merged; typecheck, lint, 422 tests with coverage, build, 9 browser tests; signature and seller-reply mutations detected. Payment confirmations on WhatsApp and message templates deferred |
 | DW-17 | Assistant setup page | 33 + 1 browser | Pass | Typecheck, lint, 547 tests with coverage (statements threshold raised to 73), build, 12 browser tests; test-chat rehearsal mutation detected. Fills DW-14's test-chat filter hook |
-| DW-15 | Settings and encrypted keys | 25 + 1 browser | Pass | Typecheck, lint, 572 tests with coverage (branches and functions thresholds raised to 62 and 70), build, 13 browser tests; saved-key-precedence mutation detected. Real Stripe and Meta test-connection calls wait for the owner |
+| DW-15 | Settings and encrypted keys | 25 + 1 browser | Pass | PR #17 merged; typecheck, lint, 572 tests with coverage (branches and functions thresholds raised to 62 and 70), build, 13 browser tests; saved-key-precedence mutation detected. Real Stripe and Meta test-connection calls wait for the owner |
 | DW-18 | 50-product catalogue | 29 | Pass | PR #5 merged; typecheck, lint, 321 tests with coverage, build, 5 browser tests; two mutations detected |
 | DW-19 | Smarter search | 37 + 1 browser | Pass | PR #6 merged; typecheck, lint, 359 tests with coverage, build, 6 browser tests; three mutations detected |
 | DW-16 | Acceptance tests | — | Not started | |
