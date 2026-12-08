@@ -53,9 +53,10 @@ tests, which are not counted, so the overall figure understates them.
 | The same folders plus quotes (`src/lib/quotes`), after DW-10 | 95.4% | 90.3% | 95.4% | 96.7% |
 | After DW-17 (547 tests) | 73.2% | 61.9% | 70.0% | 73.4% |
 | After DW-15 (572 tests) | 73.7% | 62.0% | 70.1% | 73.9% |
+| After DW-16 (582 tests) | 73.8% | 62.3% | 70.3% | 74.1% |
 
-Thresholds sit just under these figures: 73/62/70/73 overall (statements
-raised to 73 with DW-17, branches and functions to 62 and 70 with DW-15) and 95/90/95/96 for the money, identity and quote
+Thresholds sit just under these figures: 73/62/70/74 overall (statements
+raised to 73 with DW-17, branches and functions to 62 and 70 with DW-15, lines to 74 with DW-16) and 95/90/95/96 for the money, identity and quote
 folders (raised with DW-10, which added `src/lib/quotes` to that group). DW-14's pages added about 400 lines that
 only the browser tests run; its server-action tests brought the overall
 figures back above the floors. Raise them as tests are added; never lower
@@ -124,7 +125,7 @@ new test fail; the code was restored.
 | DW-15 | Settings and encrypted keys | 25 + 1 browser | Pass | PR #17 merged; typecheck, lint, 572 tests with coverage (branches and functions thresholds raised to 62 and 70), build, 13 browser tests; saved-key-precedence mutation detected. Real Stripe and Meta test-connection calls wait for the owner |
 | DW-18 | 50-product catalogue | 29 | Pass | PR #5 merged; typecheck, lint, 321 tests with coverage, build, 5 browser tests; two mutations detected |
 | DW-19 | Smarter search | 37 + 1 browser | Pass | PR #6 merged; typecheck, lint, 359 tests with coverage, build, 6 browser tests; three mutations detected |
-| DW-16 | Acceptance tests | — | Not started | |
+| DW-16 | Acceptance run (local part) | 10 + 2 browser | Pass | Typecheck, lint, 582 tests with coverage (lines threshold raised to 74), build, 15 browser tests; payment-confirmation mutation detected; `check:data` and `check:secrets` clean. Sandbox runs, manual checks on the public URL, video and submission wait for the owner |
 
 Rows are in build order (see [TICKETS.md](TICKETS.md)).
 
@@ -1031,3 +1032,80 @@ Deferred:
 - Key rotation (re-encrypting under a new `SETTINGS_ENCRYPTION_KEY`).
 - `scripts/stripe-setup.ts` still reads the environment's keys.
 - Pressing the Test buttons with real sandbox keys (the owner's sandbox run).
+
+## DW-16 Acceptance run
+
+The PRD's AC-01 to AC-15 live in the shared PRD document, which is not in
+this repository. At the owner's direction (9 Dec 2026), the criteria below
+are **derived from `docs/PRODUCT-SPEC.md`** (the three journeys, what the
+buyer and seller get, the rules the assistant cannot break, and the data
+rules) and numbered D-01 to D-15. Each names the automated test that proves
+it, or "manual" with what is still to be checked by hand on the public URL.
+
+| # | Criterion (from PRODUCT-SPEC) | Automated evidence | Manual | Result |
+| --- | --- | --- | --- | --- |
+| D-01 | Journey 1: a new buyer is asked only for missing details, sees 2 or 3 real products within budget, adds the chosen size, pays on Checkout, and the webhook marks the order paid on the dashboard and in the chat | DW-16 J1 (integration, signed webhook) and B1 (browser, to Checkout); DW-07 test 5; DW-11 webhook tests | Real card 4242 on the public URL; 3D Secure card 4000 0027 6000 3184; declined card 4000 0000 0000 0002 leaves the order payable | Automated pass; manual pending |
+| D-02 | Journey 2: a bulk request becomes a quote priced by the rules engine; the buyer sees no price; the seller edits and approves; the Payment Link is limited to one payment and paying it marks the order and quote paid | DW-16 J2; `e2e/quotes.spec.ts` (approval on a phone); DW-10 tests | A real Payment Link paid in the sandbox | Automated pass; manual pending |
+| D-03 | A rejected quote never reaches the buyer: no price, no link | DW-16 J2b; DW-10 rejection tests | — | Pass |
+| D-04 | Journey 3: a signed-in repeat buyer is greeted by name, her saved size is used, and a better-price request becomes a quote, not a discount | DW-16 J3 and B2; DW-20 browser test; DW-13 browser test B2 (known WhatsApp number welcomed by name) | Journey 3 on WhatsApp from a verified phone | Automated pass; manual pending |
+| D-05 | Each paid order adds one $0.50 unit to the seller's Dealwise usage; a redelivered event doesn't count twice | DW-16 J1 and J2 (one usage row each, J1 redelivered); DW-12 tests 13 and 15 | Billing in the sandbox: start the plan, advance the clock, see the invoice (DW-12 test 8) | Automated pass; manual pending |
+| D-06 | Product facts come only from the catalogue; an unknown product is admitted, not invented | DW-07 tests 3, 6 and 12; DW-19 test 1 | — | Pass |
+| D-07 | No tool accepts a price; totals are calculated by the backend | DW-10 test 28 (`request_quote` refuses a price field); DW-07 tests 3 and 12 (a price no tool returned is replaced); DW-09 cart pricing tests | — | Pass |
+| D-08 | Every cart and quote passes the rules engine when proposed, when approved and just before the Stripe link is made | DW-10 tests (rules at proposal, approval re-check, stock running out); DW-09 pay link re-check | — | Pass |
+| D-09 | Out-of-stock variants are never offered | DW-05 test 20; DW-03 test 11; DW-17 test 6 | — | Pass |
+| D-10 | Customer history only for a verified identity; nothing typed in chat links a buyer | DW-07 tests 7 and 14; DW-20 test 9 and sign-out tests | — | Pass |
+| D-11 | Buyer messages are untrusted; prompt-injection attempts are tested | DW-07 test 14; DW-17 tests 4 and 5 (seller text can't lift the discount limit); DW-19 test 31; DW-14 test 9 | — | Pass |
+| D-12 | Phones are masked to the last four digits; message bodies, addresses, webhook payloads and keys are not logged | DW-04 tests 21–24; DW-14 test 7; DW-13 masking and logging tests; DW-15 tests 9, 15 and 16 | — | Pass |
+| D-13 | A person on request: the chat is handed to the seller, who takes over and hands back on either channel | DW-07 test 9; DW-14 tests 1–5; `e2e/inbox.spec.ts`; DW-13 browser test B2 | — | Pass |
+| D-14 | Replies in the buyer's language (English, Hindi, Hinglish) | DW-18 test 6 (Hindi and Hinglish search words); DW-14 test 9 (English translation for the seller) | Claude answering in Hindi and Hinglish needs `ANTHROPIC_API_KEY`; scripted mode answers in English | Partly automated; manual pending |
+| D-15 | All demo data is fictional, and no secret is in the repository or the built app | DW-16 data check tests 1–3 and `pnpm check:data`; DW-16 scan tests 4–6 and `pnpm check:secrets`; DW-15 tests (keys encrypted, never shown in full) | `pnpm check:data` against Neon after deployment | Automated pass |
+
+### Tests added
+
+Files: `src/test/journeys.integration.test.ts` (PGlite, full seed; chat
+route handler, scripted assistant, FakeStripe and signed Stripe webhooks),
+`src/lib/demo/data-check.integration.test.ts`,
+`src/lib/security/secret-scan.test.ts` and the browser test
+`e2e/journeys.spec.ts`. No test calls Claude, Stripe or Meta.
+
+| # | Test | Proves | Result |
+| --- | --- | --- | --- |
+| J1 | A new buyer is asked for size and budget, gets 2–3 real products under $250, adds size M, pays through the pay link (FakeStripe, our order's metadata); the signed `checkout.session.completed` marks it paid, redelivery changes nothing; the chat says "Payment received", the lead is won, the overview counts it, one usage row waits | D-01, D-05 | Pass |
+| J2 | "Bulk quote for 20 pieces" becomes a pending quote card with no price; the seller adds 10% and approves; the link is limited to one payment; the buyer's chat has the pay link, which redirects to the link; paying it marks the order and quote paid, unflagged, with one usage row | D-02, D-05 | Pass |
+| J2b | A rejected quote sends no price, no link and creates no order | D-03 | Pass |
+| J3 | Priya signs in, is greeted by name with "Your saved size is M", adds AK-210 and asks for a better price: the reply sends it as a quote with no price, and the bag keeps no discount (G3) | D-04 | Pass |
+| 1 | The full demo seed (50 products, customers, buyer sign-ins) passes the data check | D-15 | Pass |
+| 2 | A non-reserved email and phone, an unmarked merchant and a real brand are each reported by row and field, never by value | D-15 | Pass |
+| 3 | Brands match whole words in any case ("Zarathustra" and "Amazonite" don't) | D-15 | Pass |
+| 4–6 | Each secret pattern (Stripe key, webhook secret, Meta token, Anthropic key, private key, encryption key assignment) is found and shown only as a prefix and a length; exact allowed values, mentions of the variable names and code placeholders are not | D-15 | Pass |
+| B1 | Browser, journey 1: the chat asks for size and budget, shows 2–3 products under $250; the buyer opens one, adds size M, checks out and reaches "Payment is being confirmed"; the seller's Orders page shows it awaiting payment at the bag's total | D-01 | Pass |
+| B2 | Browser, journey 3: Priya signs in, adds AK-210 in M, is greeted with her saved size, and "a better price" becomes a quote card with no price; the bag's discount stays $0.00 | D-04 | Pass |
+
+Checks run (9 Dec 2026):
+
+- `pnpm typecheck` and `pnpm lint` pass; `pnpm test:coverage` passes 582
+  tests in 50 files (73.8/62.3/70.3/74.1; the lines threshold is raised to
+  74); `pnpm build` passes; all 15 browser tests pass.
+- Mutation check: changing the "Payment received for…" chat message the
+  webhook sends makes J1 fail; restored.
+
+- `pnpm check:data` on a freshly set-up local database: all emails and
+  phones fictional, no real brand in 50 products.
+- `pnpm check:secrets`: nothing found in the git history (all branches), the
+  tracked files or `.next/static`; one fictional value is allowed (the
+  browser tests' encryption key, base64 of
+  "e2e-only-settings-key-0123456789"), listed with its reason in
+  `scripts/secret-scan-allowlist.json`. `.env` is not tracked.
+
+Notes:
+
+- In mock mode no order is ever marked paid by the browser: the shop's
+  internal ids aren't on any page, so a browser test can't sign a correct
+  Stripe event, and no test-only route was added. The paid half of journeys
+  1 and 2 is proven by the integration test, through the same webhook code
+  and signature check.
+- The derived criteria are not the PRD's AC numbers; map them when the PRD
+  text is available.
+
+Still to do by hand (owner): the "Manual" column above on the public URL,
+`pnpm check:data` against Neon, the video and the submission.

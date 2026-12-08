@@ -17,7 +17,9 @@
     "db:setup": "tsx --env-file-if-exists=.env scripts/db.ts setup",
     "stripe:setup": "tsx --env-file-if-exists=.env scripts/stripe-setup.ts",
     "test:e2e": "playwright test",
-    "catalogue:images": "tsx scripts/make-catalogue-images.ts"
+    "catalogue:images": "tsx scripts/make-catalogue-images.ts",
+    "check:data": "tsx --env-file-if-exists=.env scripts/check-demo-data.ts",
+    "check:secrets": "tsx scripts/scan-secrets.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

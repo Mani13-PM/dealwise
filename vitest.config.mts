@@ -31,7 +31,7 @@ export default defineConfig({
         statements: 73,
         branches: 62,
         functions: 70,
-        lines: 73,
+        lines: 74,
         // Money, checkout, webhooks, identity, the rules engine and quotes.
         "src/lib/{commerce,stripe,buyers,auth,money,rules,quotes}/**": {
           statements: 95,
