@@ -6,7 +6,6 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import type { ChatCard, ChatEvent, ChatMessage, ChatMode } from "@/lib/storefront";
 import { OPEN_CHAT_EVENT } from "./chat-events";
 
-const GREETING = "Hi! I'm Saffron Thread's AI assistant. Tell me the occasion, your size and your budget, and I'll suggest a few outfits. The shop owner can join any time.";
 const POLL_VISIBLE_MS = 4_000;
 const POLL_HIDDEN_MS = 15_000;
 const MAX_LENGTH = 2000;
@@ -85,7 +84,8 @@ function Bubble({ message }: { message: Shown }) {
   );
 }
 
-export function ChatWidget() {
+/** `greeting` is the seller's first message (DW-17), shown before the buyer types. */
+export function ChatWidget({ greeting }: { greeting: string }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Shown[]>([]);
   const [mode, setMode] = useState<ChatMode | null>(null);
@@ -256,7 +256,9 @@ export function ChatWidget() {
       </div>
 
       <div ref={listRef} aria-live="polite" className="flex min-h-[280px] flex-1 flex-col gap-2 overflow-y-auto bg-[#FBF8F3] p-3.5">
-        <div className="max-w-[85%] self-start rounded-2xl border border-[#EDE6DC] bg-white px-3 py-2 text-sm leading-snug">{GREETING}</div>
+        <div className="max-w-[85%] self-start rounded-2xl border border-[#EDE6DC] bg-white px-3 py-2 text-sm leading-snug" data-testid="chat-greeting">
+          {greeting}
+        </div>
         {messages.map((m) => (
           <Bubble key={m.pending ? "pending" : m.seq} message={m} />
         ))}

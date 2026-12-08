@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
-import { bigint, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { ts } from "./columns";
+import { bigint, check, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { ts, updatedAt } from "./columns";
 import { conversations } from "./conversations";
 import { merchants } from "./merchant";
 
@@ -51,4 +51,33 @@ export const rateLimits = pgTable(
     count: integer("count").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.key, t.windowStart] })],
+);
+
+// ---------------------------------------------------------------------------
+// Assistant settings (DW-17): the seller's tone, first message, shop notes and
+// instructions. They go into the system prompt inside their own fences, after
+// the locked rules, and can never change the rules, prices or discounts.
+// ---------------------------------------------------------------------------
+
+export const assistantTone = pgEnum("assistant_tone", ["warm", "formal", "playful"]);
+
+export const assistantSettings = pgTable(
+  "assistant_settings",
+  {
+    merchantId: uuid("merchant_id")
+      .primaryKey()
+      .references(() => merchants.id, { onDelete: "cascade" }),
+    tone: assistantTone("tone").notNull().default("warm"),
+    /** Shown before the buyer types; empty means the default greeting. */
+    firstMessage: text("first_message").notNull().default(""),
+    shopNotes: text("shop_notes").notNull().default(""),
+    sellerInstructions: text("seller_instructions").notNull().default(""),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check(
+      "assistant_settings_lengths",
+      sql`char_length(${t.firstMessage}) <= 300 AND char_length(${t.shopNotes}) <= 2000 AND char_length(${t.sellerInstructions}) <= 1000`,
+    ),
+  ],
 );

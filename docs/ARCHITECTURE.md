@@ -31,7 +31,7 @@ No vector database, queue, Redis or agent framework.
 | Conversations | `src/lib/conversations` | DW-06 | Conversations, messages, leads, duplicate skipping |
 | Agent | `src/lib/agent` | DW-07 | Prompt, tool loop, tools, guardrails, scripted mode |
 | Buyer accounts | `src/lib/buyers` | DW-20 | Sign up, sign in, buyer session |
-| Settings | `src/lib/settings` | DW-15, DW-17 | Encrypted seller keys, assistant setup |
+| Settings | `src/lib/settings`, `src/lib/agent/settings.ts` | DW-15, DW-17 | Encrypted seller keys (DW-15); assistant tone, first message, notes and instructions (DW-17) |
 | Commerce | `src/lib/commerce` | DW-09, DW-10 | Carts, quotes, orders, Stripe links |
 | Payments | `src/lib/stripe` | DW-09 to DW-12 | Stripe client, webhook handler, usage meter |
 | Channels | `src/lib/channels` | DW-08, DW-13 | Web chat and WhatsApp adapters |

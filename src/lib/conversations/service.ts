@@ -37,13 +37,13 @@ export class ConversationError extends Error {
 export async function getOrCreateConversation(
   db: Executor,
   merchantId: string,
-  thread: { channel: Channel; externalId: string; customerId?: string | null },
+  thread: { channel: Channel; externalId: string; customerId?: string | null; /** The seller's test chat (DW-17). */ isTest?: boolean },
 ): Promise<Conversation> {
   const externalId = thread.externalId.trim();
   if (!externalId || externalId.length > 200) throw new ConversationError("validation", ["externalId: 1 to 200 characters"]);
   const [created] = await db
     .insert(conversations)
-    .values({ merchantId, channel: thread.channel, externalId, customerId: thread.customerId ?? null })
+    .values({ merchantId, channel: thread.channel, externalId, customerId: thread.customerId ?? null, isTest: thread.isTest ?? false })
     .onConflictDoNothing()
     .returning();
   if (created) {

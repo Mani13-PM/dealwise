@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { ModelClient } from "@/lib/agent";
+import { saveAssistantSettings, type ModelClient } from "@/lib/agent";
 import { appendMessage, getOrCreateConversation, listMessages, setConversationStatus } from "@/lib/conversations";
 import type { DbHandle } from "@/lib/db/client";
 import { agentRuns, conversations, customers, messages, products } from "@/lib/db/schema";
@@ -393,5 +393,37 @@ describe("DW-13 Meta adapter", () => {
     const refused = fakeFetch([400]);
     expect(await meta(refused.fn).sendText(PRIYA, "Hi")).toEqual({ ok: false, errorCode: "meta_131030" });
     expect(refused.calls).toHaveLength(1);
+  });
+});
+
+describe("DW-17 first message on WhatsApp", () => {
+  it("answers a first-ever hello with the seller's first message, and only the first", async () => {
+    await saveAssistantSettings(handle.db, merchantId, { tone: "warm", firstMessage: "Namaste from Saffron Thread! Ask me about sizes or delivery.", shopNotes: "", sellerInstructions: "" });
+    try {
+      const phone = "+12015550170";
+      await post(payload(phone.slice(1), [{ text: "Hi!" }]));
+      expect(adapter.outbox.map((s) => s.body)).toEqual(["Namaste from Saffron Thread! Ask me about sizes or delivery."]);
+      const conv = await conversationFor(phone);
+      expect(await runsFor(conv.id)).toEqual([]);
+
+      // A second hello in the same chat is an ordinary message for the assistant.
+      await post(payload(phone.slice(1), [{ text: "Hello" }]));
+      expect(adapter.outbox).toHaveLength(2);
+      expect(adapter.outbox[1].body).not.toMatch(/^Namaste from Saffron Thread/);
+      expect(await runsFor(conv.id)).toHaveLength(1);
+
+      // A first message that isn't a greeting goes straight to the assistant.
+      await post(payload("12015550171", [{ text: "Do you ship to Canada?" }]));
+      expect(adapter.outbox.filter((s) => s.to === "+12015550171").map((s) => s.body)).not.toContain("Namaste from Saffron Thread! Ask me about sizes or delivery.");
+    } finally {
+      await saveAssistantSettings(handle.db, merchantId, { tone: "warm", firstMessage: "", shopNotes: "", sellerInstructions: "" });
+    }
+  });
+
+  it("lets the assistant greet when no first message is set", async () => {
+    const phone = "+12015550172";
+    await post(payload(phone.slice(1), [{ text: "hello" }]));
+    expect(adapter.outbox).toHaveLength(1);
+    expect(await runsFor((await conversationFor(phone)).id)).toHaveLength(1);
   });
 });

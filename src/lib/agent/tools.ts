@@ -73,6 +73,47 @@ function cartResult(ctx: ToolContext, cart: NonNullable<Awaited<ReturnType<typeo
   };
 }
 
+type CartValue = NonNullable<Awaited<ReturnType<typeof getCart>>>;
+
+/** A cart tool's outcome. A test chat's bag was rolled back, so it gets the figures but no cart card. */
+function cartOutcome(ctx: ToolContext, cart: CartValue, extra: Record<string, unknown> = {}): ToolOutcome {
+  const amounts = [cart.subtotal, cart.discountTotal, cart.total, ...cart.lines.flatMap((line) => [line.unitPrice, line.lineTotal])];
+  if (ctx.dryRun) return ok({ saved: false, ...extra, ...cartResult(ctx, cart), note: TEST_BAG_NOTE }, { amounts });
+  return ok({ saved: true, ...extra, ...cartResult(ctx, cart) }, { cards: [{ type: "cart", orderId: cart.id }], amounts });
+}
+
+export const TEST_BAG_NOTE = "Test chat: the shop's rules allow this, but the bag was not saved and is empty again next message.";
+export const TEST_CHECKOUT_NOTE = "Test chat: a payment link would be made here.";
+export const TEST_QUOTE_NOTE = "Test chat: this would go to the shop owner for approval. No quote was made.";
+
+/** Thrown to undo a rehearsal; it carries the result out of the rolled-back transaction. */
+class Rehearsal extends Error {
+  constructor(readonly value: unknown) {
+    super("rehearsal");
+  }
+}
+
+/**
+ * Runs a change in a transaction and rolls it back (test chats, G21): the
+ * same code checks the rules, and nothing is saved. Business errors, such as
+ * a refused discount, pass through as they would in a real chat.
+ */
+export async function rehearse<T>(db: Db, work: (tx: Db) => Promise<T>): Promise<T> {
+  try {
+    await db.transaction(async (tx) => {
+      throw new Rehearsal(await work(tx as unknown as Db));
+    });
+  } catch (error) {
+    if (error instanceof Rehearsal) return error.value as T;
+    throw error;
+  }
+  /* v8 ignore next */
+  throw new Error("A rehearsal always rolls back");
+}
+
+/** Runs a change for real, or rehearses it in a test chat. */
+const change = <T>(ctx: ToolContext, work: (db: Db) => Promise<T>): Promise<T> => (ctx.dryRun ? rehearse(ctx.db as Db, work) : work(ctx.db as Db));
+
 const LEAD_INTENTS = ["unknown", "product_enquiry", "price_enquiry", "custom_order", "bulk_order", "support"] as const;
 
 export const TOOLS: ToolSpec[] = [
@@ -82,9 +123,8 @@ export const TOOLS: ToolSpec[] = [
     inputSchema: { type: "object", properties: { sku: str("Product SKU"), size: str("Exact size"), colour: str("Exact colour"), quantity: { type: "integer", description: "Number of pieces, 1 to 50" } }, required: ["sku", "size", "colour", "quantity"] },
     parse: z.object({ sku: z.string().trim().min(1).max(40), size: z.string().trim().min(1).max(20), colour: z.string().trim().min(1).max(60), quantity: z.number().int().min(1).max(50) }).strict(),
     async run(ctx, input) {
-      if (ctx.dryRun) return ok({ saved: false, note: "Test chat: the bag was not changed." });
-      const cart = await addToCart(ctx.db as Db, ctx.merchantId, ctx.conversation.id, { sku: String(input.sku), size: String(input.size), colour: String(input.colour), quantity: Number(input.quantity) });
-      return ok({ saved: true, ...cartResult(ctx, cart) }, { cards: [{ type: "cart", orderId: cart.id }], amounts: [cart.subtotal, cart.discountTotal, cart.total, ...cart.lines.flatMap((line) => [line.unitPrice, line.lineTotal])] });
+      const cart = await change(ctx, (db) => addToCart(db, ctx.merchantId, ctx.conversation.id, { sku: String(input.sku), size: String(input.size), colour: String(input.colour), quantity: Number(input.quantity) }));
+      return cartOutcome(ctx, cart);
     },
   },
   {
@@ -93,9 +133,8 @@ export const TOOLS: ToolSpec[] = [
     inputSchema: { type: "object", properties: { line_id: str("The line id returned by view_cart"), quantity: { type: "integer", description: "Quantity from 0 to 50; zero removes the item" } }, required: ["line_id", "quantity"] },
     parse: z.object({ line_id: z.string().uuid(), quantity: z.number().int().min(0).max(50) }).strict(),
     async run(ctx, input) {
-      if (ctx.dryRun) return ok({ saved: false, note: "Test chat: the bag was not changed." });
-      const cart = await setCartQuantity(ctx.db as Db, ctx.merchantId, ctx.conversation.id, String(input.line_id), Number(input.quantity));
-      return ok({ saved: true, ...cartResult(ctx, cart) }, { cards: [{ type: "cart", orderId: cart.id }], amounts: [cart.subtotal, cart.discountTotal, cart.total, ...cart.lines.flatMap((line) => [line.unitPrice, line.lineTotal])] });
+      const cart = await change(ctx, (db) => setCartQuantity(db, ctx.merchantId, ctx.conversation.id, String(input.line_id), Number(input.quantity)));
+      return cartOutcome(ctx, cart);
     },
   },
   {
@@ -114,11 +153,10 @@ export const TOOLS: ToolSpec[] = [
     inputSchema: { type: "object", properties: { percent: { type: "number", description: "Requested percent discount; omit to use the automatic limit" } } },
     parse: z.object({ percent: z.number().min(0).max(90).optional() }).strict(),
     async run(ctx, input) {
-      if (ctx.dryRun) return ok({ saved: false, note: "Test chat: the bag was not changed." });
       const policy = await getSalesPolicy(ctx.db, ctx.merchantId);
       const percent = input.percent === undefined ? policy.maxAutoDiscountBps / 100 : Number(input.percent);
-      const cart = await setCartDiscount(ctx.db as Db, ctx.merchantId, ctx.conversation.id, percent);
-      return ok({ applied_percent: percent, ...cartResult(ctx, cart) }, { cards: [{ type: "cart", orderId: cart.id }], amounts: [cart.subtotal, cart.discountTotal, cart.total, ...cart.lines.flatMap((line) => [line.unitPrice, line.lineTotal])] });
+      const cart = await change(ctx, (db) => setCartDiscount(db, ctx.merchantId, ctx.conversation.id, percent));
+      return cartOutcome(ctx, cart, { applied_percent: percent });
     },
   },
   {
@@ -127,7 +165,7 @@ export const TOOLS: ToolSpec[] = [
     inputSchema: { type: "object", properties: {} },
     parse: z.object({}).strict(),
     async run(ctx) {
-      if (ctx.dryRun) return ok({ saved: false, note: "Test chat: checkout was not started." });
+      if (ctx.dryRun) return ok({ saved: false, checkout_started: false, note: TEST_CHECKOUT_NOTE });
       const result = await startCheckout(ctx.db as Db, ctx.merchantId, ctx.conversation.id);
       return ok({ checkout_started: true, total: money(ctx, result.cart.total), item_count: result.cart.lines.reduce((sum, line) => sum + line.quantity, 0), payment_path: `/pay/${result.payCode}` }, {
         cards: [{ type: "payment", url: `/pay/${result.payCode}` }],
@@ -163,15 +201,18 @@ export const TOOLS: ToolSpec[] = [
       })
       .strict(),
     async run(ctx, input) {
-      if (ctx.dryRun) return ok({ saved: false, note: "Test chat: no quote was made." });
       const items = input.items as { sku: string; size: string; colour: string; quantity: number }[] | undefined;
-      const { quote, handedOff } = await createQuote(ctx.db as Db, ctx.merchantId, ctx.conversation.id, {
-        lines: items,
-        requestedPercent: input.discount_percent as number | undefined,
-        specialPrice: input.special_price as boolean | undefined,
-        bulk: input.bulk as boolean | undefined,
-        buyerNote: input.customisation as string | undefined,
-      });
+      const { quote, handedOff } = await change(ctx, (db) =>
+        createQuote(db, ctx.merchantId, ctx.conversation.id, {
+          lines: items,
+          requestedPercent: input.discount_percent as number | undefined,
+          specialPrice: input.special_price as boolean | undefined,
+          bulk: input.bulk as boolean | undefined,
+          buyerNote: input.customisation as string | undefined,
+        }),
+      );
+      // A test chat's quote was rolled back: the rules sent it for approval, but there's no quote and no handoff.
+      if (ctx.dryRun) return ok({ saved: false, sent_to_shop: false, needs_approval: true, note: TEST_QUOTE_NOTE });
       // Status only: the buyer sees no price until the owner approves.
       return ok(
         { sent_to_shop: true, quote_number: quote.number, status: "waiting for the shop owner's approval", note: "Tell the buyer the shop owner will review it and the payment link will arrive in this chat. Don't mention any price." },

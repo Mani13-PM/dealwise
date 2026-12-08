@@ -1,4 +1,4 @@
-import { bigint, index, jsonb, pgEnum, pgTable, primaryKey, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, index, jsonb, pgEnum, pgTable, primaryKey, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { createdAt, ts, updatedAt } from "./columns";
 import { customers } from "./crm";
 import { merchants } from "./merchant";
@@ -31,6 +31,8 @@ export const conversations = pgTable(
     lastBuyerMessageAt: ts("last_buyer_message_at"),
     /** The newest message seq the seller has seen; buyer messages after it are unread (DW-14). */
     sellerReadSeq: bigint("seller_read_seq", { mode: "number" }).notNull().default(0),
+    /** The seller's test chat on the assistant setup page (DW-17, G21): tools check the rules but save nothing. */
+    isTest: boolean("is_test").notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

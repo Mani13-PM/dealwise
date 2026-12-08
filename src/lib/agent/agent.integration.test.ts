@@ -9,7 +9,7 @@ import { agentRuns, productVariants, products, quotes } from "@/lib/db/schema";
 import { seedDemo } from "@/lib/demo/seed";
 import type { RerankRequest, SearchReranker } from "@/lib/pim/smart-search";
 import { createTestDb } from "@/test/db";
-import { BUSY_REPLY, CHAT_LIMIT, hashKey, hit, MAX_TOOL_CALLS, PRICE_REPLACEMENT, runAssistant, runTool, SAFE_FALLBACK, type ModelClient, type ModelTurnRequest } from "./index";
+import { BUSY_REPLY, CHAT_LIMIT, hashKey, hit, MAX_TOOL_CALLS, PRICE_REPLACEMENT, runAssistant, runTool, SAFE_FALLBACK, TEST_QUOTE_NOTE, type ModelClient, type ModelTurnRequest } from "./index";
 
 let handle: DbHandle;
 let merchantId: string;
@@ -180,7 +180,7 @@ describe("DW-10 quotes from the assistant", () => {
     const items = [{ sku: "AK-210", size: "S", colour: "Rose Gold", quantity: 20 }];
 
     expect((await runTool(ctx, "request_quote", { items, price: 1 })).isError).toBe(true);
-    expect((await runTool({ ...ctx, dryRun: true }, "request_quote", { items, bulk: true })).result).toEqual({ saved: false, note: "Test chat: no quote was made." });
+    expect((await runTool({ ...ctx, dryRun: true }, "request_quote", { items, bulk: true })).result).toEqual({ saved: false, sent_to_shop: false, needs_approval: true, note: TEST_QUOTE_NOTE });
     expect(await handle.db.select().from(quotes).where(eq(quotes.conversationId, conv.id))).toEqual([]);
 
     const made = await runTool(ctx, "request_quote", { items, discount_percent: 10, bulk: true });

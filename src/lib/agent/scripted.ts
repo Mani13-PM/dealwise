@@ -1,5 +1,5 @@
 import { getLead, missingDetails } from "@/lib/conversations";
-import { runTool, type ToolContext, type ToolOutcome } from "./tools";
+import { runTool, TEST_BAG_NOTE, TEST_QUOTE_NOTE, type ToolContext, type ToolOutcome } from "./tools";
 
 /**
  * Scripted mode: used when no AI key is set. The tools are the real ones;
@@ -28,6 +28,9 @@ const COMMERCE = /\b(buy|order it|order this|place an order|pay|checkout|check o
 const ADD_TO_BAG = /\b(?:add|put|include)\b.{0,50}\b(?:bag|cart)\b/i;
 const QUOTE_REQUEST = /\b(bulk|wholesale|quote|custom|\d{2,}\s*(?:pieces|pcs|dresses|outfits))\b/i;
 const IDENTITY = /\b(my orders?|order history|my size|my sizes|remember me|who am i|last order)\b/i;
+
+/** A test chat's quote: the rules sent it for approval, but nothing was saved (DW-17). */
+const rehearsed = (outcome: ToolOutcome) => (outcome.result as { saved?: boolean }).saved === false;
 
 function sizesIn(text: string): string[] {
   const out = new Set<string>();
@@ -73,7 +76,8 @@ export async function scriptedTurn(ctx: ToolContext, buyerText: string, opts: { 
     const quantity = Number(text.match(/\b(?:quantity|qty)\s*(\d{1,2})\b/i)?.[1] ?? 1);
     const added = await call("add_to_cart", { sku: requestedSku, size, colour, quantity });
     if (added.isError) return { text: `${welcome}${String((added.result as { error?: string }).error ?? "I couldn't add that item. Please check the size, colour and quantity.")}`, outcomes };
-    const result = added.result as { total: string };
+    const result = added.result as { total: string; saved?: boolean };
+    if (result.saved === false) return { text: `${welcome}${product.name} can go in the bag: the total would be ${result.total}. ${TEST_BAG_NOTE}`, outcomes };
     return { text: `${welcome}${product.name} is in your bag. Your bag total is ${result.total}.`, outcomes };
   }
   if (COMMERCE.test(text)) {
@@ -96,6 +100,7 @@ export async function scriptedTurn(ctx: ToolContext, buyerText: string, opts: { 
       }
       const quote = await call("request_quote", input);
       if (quote.isError) return { text: `${welcome}${String((quote.result as { error?: string }).error ?? "I couldn't prepare that quote.")}`, outcomes };
+      if (rehearsed(quote)) return { text: `${welcome}${TEST_QUOTE_NOTE}`, outcomes };
       return { text: `${welcome}I've sent quote ${(quote.result as { quote_number: string }).quote_number} to the shop owner for approval. Your payment link will arrive here once they approve it.`, outcomes };
     }
     if (/\b(discount|better price|cheaper|best price)\b/i.test(text)) {
@@ -106,6 +111,7 @@ export async function scriptedTurn(ctx: ToolContext, buyerText: string, opts: { 
       if (discount.isError) {
         const quote = await call("request_quote", requested ? { discount_percent: Number(requested[1]) } : { special_price: true });
         if (quote.isError) return { text: `${welcome}${String((quote.result as { error?: string }).error ?? "That discount isn't possible.")}`, outcomes };
+        if (rehearsed(quote)) return { text: `${welcome}That discount needs the shop owner's approval. ${TEST_QUOTE_NOTE}`, outcomes };
         return { text: `${welcome}That discount needs the shop owner's approval, so I've sent it to them as quote ${(quote.result as { quote_number: string }).quote_number}. Your payment link will arrive here once they approve it.`, outcomes };
       }
       return { text: `${welcome}The discount is applied. Your bag total is ${(discount.result as { total: string }).total}.`, outcomes };

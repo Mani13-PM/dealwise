@@ -10,6 +10,7 @@ import type { ModelClient } from "./model";
 import type { SearchReranker } from "@/lib/pim/smart-search";
 import { buildSystemPrompt } from "./prompt";
 import { scriptedTurn } from "./scripted";
+import { getAssistantSettings } from "./settings";
 import { runTool, shopCurrency, TOOLS, type ToolContext, type ToolOutcome } from "./tools";
 
 /**
@@ -144,7 +145,8 @@ export async function runAssistant(deps: AssistantDeps, merchantId: string, conv
   let mode: AssistantMode = deps.model ? "ai" : "scripted";
   try {
     const [shop] = await db.select().from(merchants).where(eq(merchants.id, merchantId));
-    const ctx: ToolContext = { db, merchantId, conversation, currency: shopCurrency(shop.baseCurrency), reranker: deps.reranker };
+    // A test chat (DW-17, G21) runs the same path, but its tools save nothing.
+    const ctx: ToolContext = { db, merchantId, conversation, currency: shopCurrency(shop.baseCurrency), reranker: deps.reranker, dryRun: conversation.isTest };
     const history = await listMessages(db, merchantId, conversationId, { limit: HISTORY_LIMIT });
     const buyerMessages = history.filter((m) => m.role === "buyer");
     const lastBuyer = buyerMessages[buyerMessages.length - 1];
@@ -167,10 +169,12 @@ export async function runAssistant(deps: AssistantDeps, merchantId: string, conv
     } else {
       const policy = await getSalesPolicy(db, merchantId);
       const lead = await leadSummary(db, merchantId, conversationId);
+      const settings = await getAssistantSettings(db, merchantId);
       const system = buildSystemPrompt(
         { name: shop.name, country: shop.country, currency: shop.baseCurrency, countriesServed: shop.countriesServed, shippingPolicy: shop.shippingPolicy, returnsPolicy: shop.returnsPolicy },
         policy,
         lead,
+        settings,
       );
       turn = await aiTurn(deps.model, ctx, system, history, deps.onText);
     }
