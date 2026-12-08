@@ -40,6 +40,11 @@ export default defineConfig({
       ANTHROPIC_API_KEY: "",
       STRIPE_MODE: "mock",
       WHATSAPP_MODE: "mock",
+      // Blank, so a local .env can never send the Settings page's "Test" buttons to Stripe or Meta.
+      STRIPE_SHOP_SECRET_KEY: "",
+      WHATSAPP_ACCESS_TOKEN: "",
+      // Fictional, test-only: 32 bytes ("e2e-only-settings-key-0123456789"), base64 (DW-15).
+      SETTINGS_ENCRYPTION_KEY: "ZTJlLW9ubHktc2V0dGluZ3Mta2V5LTAxMjM0NTY3ODk=",
       // Fictional, test-only values so the browser test can sign webhooks.
       WHATSAPP_APP_SECRET: "e2e-only-whatsapp-app-secret",
       WHATSAPP_VERIFY_TOKEN: "e2e-only-verify-token",

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { deliver } from "@/lib/channels/whatsapp";
 import { approveQuote, editQuote, QuoteError, rejectQuote, sendQuoteLink, type WhatsAppSend } from "@/lib/quotes";
+import { sellerEnv } from "@/lib/settings";
 import { shopCheckoutGateway } from "@/lib/stripe";
 import { getDb, getDemoMerchant } from "@/server/db";
 import { requireSession } from "@/server/session";
@@ -78,7 +79,8 @@ export async function saveQuoteAction(_prev: QuoteActionState, formData: FormDat
 export async function approveQuoteAction(_prev: QuoteActionState, formData: FormData): Promise<QuoteActionState> {
   const id = field(formData, "quoteId");
   return run(id, async (merchantId) => {
-    const result = await approveQuote(getDb(), merchantId, id, { gateway: shopCheckoutGateway(), appBaseUrl: await appBaseUrl(), sendWhatsApp });
+    const db = getDb();
+    const result = await approveQuote(db, merchantId, id, { gateway: shopCheckoutGateway(await sellerEnv(db, merchantId)), appBaseUrl: await appBaseUrl(), sendWhatsApp });
     return result.linked ? "Approved. The payment link is in the buyer's chat." : "Approved, but Stripe didn't create the payment link. Use Send payment link to try again.";
   });
 }
@@ -86,7 +88,8 @@ export async function approveQuoteAction(_prev: QuoteActionState, formData: Form
 export async function sendLinkAction(_prev: QuoteActionState, formData: FormData): Promise<QuoteActionState> {
   const id = field(formData, "quoteId");
   return run(id, async (merchantId) => {
-    await sendQuoteLink(getDb(), merchantId, id, { gateway: shopCheckoutGateway(), appBaseUrl: await appBaseUrl(), sendWhatsApp });
+    const db = getDb();
+    await sendQuoteLink(db, merchantId, id, { gateway: shopCheckoutGateway(await sellerEnv(db, merchantId)), appBaseUrl: await appBaseUrl(), sendWhatsApp });
     return "The payment link is in the buyer's chat.";
   });
 }

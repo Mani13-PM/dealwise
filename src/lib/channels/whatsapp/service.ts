@@ -36,7 +36,8 @@ export interface WhatsAppDeps {
   now?: Date;
 }
 
-export function whatsappConfigFromEnv(env: Record<string, string | undefined> = process.env): WhatsAppConfig {
+/** Pass `sellerEnv(...)` (DW-15) so keys saved in Settings win. */
+export function whatsappConfigFromEnv(env: Record<string, string | undefined>): WhatsAppConfig {
   return {
     appSecret: env.WHATSAPP_APP_SECRET?.trim() ?? "",
     verifyToken: env.WHATSAPP_VERIFY_TOKEN?.trim() ?? "",

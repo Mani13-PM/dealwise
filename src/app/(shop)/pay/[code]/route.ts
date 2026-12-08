@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { openPayLink } from "@/lib/commerce";
 import { shopCheckoutGateway } from "@/lib/stripe";
+import { sellerEnv } from "@/lib/settings";
 import { getDb, getDemoMerchant } from "@/server/db";
 
 export async function GET(request: Request, { params }: { params: Promise<{ code: string }> }) {
@@ -8,7 +9,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
   const merchant = await getDemoMerchant();
   const appBaseUrl = process.env.APP_BASE_URL?.trim() || new URL(request.url).origin;
   try {
-    const result = await openPayLink(getDb(), merchant.id, code, { gateway: shopCheckoutGateway(), appBaseUrl });
+    const db = getDb();
+    const result = await openPayLink(db, merchant.id, code, { gateway: shopCheckoutGateway(await sellerEnv(db, merchant.id)), appBaseUrl });
     if (result.kind === "not_found") return new Response("Payment link not found.", { status: 404 });
     if (result.kind === "redirect" || result.kind === "link") return NextResponse.redirect(new URL(result.url), 303);
     const target = new URL(`/pay/${code}/thanks?state=${result.kind}`, request.url);

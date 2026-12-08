@@ -112,8 +112,11 @@ export function whatsappMode(env: Record<string, string | undefined> = process.e
   return env.WHATSAPP_MODE?.trim() === "meta" ? "meta" : "mock";
 }
 
-/** The adapter WHATSAPP_MODE asks for. Mock mode shares one process-wide outbox. */
-export function adapterFromEnv(env: Record<string, string | undefined> = process.env): WhatsAppAdapter {
+/**
+ * The adapter WHATSAPP_MODE asks for. Mock mode shares one process-wide outbox.
+ * Pass `sellerEnv(...)` (DW-15) so keys saved in Settings win.
+ */
+export function adapterFromEnv(env: Record<string, string | undefined>): WhatsAppAdapter {
   if (whatsappMode(env) === "meta") {
     const accessToken = env.WHATSAPP_ACCESS_TOKEN?.trim();
     const phoneNumberId = env.WHATSAPP_PHONE_NUMBER_ID?.trim();

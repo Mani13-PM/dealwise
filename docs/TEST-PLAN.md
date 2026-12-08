@@ -52,9 +52,10 @@ tests, which are not counted, so the overall figure understates them.
 | After DW-10 (514 tests) | 72.8% | 61.6% | 69.7% | 73.2% |
 | The same folders plus quotes (`src/lib/quotes`), after DW-10 | 95.4% | 90.3% | 95.4% | 96.7% |
 | After DW-17 (547 tests) | 73.2% | 61.9% | 70.0% | 73.4% |
+| After DW-15 (572 tests) | 73.7% | 62.0% | 70.1% | 73.9% |
 
-Thresholds sit just under these figures: 73/61/69/73 overall (statements
-raised to 73 with DW-17) and 95/90/95/96 for the money, identity and quote
+Thresholds sit just under these figures: 73/62/70/73 overall (statements
+raised to 73 with DW-17, branches and functions to 62 and 70 with DW-15) and 95/90/95/96 for the money, identity and quote
 folders (raised with DW-10, which added `src/lib/quotes` to that group). DW-14's pages added about 400 lines that
 only the browser tests run; its server-action tests brought the overall
 figures back above the floors. Raise them as tests are added; never lower
@@ -120,7 +121,7 @@ new test fail; the code was restored.
 | DW-14 | Seller inbox | 35 + 1 browser | Pass | PR #7 merged; typecheck, lint, 394 tests with coverage, build, 7 browser tests; cancel mutation detected. Quote approval, usage, WhatsApp delivery and test-chat filter wait for DW-10, DW-12, DW-13, DW-17 |
 | DW-13 | WhatsApp channel | 29 + 2 browser | Pass | PR #9 merged; typecheck, lint, 422 tests with coverage, build, 9 browser tests; signature and seller-reply mutations detected. Payment confirmations on WhatsApp and message templates deferred |
 | DW-17 | Assistant setup page | 33 + 1 browser | Pass | Typecheck, lint, 547 tests with coverage (statements threshold raised to 73), build, 12 browser tests; test-chat rehearsal mutation detected. Fills DW-14's test-chat filter hook |
-| DW-15 | Settings and encrypted keys | — | Not started | |
+| DW-15 | Settings and encrypted keys | 25 + 1 browser | Pass | Typecheck, lint, 572 tests with coverage (branches and functions thresholds raised to 62 and 70), build, 13 browser tests; saved-key-precedence mutation detected. Real Stripe and Meta test-connection calls wait for the owner |
 | DW-18 | 50-product catalogue | 29 | Pass | PR #5 merged; typecheck, lint, 321 tests with coverage, build, 5 browser tests; two mutations detected |
 | DW-19 | Smarter search | 37 + 1 browser | Pass | PR #6 merged; typecheck, lint, 359 tests with coverage, build, 6 browser tests; three mutations detected |
 | DW-16 | Acceptance tests | — | Not started | |
@@ -971,3 +972,62 @@ Deferred:
 
 - Keeping a test chat's bag between messages. It would need a saved test bag,
   which G21 rules out.
+
+## DW-15 Settings and encrypted keys
+
+Files: `src/lib/settings/secrets.test.ts` (no database: the encryption key,
+sealing and the key formats), `src/lib/settings/secrets.integration.test.ts`
+(PGlite, core seed; fake Stripe client and fake `fetch`),
+`src/lib/settings/key-access.test.ts` (a scan of `src`),
+`src/app/dashboard/settings/actions.test.ts` (server actions with fakes),
+updated mocks in `src/app/dashboard/actions.test.ts` and
+`src/app/dashboard/quotes/actions.test.ts` (the shop gateway is now built from
+the seller's keys), and the browser test `e2e/settings-keys.spec.ts`. Every
+key is fictional; no test calls Stripe or Meta.
+
+| # | Test | Proves | Result |
+| --- | --- | --- | --- |
+| 1 | `SETTINGS_ENCRYPTION_KEY`: 32 bytes in base64 or base64url; empty means not set; 16 bytes or non-base64 is an error | Encryption key | Pass |
+| 2 | Sealing round-trips with a fresh 12-byte IV and 16-byte tag each time; the ciphertext doesn't contain the key | Ticket test 1 | Pass |
+| 3 | Another merchant, another kind, another encryption key or one changed byte fails to decrypt | Ticket test 2 | Pass |
+| 4 | `sk_live_` and `rk_live_` are refused with "This demo accepts test keys only." | Ticket test 6 | Pass |
+| 5–7 | Each kind's format after trimming, with a message naming the field; an empty value asks for one; each kind maps to the environment variable it replaces | Formats | Pass |
+| 8 | Saved in PGlite: the row holds only ciphertext, IV, tag and the last four characters (no part of the key in any column); reading returns the key; saving again replaces the one row | Ticket test 1 | Pass |
+| 9 | A row copied to another shop or another kind reads as missing, and the log names only the kind | Ticket test 2 | Pass |
+| 10 | Live key, bad format, unknown kind and saving without an encryption key are refused and nothing is stored | Ticket test 6 | Pass |
+| 11 | The environment's key until one is saved; the saved key in `getSecret` and `sellerEnv`; another shop still gets the environment's; removing the saved key falls back | Ticket test 4; G22 | Pass |
+| 12 | After the encryption key changes, the saved key is unreadable: the environment's is used and the view says "re-enter"; with no encryption key, saving is refused and the view says so | Edge case | Pass |
+| 13 | A malformed encryption key stops the read with an error instead of guessing | Edge case | Pass |
+| 14 | The settings view gives source and "•••• last4" only, never the key, even right after saving; it reports the Stripe and WhatsApp modes | Ticket test 3 | Pass |
+| 15 | Test Stripe uses the saved key, shows only the account's country; a refusal shows only the error type (the key in Stripe's message is dropped and not logged); no key and a live key are reported without a call | Ticket test 5; test button | Pass |
+| 16 | Test WhatsApp calls the phone number node with the saved token, shows the number masked; HTTP 401 with code 190 and a timeout show only codes; a missing phone number ID is reported; nothing logged contains the token | Ticket test 5; test button | Pass |
+| 17–20 | Key access scan: no `process.env.<seller key>` outside the secrets module, and `shopCheckoutGateway`, `adapterFromEnv` and `whatsappConfigFromEnv` are always handed an environment (no `process.env` default); the patterns are checked to match | "All clients get keys through getSecret" | Pass |
+| 21–25 | Actions: session first; the demo merchant scopes every call; only known kinds and targets reach the module; a format error becomes a message; the state never holds the key; other errors are rethrown | Wiring | Pass |
+| B1 | Browser: a live Stripe key is refused; saving a verify token shows "Saved here •••• 0042" and the page never contains it; Meta's webhook check then accepts the saved token and refuses the server's; the Test buttons report what's missing; Remove brings back the server's token | Ticket journey | Pass |
+
+Mutation check: letting the environment's key win over the saved one turns
+tests 11 and 15 red. It was restored.
+
+Validation (9 Dec 2026): `pnpm typecheck` and `pnpm lint` pass;
+`pnpm test:coverage` passes with 572 tests (73.7/62.0/70.1/73.9; branches and
+functions thresholds raised to 62 and 70; the money group is unchanged at
+95.4/90.3/95.4/96.7); `E2E_PORT=3110 pnpm test:e2e` builds the app and passes
+all 13 browser tests. No call to Stripe or Meta was made.
+
+Notes:
+
+- The pseudocode says "refuse to start" without `SETTINGS_ENCRYPTION_KEY`.
+  A malformed key is an error wherever keys are read; an unset key only
+  stops saving, because the app must still run on the environment's keys
+  (a deploy without the variable keeps working). The Settings page says so.
+- The pseudocode's migration number (0013) was taken by DW-10; this is
+  `0015_dw15_merchant_secrets`.
+- The browser tests blank `STRIPE_SHOP_SECRET_KEY` and
+  `WHATSAPP_ACCESS_TOKEN`, so a local `.env` can't make the Test buttons call
+  Stripe or Meta.
+
+Deferred:
+
+- Key rotation (re-encrypting under a new `SETTINGS_ENCRYPTION_KEY`).
+- `scripts/stripe-setup.ts` still reads the environment's keys.
+- Pressing the Test buttons with real sandbox keys (the owner's sandbox run).

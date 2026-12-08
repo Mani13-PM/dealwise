@@ -17,8 +17,11 @@ export function stripeMode(env: Record<string, string | undefined> = process.env
 let fake: FakeStripe | null = null;
 let real: { key: string; gateway: StripeCheckoutGateway } | null = null;
 
-/** The seller's Stripe account, for buyer Checkout and quote Payment Links. One instance per process. */
-export function shopCheckoutGateway(env: Record<string, string | undefined> = process.env): ShopGateway {
+/**
+ * The seller's Stripe account, for buyer Checkout and quote Payment Links. One
+ * instance per key. Pass `sellerEnv(...)` (DW-15) so a key saved in Settings wins.
+ */
+export function shopCheckoutGateway(env: Record<string, string | undefined>): ShopGateway {
   if (stripeMode(env) === "mock") return (fake ??= new FakeStripe());
   const key = assertTestKey(env.STRIPE_SHOP_SECRET_KEY, "STRIPE_SHOP_SECRET_KEY");
   if (real?.key !== key) real = { key, gateway: new StripeCheckoutGateway(stripeClient(key)) };

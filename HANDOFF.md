@@ -1,7 +1,7 @@
 # Handoff: where the build stands
 
 Written 5 Dec 2026 when the build moved to Claude Code on the owner's PC.
-Update this file at the end of each ticket. Last updated 8 Dec 2026: DW-18, DW-19, DW-14, DW-13, DW-12, DW-10 and DW-17 merged into `feat/dw-20-buyer-accounts` (now the default branch).
+Update this file at the end of each ticket. Last updated 9 Dec 2026: DW-18, DW-19, DW-14, DW-13, DW-12, DW-10 and DW-17 merged into `feat/dw-20-buyer-accounts` (now the default branch); DW-15 done locally on `feat/dw-15-onboarding-keys`, not pushed.
 
 ## State
 
@@ -20,6 +20,7 @@ Update this file at the end of each ticket. Last updated 8 Dec 2026: DW-18, DW-1
 | DW-12 Usage meter and seller plan | `feat/dw-12-usage-billing` | **Done; PR #11 merged** into `feat/dw-20-buyer-accounts` as `b0853e2`; 49 tests + 1 browser test; migration `0012_dw12_billing` (new `billing_accounts` table); 471 tests with coverage (thresholds raised), build and 10 browser tests pass; not deployed. Fills DW-14's usage hook. The sandbox run (ticket test 8; G13, G17, G28) needs the owner's go-ahead |
 | DW-10 Quotes, approval, Payment Links | `feat/dw-10-quotes-approval` | **Done; PR #13 merged** into `feat/dw-20-buyer-accounts` as `7bbd096`; 43 tests + 1 browser test; migration `0013_dw10_quotes` (new `quotes` and `quote_line_items` tables; `orders.quote_id` and `orders.stripe_payment_link_id`); 514 tests with coverage (thresholds raised), build and 11 browser tests pass; not deployed. Fills DW-14's quote hook. Run `pnpm db:migrate` against Neon before the deployed app uses quotes |
 | DW-17 Assistant setup and test chat | `feat/dw-17-assistant-setup` | **Done; PR #15 merged** into `feat/dw-20-buyer-accounts` as `77a6fc0`; 33 tests + 1 browser test; migration `0014_dw17_assistant_settings` (new `assistant_settings` table; `conversations.is_test`); 547 tests with coverage (statements threshold raised to 73), build and 12 browser tests pass. Fills DW-14's test-chat filter hook; not deployed. Run `pnpm db:migrate` against Neon (0013 and 0014) before the deployed app uses it |
+| DW-15 Settings and encrypted keys | `feat/dw-15-onboarding-keys` | **Done locally, not pushed**; 25 tests + 1 browser test; migration `0015_dw15_merchant_secrets` (new `merchant_secrets` table); 572 tests with coverage (branches and functions thresholds raised to 62 and 70), build and 13 browser tests pass. Needs `SETTINGS_ENCRYPTION_KEY` on the host to save keys; run `pnpm db:migrate` against Neon after merging |
 | DW-18 Catalogue of 50 | `feat/dw-18-catalogue-50` | **Done; PR #5 merged** into `feat/dw-20-buyer-accounts` as `5f5ffeb`; 29 tests; migration `0009_dw18_search_description`; 321 tests with coverage, build and 5 browser tests pass. Built ahead of the documented order at the owner's request (5 Dec 2026) |
 | DW-19 Smarter search | `feat/dw-19-smart-search` | **Done; PR #6 merged** into `feat/dw-20-buyer-accounts` as `ca879f5`; 37 tests + 1 browser test; migration `0010_dw19_synonyms`; 359 tests with coverage, build and 6 browser tests pass; not deployed. Built ahead of order at the owner's request (5 Dec 2026) |
 
@@ -229,6 +230,23 @@ The first message is the widget's greeting (the shop layout passes it to
 (`processWhatsApp`). Empty means the default greeting on the web and the
 assistant's own reply on WhatsApp.
 
+## How seller keys work (DW-15)
+
+`src/lib/settings/secrets.ts`: `saveSecret` checks the format (live Stripe
+keys refused), encrypts with AES-256-GCM under `SETTINGS_ENCRYPTION_KEY`
+(the merchant and kind are the additional data) and upserts
+`merchant_secrets`, keeping only the last four characters in the clear.
+`sellerEnv(db, merchantId)` returns the environment with the shop's saved
+keys in place of `STRIPE_SHOP_*` and `WHATSAPP_*` (G22: saved wins, removing
+falls back); every shop Stripe and WhatsApp client is built from it
+(`src/server/keys.ts` `demoSellerEnv()` for routes), and
+`key-access.test.ts` fails on a direct `process.env` read. A saved key that
+can't be decrypted (the encryption key changed) is logged by kind only and
+the environment's is used. `settingsView` gives sources and masked values;
+`testConnection` asks Stripe for the key's account and Meta for the phone
+number, and shows only a country, a masked number or an error code. Page:
+`/dashboard/settings`. Dealwise's billing key stays in the environment.
+
 ## How billing works (DW-12)
 
 `src/lib/stripe/billing.ts`, with the Stripe calls behind `BillingGateway`
@@ -311,7 +329,7 @@ confirmations on WhatsApp, and templates (G19).
   merged too and fills DW-14's WhatsApp hook. DW-12 takes migration 0012
   and fills the usage hook; DW-10 takes 0013 and fills the quote hook.
   DW-17 takes 0014 and fills the last marked hook (the test-chat filter).
-  DW-15, still to build, takes migration 0015 onwards.
+  DW-15 takes 0015. DW-16 (acceptance tests) is the last ticket.
 - DW-18 used port 3100 and DW-14 used 3120; this session's browser tests use
   `E2E_PORT=3110`. A timed-out test is rerun once before counting it as failed.
 - DW-18 changes `seedDemo` options; the agreed merged signature is

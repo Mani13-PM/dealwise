@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatMoney, isCurrency } from "@/lib/money";
 import { deactivateClosedLinks, expireQuotes, listQuotes, QUOTE_STATUS_LABELS, type QuoteFilter } from "@/lib/quotes";
+import { sellerEnv } from "@/lib/settings";
 import { shopCheckoutGateway } from "@/lib/stripe";
 import { getDb, getDemoMerchant } from "@/server/db";
 import { AutoRefresh } from "../auto-refresh";
@@ -24,7 +25,7 @@ export default async function QuotesPage({ searchParams }: PageProps<"/dashboard
   // Housekeeping on each visit: out-of-date quotes expire, and closed quotes' links are switched off.
   await expireQuotes(db, merchant.id);
   try {
-    await deactivateClosedLinks(db, shopCheckoutGateway(), { merchantId: merchant.id });
+    await deactivateClosedLinks(db, shopCheckoutGateway(await sellerEnv(db, merchant.id)), { merchantId: merchant.id });
   } catch {
     // Retried on the next visit and after the next Stripe webhook.
   }

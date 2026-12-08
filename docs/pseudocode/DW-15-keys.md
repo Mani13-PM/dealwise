@@ -1,7 +1,8 @@
 # DW-15: seller's keys stored encrypted
 
 Step 13 · branch `feat/dw-15-onboarding-keys` · migration
-`0013_dw15_merchant_secrets` · module `src/lib/settings/secrets` · page
+`0015_dw15_merchant_secrets` (built; 0013 was taken by DW-10) · module
+`src/lib/settings/secrets` · page
 `/dashboard/settings`.
 
 **Goal.** A seller can paste their own Stripe and WhatsApp keys. They are
