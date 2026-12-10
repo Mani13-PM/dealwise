@@ -1,4 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import type { GenerateContentParameters, GenerateContentResponse, Part } from "@google/genai";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { appendMessage, getConversation, getLead, getOrCreateConversation, linkCustomer, listMessages, setConversationStatus } from "@/lib/conversations";
@@ -9,6 +10,7 @@ import { agentRuns, productVariants, products, quotes } from "@/lib/db/schema";
 import { seedDemo } from "@/lib/demo/seed";
 import type { RerankRequest, SearchReranker } from "@/lib/pim/smart-search";
 import { createTestDb } from "@/test/db";
+import { geminiModel, type GeminiModels } from "./gemini";
 import { BUSY_REPLY, CHAT_LIMIT, hashKey, hit, MAX_TOOL_CALLS, PRICE_REPLACEMENT, runAssistant, runTool, SAFE_FALLBACK, TEST_QUOTE_NOTE, type ModelClient, type ModelTurnRequest } from "./index";
 
 let handle: DbHandle;
@@ -322,6 +324,38 @@ describe("DW-07 assistant with Claude", () => {
     expect(reply?.message.text).toBe(SAFE_FALLBACK);
     const [run] = await handle.db.select().from(agentRuns).where(eq(agentRuns.conversationId, conv.id));
     expect(run.status).toBe("failed");
+  });
+});
+
+describe("assistant with Gemini", () => {
+  it("runs the same tool loop through the Gemini adapter: real search, cards for the product it names, signature sent back", async () => {
+    const requests: GenerateContentParameters[] = [];
+    const chunk = (parts: Part[]) => ({ candidates: [{ content: { role: "model", parts }, finishReason: "STOP" }], usageMetadata: { promptTokenCount: 50, candidatesTokenCount: 10 } }) as unknown as GenerateContentResponse;
+    const models: GeminiModels = {
+      async generateContentStream(params) {
+        requests.push(structuredClone(params));
+        const contents = params.contents as { role: string; parts: Part[] }[];
+        const result = contents.at(-1)?.parts.find((p) => p.functionResponse)?.functionResponse?.response as { output?: { products?: { name: string; price: string }[] } } | undefined;
+        const parts: Part[] = result
+          ? [{ text: `I'd suggest the ${result.output?.products?.[0]?.name}, ${result.output?.products?.[0]?.price}.` }]
+          : [{ functionCall: { id: "fc-search", name: "search_products", args: { occasion: "Wedding", size: "M", max_price: 250 } }, thoughtSignature: "sig-search" }];
+        return (async function* () {
+          yield chunk(parts);
+        })();
+      },
+    };
+
+    const conv = await chat("gemini-wedding");
+    const reply = await say(conv.id, "A wedding outfit in size M under $250, please", { db: handle.db, model: geminiModel("fictional-key", "gemini-3.8-flash", models) });
+
+    expect(reply?.mode).toBe("ai");
+    expect(reply?.guarded).toBe(false);
+    expect(reply?.message.text).toMatch(/^I'd suggest the .+, \$\d+\.\d{2}\.$/);
+    expect(reply?.message.cards.length).toBe(1);
+    expect(requests).toHaveLength(2);
+    const sent = requests[1].contents as { role: string; parts: Part[] }[];
+    expect(sent.at(-2)?.parts[0]).toMatchObject({ functionCall: { id: "fc-search", name: "search_products" }, thoughtSignature: "sig-search" });
+    expect(sent.at(-1)?.parts[0].functionResponse).toMatchObject({ id: "fc-search", name: "search_products" });
   });
 });
 

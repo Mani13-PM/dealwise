@@ -38,6 +38,9 @@ export default defineConfig({
       DEMO_PASSWORD: "e2e-demo-password",
       DEMO_BUYER_PASSWORD: "e2e-demo-buyer-password",
       ANTHROPIC_API_KEY: "",
+      // Blank too, so a local Gemini key never makes the browser tests call Google.
+      GOOGLE_GENERATIVE_AI_API_KEY: "",
+      GEMINI_API_KEY: "",
       STRIPE_MODE: "mock",
       WHATSAPP_MODE: "mock",
       // Blank, so a local .env can never send the Settings page's "Test" buttons to Stripe or Meta.

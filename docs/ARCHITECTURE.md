@@ -11,7 +11,7 @@ rules engine.
 | --- | --- |
 | App | Next.js 16 App Router, TypeScript, server actions, Node.js runtime for AI, Stripe and webhook routes |
 | Database | Postgres through Drizzle ORM. PGlite (embedded) locally and in tests; Neon (pooled URL, `prepare: false`) on Vercel |
-| AI | Anthropic SDK, Claude with tool use. Scripted mode when no key is set |
+| AI | Anthropic SDK, Claude with tool use; or Gemini (Google Gen AI SDK) when only `GOOGLE_GENERATIVE_AI_API_KEY` is set. Scripted mode when no key is set |
 | Payments | Stripe Node SDK: Checkout Sessions, Payment Links, webhooks, Billing meters |
 | WhatsApp | Meta Cloud API through `fetch`, behind a mock/Meta adapter |
 | Tests | Vitest (unit and integration on PGlite), Playwright for browser checks |
@@ -154,6 +154,30 @@ already finalised invoice is not corrected by Stripe.
 
 ## API decisions
 
+- Gemini (11 Dec 2026, `src/lib/agent/gemini.ts`): the owner's deployment has a
+  Gemini key and no Claude key, so `modelFromEnv` picks Claude when
+  `ANTHROPIC_API_KEY` is set, otherwise Gemini when `GOOGLE_GENERATIVE_AI_API_KEY`
+  (or `GEMINI_API_KEY`) is set, otherwise scripted mode. `geminiModel` implements
+  the same `ModelClient`, so the tool loop, tools, guard and rules are unchanged;
+  it only translates Anthropic messages and tool blocks to Gemini contents
+  (`functionCall` / `functionResponse` parts, results in a `user` turn) and back.
+  `@google/genai` 3.8: `models.generateContentStream` with `config.systemInstruction`,
+  `config.tools[].functionDeclarations[]` using `parametersJsonSchema` (the tools'
+  JSON schemas as they are), `maxOutputTokens: 2048`, `thinkingConfig.thinkingLevel:
+  LOW` for `gemini-3*` models, `httpOptions: { timeout: 25000, retryOptions: {
+  attempts: 2 } }` (the SDK default is 5 attempts with up to 60 s between them).
+  Gemini 3 and later reject a request (400) unless each turn's first function call
+  comes back with its `thoughtSignature`; the client remembers signatures by
+  tool_use id and uses Google's documented `skip_thought_signature_validator` for a
+  call it didn't receive itself. Finish reasons: `MAX_TOKENS` is `max_tokens`;
+  `SAFETY`, `PROHIBITED_CONTENT`, `BLOCKLIST`, `SPII` and `RECITATION` are
+  `refusal` (the safe fallback reply). Model: `GEMINI_MODEL`, default
+  `gemini-3.8-flash` (stable on the models page, 11 Dec 2026). Search re-ranking
+  (below) stays Claude-only, so with Gemini the search keeps its lexical order.
+  Docs: [function calling](https://ai.google.dev/gemini-api/docs/generate-content/function-calling),
+  [thought signatures](https://ai.google.dev/gemini-api/docs/generate-content/thought-signatures),
+  [models](https://ai.google.dev/gemini-api/docs/models),
+  [js-genai](https://github.com/googleapis/js-genai).
 - Search re-ranking (DW-19, `src/lib/agent/rerank.ts`): `messages.parse`
   with `output_config: { effort: "low", format: zodOutputFormat(...) }` from
   `@anthropic-ai/sdk/helpers/zod` (structured outputs, SDK 1.17), no tools,

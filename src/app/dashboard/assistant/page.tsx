@@ -1,4 +1,4 @@
-import { firstMessageFor, getAssistantSettings, listTestChat, SETTINGS_LIMITS } from "@/lib/agent";
+import { aiName, firstMessageFor, getAssistantSettings, listTestChat, modelFromEnv, SETTINGS_LIMITS } from "@/lib/agent";
 import type { Message } from "@/lib/conversations";
 import { getDb, getDemoMerchant } from "@/server/db";
 import { SettingsForm } from "./settings-form";
@@ -26,7 +26,7 @@ export default async function AssistantPage() {
         <SettingsForm values={settings} limits={SETTINGS_LIMITS} />
         <TestChat
           greeting={firstMessageFor(settings, merchant.name)}
-          mode={process.env.ANTHROPIC_API_KEY?.trim() ? "ai" : "scripted"}
+          ai={aiName(modelFromEnv())}
           messages={messages.filter(shown).map((m) => ({ seq: m.seq, role: m.role, text: m.text, skus: m.cards.flatMap((c) => (c.type === "product" ? [c.sku] : [])) }))}
         />
       </div>

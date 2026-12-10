@@ -15,7 +15,7 @@ export interface TestChatMessage {
 const WHO: Record<TestChatMessage["role"], string> = { buyer: "You, as a buyer", assistant: "Assistant", seller: "Shop owner" };
 
 /** The setup page's test chat: the real assistant, with tools that check the rules and save nothing. */
-export function TestChat({ greeting, mode, messages }: { greeting: string; mode: "ai" | "scripted"; messages: TestChatMessage[] }) {
+export function TestChat({ greeting, ai, messages }: { greeting: string; ai: "Claude" | "Gemini" | null; messages: TestChatMessage[] }) {
   const [state, action, pending] = useActionState<TestChatState, FormData>(sendTestMessageAction, { errors: [] });
   const form = useRef<HTMLFormElement>(null);
   const list = useRef<HTMLOListElement>(null);
@@ -36,7 +36,7 @@ export function TestChat({ greeting, mode, messages }: { greeting: string; mode:
             Test chat
           </h2>
           <p className="text-xs text-muted-foreground">
-            {mode === "ai" ? "Claude, with your saved settings." : "Scripted demo mode (no Claude key)."} Bags, discounts and quotes are checked against your rules, but nothing is
+            {ai ? `${ai}, with your saved settings.` : "Scripted demo mode (no AI key)."} Bags, discounts and quotes are checked against your rules, but nothing is
             saved, no payment link is made, and this chat stays out of your inbox.
           </p>
         </div>

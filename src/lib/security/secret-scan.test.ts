@@ -12,6 +12,7 @@ const SAMPLES: Record<string, string> = {
   "Stripe webhook signing secret": join("wh", "sec_", "AbCd".repeat(8)),
   "Meta access token": join("EA", "AG", "fict".repeat(12)),
   "Anthropic API key": join("sk", "-ant-", "api03-", "f".repeat(30)),
+  "Google API key": join("AI", "za", "Fict".repeat(8), "a_1"),
   "Private key": join("-----BEGIN ", "RSA PRIVATE", " KEY-----"),
   "Encryption key assignment": join("SETTINGS_", "ENCRYPTION_KEY=", "A".repeat(43), "="),
 };
