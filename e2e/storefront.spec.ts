@@ -45,11 +45,40 @@ test.describe("DW-08 storefront and chat", () => {
     await page.getByRole("button", { name: "Open shopping assistant chat" }).click();
     await expect(page.getByRole("complementary", { name: "Shopping assistant chat" }).locator('[data-role="buyer"]').first()).toHaveText("Hello");
 
+    // A new chat starts empty, and a reload doesn't bring the old one back.
+    await page.getByRole("complementary", { name: "Shopping assistant chat" }).getByRole("button", { name: "Start a new chat" }).click();
+    await page.getByRole("group", { name: "Start a new chat" }).getByRole("button", { name: "Start new chat" }).click();
+    const fresh = page.getByRole("complementary", { name: "Shopping assistant chat" });
+    await expect(fresh.locator('[data-role="buyer"]')).toHaveCount(0);
+    await expect(fresh.getByTestId("chat-greeting")).toBeVisible();
+    await page.reload();
+    await page.getByRole("button", { name: "Open shopping assistant chat" }).click();
+    await expect(page.getByRole("complementary", { name: "Shopping assistant chat" }).getByTestId("chat-greeting")).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "Shopping assistant chat" }).locator('[data-role="buyer"]')).toHaveCount(0);
+
     // The page streams, so the status is already sent; Next.js marks the page noindex instead.
     await page.goto("/p/ZZ-999");
     await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
     await expect(page.getByRole("heading", { name: "We couldn't find that" })).toBeVisible();
   });
+});
+
+test("a plain number answers the budget question and brings product suggestions", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open shopping assistant chat" }).click();
+  const chat = page.getByRole("complementary", { name: "Shopping assistant chat" });
+  const replies = chat.locator('[data-role="assistant"]');
+  const say = async (text: string) => {
+    const before = await replies.count();
+    await chat.getByLabel("Message the assistant").fill(text);
+    await chat.getByRole("button", { name: "Send" }).click();
+    await expect(replies).toHaveCount(before + 1);
+    return replies.last();
+  };
+  await say("I need an outfit for a wedding");
+  await expect(await say("M")).toContainText("budget per outfit");
+  await say("200");
+  await expect(chat.getByTestId("chat-product-card").first()).toBeVisible();
 });
 
 test.describe("DW-09 cart and checkout", () => {

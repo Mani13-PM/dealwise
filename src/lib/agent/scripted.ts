@@ -1,4 +1,4 @@
-import { getLead, missingDetails } from "@/lib/conversations";
+import { getLead, listMessages, missingDetails } from "@/lib/conversations";
 import { runTool, TEST_BAG_NOTE, TEST_QUOTE_NOTE, type ToolContext, type ToolOutcome } from "./tools";
 
 /**
@@ -27,6 +27,8 @@ const HANDOFF = /\b(person|human|someone|owner|real person|agent|call me|talk to
 const COMMERCE = /\b(buy|order it|order this|place an order|pay|checkout|check out|add to (?:bag|cart)|quote|bulk|wholesale|discount|better price|cheaper|best price|\d{2,}\s*(?:pieces|pcs|dresses|outfits))\b/i;
 const ADD_TO_BAG = /\b(?:add|put|include)\b.{0,50}\b(?:bag|cart)\b/i;
 const QUOTE_REQUEST = /\b(bulk|wholesale|quote|custom|\d{2,}\s*(?:pieces|pcs|dresses|outfits))\b/i;
+/** The buyer has no budget limit: "no cap", "no budget", "any budget", "unlimited". */
+const NO_LIMIT = /\b(?:no|any|whatever)\s+(?:cap|limit|budget|max(?:imum)?)\b|\bunlimited\b|\bbudget (?:is )?(?:flexible|open)\b|\bmoney is no (?:object|issue)\b/i;
 const IDENTITY = /\b(my orders?|order history|my size|my sizes|remember me|who am i|last order)\b/i;
 
 /** A test chat's quote: the rules sent it for approval, but nothing was saved (DW-17). */
@@ -39,9 +41,29 @@ function sizesIn(text: string): string[] {
   return [...out];
 }
 
-function budgetIn(text: string): number | undefined {
-  const m = text.match(/(?:under|below|less than|max(?:imum)?|budget(?: of| is)?|up ?to|around|about)\s*(?:us)?\$?\s?(\d{2,6})/i) ?? text.match(/\$\s?(\d{2,6})/);
-  return m ? Number(m[1]) : undefined;
+const KEYWORD_BUDGET = /(?:under|below|less than|max(?:imum)?|budget(?: of| is)?|up ?to|around|about)\s*(?:us)?\$?\s?(\d{2,6})/i;
+/** "$200", "US$300", "USD 200", "$100-200". */
+const CURRENCY_FIRST = /(?:\bus\s*\$|\busd\s*|\$)\s?(\d{2,6})(?:\s*(?:-|–|to|and)\s*\$?\s?(\d{2,6}))?/i;
+/** "200 usd", "250$", "200 US dollars", "100-200 dollars", "100 and 200 usd". */
+const CURRENCY_AFTER = /(\d{2,6})(?:\s*(?:-|–|to|and)\s*(\d{2,6}))?\s*(?:\$|\busd\b|\b(?:us\s*)?dollars?\b|\bbucks\b)/i;
+/** The whole message is an amount or a range, e.g. "200" or "100 to 200". */
+const BARE_AMOUNT = /^(?:us\s*)?\$?\s*(\d{2,6})(?:\s*(?:-|–|to)\s*\$?\s*(\d{2,6}))?\s*[.!]?$/i;
+
+/** The most the buyer will spend: the upper figure of a range. */
+const upper = (m: RegExpMatchArray) => Math.max(Number(m[1]), Number(m[2] ?? 0));
+
+/**
+ * Reads a budget in US dollars. A number with a currency or a word such as
+ * "under" counts anywhere; a bare number ("200") counts only when the
+ * assistant has just asked for the budget, so a stray number isn't taken
+ * for one.
+ */
+export function budgetIn(text: string, opts: { expectingBudget?: boolean } = {}): number | undefined {
+  const t = text.replace(/(\d),(\d{3})\b/g, "$1$2").trim();
+  const keyword = t.match(KEYWORD_BUDGET);
+  if (keyword) return Number(keyword[1]);
+  const m = t.match(CURRENCY_FIRST) ?? t.match(CURRENCY_AFTER) ?? (opts.expectingBudget ? t.match(BARE_AMOUNT) : null);
+  return m ? upper(m) : undefined;
 }
 
 export async function scriptedTurn(ctx: ToolContext, buyerText: string, opts: { firstReply: boolean }): Promise<ScriptedTurn> {
@@ -151,11 +173,16 @@ export async function scriptedTurn(ctx: ToolContext, buyerText: string, opts: { 
     };
   }
 
-  // Collect details from the message.
+  // Collect details from the message. The questions come in order (occasion,
+  // size, budget), so the first detail missing before this message is the one
+  // the assistant last asked for.
+  const before = missingDetails((await getLead(ctx.db, ctx.merchantId, ctx.conversation.id)).details);
+  const expectingSize = before.includes("size") && !before.includes("occasion");
+  const expectingBudget = before.includes("budget") && !before.includes("occasion") && !before.includes("size");
   const lower = text.toLowerCase();
   const occasion = OCCASIONS.find((o) => lower.includes(o));
   const sizes = sizesIn(text);
-  const budget = budgetIn(text);
+  const budget = budgetIn(text, { expectingBudget });
   const country = COUNTRIES.find(([re]) => re.test(text))?.[1];
   const details: Record<string, unknown> = {};
   if (occasion) {
@@ -174,8 +201,17 @@ export async function scriptedTurn(ctx: ToolContext, buyerText: string, opts: { 
   }
   const missing = missingDetails(known);
   if (missing.includes("occasion")) return { text: `${welcome}Lovely. What's the occasion?`, outcomes };
-  if (missing.includes("size")) return { text: `${welcome}What size do you usually wear (XS to XXL)?`, outcomes };
-  if (missing.includes("budget")) return { text: `${welcome}What's your budget per outfit, in US dollars?`, outcomes };
+  if (missing.includes("size")) {
+    if (expectingSize) return { text: `${welcome}Our sizes run from XS to XXL. Which one fits you best, for example M?`, outcomes };
+    return { text: `${welcome}What size do you usually wear (XS to XXL)?`, outcomes };
+  }
+  // "No cap" said in this chat means no budget question and no price limit.
+  const noLimit = missing.includes("budget") && (await listMessages(ctx.db, ctx.merchantId, ctx.conversation.id, { limit: 30 })).some((m) => m.role === "buyer" && NO_LIMIT.test(m.text));
+  if (missing.includes("budget") && !noLimit) {
+    // Asked already and still no amount: say what's needed instead of repeating the question.
+    if (expectingBudget) return { text: `${welcome}I didn't catch an amount. What's the most you'd like to spend per outfit? Just the number in US dollars is fine, for example 150.`, outcomes };
+    return { text: `${welcome}What's your budget per outfit, in US dollars?`, outcomes };
+  }
 
   const search = async (input: Record<string, unknown>) =>
     (await call("search_products", input)).result as { count: number; products: { name: string; price: string; sizes_available: string[] }[] };
