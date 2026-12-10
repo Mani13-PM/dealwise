@@ -27,8 +27,8 @@ The seller pays Dealwise **$0.50 per paid order**, metered with Stripe Billing. 
 
 | What | Where |
 | --- | --- |
-| Shop website with the assistant | `<public URL, added at submission>` |
-| Seller dashboard | `<public URL>/dashboard` |
+| Shop website with the assistant | https://dealwise-fi9j.vercel.app |
+| Seller dashboard | https://dealwise-fi9j.vercel.app/dashboard |
 | Passwords for the seller and the demo buyers | In the submission notes |
 | Card that pays | `4242 4242 4242 4242`, any future date, any CVC |
 | Card that asks for 3D Secure | `4000 0027 6000 3184` |
@@ -79,7 +79,8 @@ The AI talks; code decides money.
 | Usage meter and the seller's Dealwise plan | Built, tested |
 | Seller dashboard (overview, inbox, quotes, orders, billing, settings) and encrypted seller keys | Built, tested |
 | The three demo journeys end to end (mocked Stripe and WhatsApp) | Tested |
-| Public deployment and the sandbox runs with real test cards | In progress |
+| Public deployment | Live on Vercel with a Neon database |
+| The sandbox runs with real test cards | In progress |
 
 Every part is merged into `feat/dw-20-buyer-accounts`. The full plan is in [docs/TICKETS.md](docs/TICKETS.md); the evidence for each acceptance criterion is in [docs/TEST-PLAN.md](docs/TEST-PLAN.md).
 
