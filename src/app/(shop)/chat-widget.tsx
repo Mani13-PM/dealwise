@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { ChatCard, ChatEvent, ChatMessage, ChatMode } from "@/lib/storefront";
+import { startNewChatAction } from "./chat-actions";
 import { OPEN_CHAT_EVENT } from "./chat-events";
 
 const POLL_VISIBLE_MS = 4_000;
@@ -93,7 +94,11 @@ export function ChatWidget({ greeting }: { greeting: string }) {
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [cookiesBlocked, setCookiesBlocked] = useState(false);
+  const [confirmingNew, setConfirmingNew] = useState(false);
+  const [startingNew, setStartingNew] = useState(false);
   const loaded = useRef(false);
+  /** Raised when a new chat starts, so a request made for the old chat is ignored. */
+  const generation = useRef(0);
   const sendingRef = useRef(false);
   const lastSeq = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
@@ -107,9 +112,11 @@ export function ChatWidget({ greeting }: { greeting: string }) {
 
   const fetchMessages = useCallback(
     async (after?: number) => {
+      const asked = generation.current;
       const res = await fetch(after ? `/api/chat/messages?after=${after}` : "/api/chat/messages", { cache: "no-store" });
       if (!res.ok) return;
       const body = (await res.json()) as { mode: ChatMode; messages: ChatMessage[] };
+      if (asked !== generation.current) return;
       setMode(body.mode);
       apply(body.messages);
     },
@@ -222,6 +229,25 @@ export function ChatWidget({ greeting }: { greeting: string }) {
     }
   }
 
+  /** Gives this browser a new visitor id; the next message opens a new conversation and bag. */
+  async function startNewChat() {
+    setStartingNew(true);
+    try {
+      await startNewChatAction();
+      generation.current += 1;
+      lastSeq.current = 0;
+      setMessages([]);
+      setNotice(null);
+      setDraft("");
+      setConfirmingNew(false);
+    } catch {
+      setNotice("Couldn't start a new chat. Please try again.");
+    } finally {
+      setStartingNew(false);
+      inputRef.current?.focus();
+    }
+  }
+
   if (!open) {
     return (
       <button
@@ -250,10 +276,41 @@ export function ChatWidget({ greeting }: { greeting: string }) {
           <strong className="text-[15px]">Saffron assistant</strong>
           <span className="text-xs text-[#F3D9DC]">{mode === "scripted" ? "Demo mode: scripted replies" : "AI assistant · the shop can join any time"}</span>
         </div>
+        {cookiesBlocked ? null : (
+          <button
+            type="button"
+            aria-label="Start a new chat"
+            aria-expanded={confirmingNew}
+            onClick={() => setConfirmingNew((v) => !v)}
+            disabled={sending || startingNew}
+            className="h-11 cursor-pointer rounded-full border border-[#F3D9DC]/60 bg-transparent px-3 text-xs text-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            New chat
+          </button>
+        )}
         <button type="button" aria-label="Minimise chat" onClick={() => setOpen(false)} className="h-11 w-11 cursor-pointer border-0 bg-transparent text-xl text-white">
           –
         </button>
       </div>
+
+      {confirmingNew ? (
+        <div role="group" aria-label="Start a new chat" className="flex flex-col gap-2 border-b border-[#EDE6DC] bg-[#F6F1EA] px-4 py-3 text-sm text-[#1E1A17]">
+          <p className="m-0">Start a new chat? You&apos;ll begin with an empty chat and an empty bag. The shop keeps a copy of this conversation.</p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={startNewChat}
+              disabled={startingNew || sending}
+              className="min-h-11 cursor-pointer rounded-full border-0 bg-[#7A1F2B] px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {startingNew ? "Starting…" : "Start new chat"}
+            </button>
+            <button type="button" onClick={() => setConfirmingNew(false)} className="min-h-11 cursor-pointer rounded-full border border-[#E4DCD0] bg-white px-4 text-sm text-[#1E1A17]">
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <div ref={listRef} aria-live="polite" className="flex min-h-[280px] flex-1 flex-col gap-2 overflow-y-auto bg-[#FBF8F3] p-3.5">
         <div className="max-w-[85%] self-start rounded-2xl border border-[#EDE6DC] bg-white px-3 py-2 text-sm leading-snug" data-testid="chat-greeting">

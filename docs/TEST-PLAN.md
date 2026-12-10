@@ -126,6 +126,7 @@ new test fail; the code was restored.
 | DW-18 | 50-product catalogue | 29 | Pass | PR #5 merged; typecheck, lint, 321 tests with coverage, build, 5 browser tests; two mutations detected |
 | DW-19 | Smarter search | 37 + 1 browser | Pass | PR #6 merged; typecheck, lint, 359 tests with coverage, build, 6 browser tests; three mutations detected |
 | DW-16 | Acceptance run (local part) | 10 + 2 browser | Pass | PR #19 merged; typecheck, lint, 582 tests with coverage (lines threshold raised to 74), build, 15 browser tests; payment-confirmation mutation detected; `check:data` and `check:secrets` clean. Sandbox runs, manual checks on the public URL, video and submission wait for the owner |
+| Fix | Scripted chat loops; New chat button | 35 + 2 browser cases | Pass | Typecheck, lint, 629 tests with coverage (74.4/62.7/70.7/74.7), build, 16 browser tests; bare-budget mutation detected. Found on the deployed demo (10 Dec 2026) |
 
 Rows are in build order (see [TICKETS.md](TICKETS.md)).
 
@@ -1112,3 +1113,39 @@ Notes:
 
 Still to do by hand (owner): the "Manual" column above on the public URL
 (https://dealwise-fi9j.vercel.app), the video and the submission.
+
+## Fix: scripted chat loops and a New chat button (11 Dec 2026)
+
+Found on the deployed demo, which ran in scripted mode: the buyer's answer
+to "What's your budget per outfit, in US dollars?" was a plain number, which
+the script didn't read, so it asked the same question seven times. "39" as a
+size and "no cap" as a budget looped the same way, and a refresh brought the
+stuck chat back, with no way to start again.
+
+| # | Test | Proves | Result |
+| --- | --- | --- | --- |
+| 1–12 | `scripted.test.ts`: "under $250", "around 300", "$200", "150 usd", "200 dollars", "200 US dollars", "USD 200", "US$300", "250$", "$1,000", "100-200 dollars", "between 100 and 200 usd" | An amount with a currency or a word such as "under" is read anywhere; a range gives its upper figure | Pass |
+| 13–18 | "200", "100-200", "size 10", "I need 20 pieces", "for the 25th", "hello" | A bare number is not taken for a budget unprompted | Pass |
+| 19–25 | "200", "200.", " 150 ", "100 - 200", "100 to 200", "1,500", "about 150" right after the budget question | A bare amount or range answers the question just asked | Pass |
+| 26–30 | "5", "M", "size 10", "20 pieces", "not sure" after the budget question | Still not a budget | Pass |
+| 31 | Assistant: wedding, "M", "not sure", "200" | A reply it can't read gets a different, clearer question ("for example 150"), never the same one; "200" brings the options and is saved as $200 | Pass |
+| 32 | Assistant: "Diwali party, 39, no cap", "39", "M" | An unreadable size gets "Our sizes run from XS to XXL…" instead of the same question; "no cap" said earlier means no budget question and no price limit | Pass |
+| 33–35 | `chat-actions.test.ts` | **New chat** replaces the visitor cookie with a new signed id (HTTP-only, SameSite Lax, 180 days), works with no chat yet, and refuses without a session secret | Pass |
+| B1 | Browser: "the chat survives a reload…" (extended) | After **New chat** and confirming, the chat is empty, and stays empty after a reload | Pass |
+| B2 | Browser: "a plain number answers the budget question…" | Wedding, "M", "200" in the real widget gives product cards | Pass |
+
+Also added: `src/app/(shop)/account/actions.test.ts` (11 tests) for the
+buyer sign-in, sign-up and sign-out actions: errors become form state, the
+session and visitor cookies are set as agreed (G1), and `next` can't leave
+the shop. The new widget code runs only in the browser tests, which coverage
+doesn't count; these tests keep the lines figure above its floor of 74%.
+
+The old conversation stays in the seller's inbox unchanged; a new chat
+also starts a new, empty bag, which the confirmation says.
+
+Mutation check: reading the budget without "just asked" made test 31 fail;
+restored.
+
+Validation (11 Dec 2026): `pnpm typecheck` and `pnpm lint` pass;
+`pnpm test:coverage` passes 629 tests (74.4/62.7/70.7/74.7); `pnpm build` passes as
+part of the browser run; 16 browser tests pass.

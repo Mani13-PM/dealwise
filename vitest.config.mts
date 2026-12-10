@@ -28,7 +28,7 @@ export default defineConfig({
       // tests are added; never lower them to make a change pass. Pages in
       // src/app are mostly covered by Playwright, which isn't counted here.
       thresholds: {
-        statements: 73,
+        statements: 74,
         branches: 62,
         functions: 70,
         lines: 74,

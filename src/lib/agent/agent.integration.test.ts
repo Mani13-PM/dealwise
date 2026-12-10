@@ -66,6 +66,40 @@ describe("DW-07 scripted assistant", () => {
     expect(lead.stage).toBe("qualifying");
   });
 
+  it("takes a plain amount as the budget it just asked for, and rephrases instead of repeating itself", async () => {
+    const conv = await chat("budget-loop");
+    await say(conv.id, "I need an outfit for a wedding");
+    const askBudget = await say(conv.id, "M");
+    expect(askBudget?.message.text).toMatch(/budget per outfit/i);
+
+    // Not an amount: a different, clearer question, never the same one again.
+    const unclear = await say(conv.id, "not sure");
+    expect(unclear?.message.text).not.toBe(askBudget?.message.text);
+    expect(unclear?.message.text).toMatch(/for example 150/i);
+
+    const options = await say(conv.id, "200");
+    expect(options?.message.text).toMatch(/options for your wedding/i);
+    expect((await getLead(handle.db, merchantId, conv.id)).details).toMatchObject({ budgetMinor: 20000 });
+  });
+
+  it("doesn't loop on a size it can't read, and takes 'no cap' as no budget limit", async () => {
+    const conv = await chat("diwali-no-cap");
+    const askSize = await say(conv.id, "Diwali party, 39, no cap");
+    expect(askSize?.message.text).toMatch(/what size/i);
+
+    const unclear = await say(conv.id, "39");
+    expect(unclear?.message.text).not.toBe(askSize?.message.text);
+    expect(unclear?.message.text).toMatch(/XS to XXL/);
+
+    // "No cap" was said two messages ago: no budget question, products straight away.
+    const options = await say(conv.id, "M");
+    expect(options?.message.text).toMatch(/options for your diwali/i);
+    expect(options?.message.cards.length).toBeGreaterThan(0);
+    const lead = await getLead(handle.db, merchantId, conv.id);
+    expect(lead.details).toMatchObject({ occasion: "Diwali", sizes: ["M"] });
+    expect(lead.details.budgetMinor).toBeUndefined();
+  });
+
   it("admits an unknown product instead of inventing one", async () => {
     const conv = await chat("unknown-product");
     const reply = await say(conv.id, "Tell me about ZZ-999");
