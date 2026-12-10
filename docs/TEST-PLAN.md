@@ -1107,5 +1107,8 @@ Notes:
 - The derived criteria are not the PRD's AC numbers; map them when the PRD
   text is available.
 
-Still to do by hand (owner): the "Manual" column above on the public URL,
-`pnpm check:data` against Neon, the video and the submission.
+`pnpm check:data` against Neon (10 Dec 2026, after migrating and seeding
+`dealwise-db`): passed.
+
+Still to do by hand (owner): the "Manual" column above on the public URL
+(https://dealwise-fi9j.vercel.app), the video and the submission.

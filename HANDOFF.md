@@ -1,7 +1,7 @@
 # Handoff: where the build stands
 
 Written 5 Dec 2026 when the build moved to Claude Code on the owner's PC.
-Update this file at the end of each ticket. Last updated 9 Dec 2026: DW-18, DW-19, DW-14, DW-13, DW-12, DW-10, DW-17, DW-15 and DW-16 merged into `feat/dw-20-buyer-accounts` (now the default branch). Every coding ticket is merged; what remains is the owner's deploy, sandbox runs, video and submission.
+Update this file at the end of each ticket. Last updated 10 Dec 2026: DW-18, DW-19, DW-14, DW-13, DW-12, DW-10, DW-17, DW-15 and DW-16 merged into `feat/dw-20-buyer-accounts` (now the default branch). Every coding ticket is merged. The site is deployed at https://dealwise-fi9j.vercel.app with its Neon database migrated and seeded (see "Deployment" below); what remains is the Stripe webhook and sandbox runs, WhatsApp, the video and the submission.
 
 ## State
 
@@ -30,11 +30,41 @@ The code integration and planned Vercel Production Branch is
 2026 it is also the repository's default branch (it was the planning branch
 `docs/dw-00-ticket-plan`, which still showed the ExportQuote README). Do not
 target `docs/dw-00-ticket-plan` or the stale `master` baseline for feature code
-or deployment. First deployment remains separate from this merge and still
-requires owner approval. DW-18, DW-19 and DW-14 were merged on 6 Dec 2026
+or deployment. The first deployment was made by the owner on 10 Dec 2026
+(see "Deployment"). DW-18, DW-19 and DW-14 were merged on 6 Dec 2026
 through stacked PRs #5, #6 and #7, DW-13 through PR #9, DW-12 through
 PR #11, DW-10 through PR #13, DW-17 through PR #15, DW-15 through PR #17 and DW-16 (local part) through PR #19. No feature worktrees remain. Docs PR #1 was closed unmerged on 5 Dec 2026: its commits were already
 in `feat/dw-20-buyer-accounts` through the stacked DW-06 to DW-11 branches.
+
+## Deployment
+
+- **Site:** https://dealwise-fi9j.vercel.app (Vercel project `dealwise-fi9j`,
+  team `maverick-b09d`, function region iad1), built from
+  `feat/dw-20-buyer-accounts`. The team also holds two unused projects,
+  `dealwise` and `dealwise-5wyc`.
+- **Database:** Neon `dealwise-db`, free plan, region iad1, added on 10 Dec 2026
+  through the Vercel Marketplace and connected to Production and Preview.
+  Vercel manages `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED`.
+- **State on 10 Dec 2026:** migrations 0000 to 0015 applied; the fictional demo
+  shop is loaded (50 products, 5 demo buyer sign-ins); `pnpm check:data` passes
+  against Neon; the shop pages load with no server errors.
+- **The build does not migrate.** `pnpm build` is only `next build`. Before
+  deploying code with a new migration, run `pnpm db:migrate` (or
+  `pnpm db:setup` for a fresh database) with `DATABASE_URL` set to the
+  **unpooled** Neon URL in your own shell. `vercel env pull <file>
+  --environment=production` downloads it; keep that file outside the
+  repository and delete it afterwards.
+- **Without `DATABASE_URL`** the app falls back to embedded PGlite, which
+  fails on Vercel (`ENOENT: mkdir './.data/pglite'`) and leaves every shop
+  page on "Loading…".
+- **Production variables:** `DEMO_BUYER_PASSWORD` is set (and kept in the
+  owner's local `.env`); it is only read when seeding. `APP_BASE_URL` and
+  `SETTINGS_ENCRYPTION_KEY` are not set, by the owner's choice: pay links use
+  the request's origin, and the Settings page cannot save keys.
+- **Still to do:** set `APP_BASE_URL=https://dealwise-fi9j.vercel.app` in the
+  shell before `pnpm stripe:setup` (the script skips the webhook without a
+  public https URL), add the webhook secrets to Vercel, redeploy, then the
+  paid test order and the sandbox runs.
 
 ## How to pick up the next ticket
 
@@ -333,9 +363,8 @@ confirmations on WhatsApp, and templates (G19).
 ## Open items for the owner
 
 - Submit two WhatsApp templates in Meta early: "quote ready" and "payment received" (G19).
-- Before first deployment, confirm Vercel's Production Branch is
-  `feat/dw-20-buyer-accounts` and obtain owner approval. That is also the
-  repository's default branch; `master` is the old `mini-pim` baseline.
+- Deployed on 10 Dec 2026 (see "Deployment"). Next: the Stripe webhook, the
+  paid test order and the sandbox runs on the public URL.
 - Never paste keys into chat; `.env` stays local.
 - To try demo sign-in locally: add `DEMO_BUYER_PASSWORD` (10+ characters) to
   `D:\dealwise\.env`, then run `pnpm db:setup` from `D:\dealwise`.
