@@ -14,6 +14,7 @@ export const SECRET_PATTERNS: SecretPattern[] = [
   { name: "Stripe webhook signing secret", re: /\bwhsec_[A-Za-z0-9+/=]{24,}/g },
   { name: "Meta access token", re: /\bEAA[A-Za-z0-9]{40,}/g },
   { name: "Anthropic API key", re: /\bsk-ant-[A-Za-z0-9_-]{20,}/g },
+  { name: "Google API key", re: /\bAIza[0-9A-Za-z_-]{35}/g },
   { name: "Private key", re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/g },
   { name: "Encryption key assignment", re: /SETTINGS_ENCRYPTION_KEY["']?\s*[:=]\s*["']?[A-Za-z0-9+/_-]{43}=?/g },
 ];

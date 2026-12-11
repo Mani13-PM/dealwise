@@ -198,7 +198,12 @@ that text is available.
 ## How the assistant works (DW-07)
 
 `src/lib/agent`: `runAssistant(deps, merchantId, conversationId, triggerSeq)`.
-No `ANTHROPIC_API_KEY` → scripted mode (the key is empty in `.env` today).
+`modelFromEnv` picks Claude when `ANTHROPIC_API_KEY` is set, otherwise Gemini
+when `GOOGLE_GENERATIVE_AI_API_KEY` (or `GEMINI_API_KEY`) is set
+(`gemini.ts`, model `GEMINI_MODEL`, default `gemini-3.8-flash`), otherwise
+scripted mode. The owner's `.env` and Vercel have a Gemini key and no Claude
+key, so the live assistant is Gemini once this is deployed. Inbox translation
+uses the same model; search re-ranking stays Claude-only.
 Tools are in `tools.ts`; DW-09 added the cart tools and DW-10
 `request_quote` (bulk, custom and better-price requests become quotes; the
 handoff tool is for "talk to a person" and things the assistant can't do). The reply guard is `guard.ts`. Tests use a

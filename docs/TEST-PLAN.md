@@ -127,6 +127,7 @@ new test fail; the code was restored.
 | DW-19 | Smarter search | 37 + 1 browser | Pass | PR #6 merged; typecheck, lint, 359 tests with coverage, build, 6 browser tests; three mutations detected |
 | DW-16 | Acceptance run (local part) | 10 + 2 browser | Pass | PR #19 merged; typecheck, lint, 582 tests with coverage (lines threshold raised to 74), build, 15 browser tests; payment-confirmation mutation detected; `check:data` and `check:secrets` clean. Sandbox runs, manual checks on the public URL, video and submission wait for the owner |
 | Fix | Scripted chat loops; New chat button | 35 + 2 browser cases | Pass | Typecheck, lint, 629 tests with coverage (74.4/62.7/70.7/74.7), build, 16 browser tests; bare-budget mutation detected. Found on the deployed demo (10 Dec 2026) |
+| Feature | Gemini as the assistant's model | 21 cases | Pass | Typecheck, lint, 649 tests with coverage (74.7/63.0/70.7/75.0), build, 16 browser tests; branches and lines thresholds raised to 63 and 75; thought-signature mutation detected. Used when no Anthropic key is set (11 Dec 2026) |
 
 Rows are in build order (see [TICKETS.md](TICKETS.md)).
 
@@ -1148,4 +1149,45 @@ restored.
 
 Validation (11 Dec 2026): `pnpm typecheck` and `pnpm lint` pass;
 `pnpm test:coverage` passes 629 tests (74.4/62.7/70.7/74.7); `pnpm build` passes as
-part of the browser run; 16 browser tests pass.
+part of the browser run; 16 browser tests pass. In the first full run the
+conversations test file failed while starting its database (20 tests
+skipped); it passed alone (20/20) and in the full rerun above.
+
+## Feature: Gemini as the assistant's model (11 Dec 2026)
+
+The deployed site had no Anthropic key, so buyers got the scripted
+assistant. The owner has a Google AI key, so the assistant now runs on
+Gemini when `GOOGLE_GENERATIVE_AI_API_KEY` (or `GEMINI_API_KEY`) is set and
+`ANTHROPIC_API_KEY` is not. The tool loop, tools, reply guard and prices are
+unchanged: `geminiModel` (`src/lib/agent/gemini.ts`) is a second
+`ModelClient` behind the same interface, using `@google/genai`. Inbox translation
+uses it too; smart search re-ranking stays Claude-only.
+
+| # | Test | Proves | Result |
+| --- | --- | --- | --- |
+| 1 | `gemini.test.ts`: request shape | The system prompt goes in `systemInstruction`, tools as `functionDeclarations` with JSON schema, assistant turns as `model` | Pass |
+| 2 | Thinking level | Gemini 3 models are asked for low thinking (a quick chat reply); other models get no thinking setting | Pass |
+| 3 | Streaming | Text is streamed as it arrives; tokens are counted (thoughts count as output) | Pass |
+| 4 | Thought summaries | The model's thought parts never reach the buyer | Pass |
+| 5 | Function calls | A call becomes a tool use; the next request sends it back with Gemini's thought signature and the result | Pass |
+| 6 | Parallel calls and errors | Only the first call carries the signature, as Gemini sent it; a failed tool goes back as `error` | Pass |
+| 7 | Unknown call | A call the client didn't receive itself is marked with Gemini's documented skip value, so the history isn't rejected | Pass |
+| 8 | Errors | Gemini's errors are passed on, so the assistant gives its safe message | Pass |
+| 9 | Default model | `gemini-3.8-flash`, a stable model | Pass |
+| 10–16 | Finish reasons | Max tokens becomes `max_tokens`; safety, prohibited content, blocklist, personal data and recitation become `refusal`; anything else (for example a malformed call) ends the turn | Pass |
+| 17–19 | `model.test.ts` | Gemini only when no Anthropic key is set (Claude wins when both are); the seller's screens name the AI; `GEMINI_MODEL` overrides the default | Pass |
+| 20 | `agent.integration.test.ts`: "runs the same tool loop through the Gemini adapter…" | A fake Gemini searches the real catalogue, names a product, and the buyer gets that product's card; the signature is sent back | Pass |
+| 21 | `secret-scan.test.ts` | `pnpm check:secrets` also finds Google API keys | Pass |
+
+Tests never call Gemini: they use a fake `models` object. The browser tests
+blank both Google variables, so they stay scripted.
+
+Mutation check: not sending the stored thought signature back made tests 5,
+6 and 20 fail; restored.
+
+Validation (11 Dec 2026): `pnpm typecheck` and `pnpm lint` pass;
+`pnpm test:coverage` passes 649 tests (74.7/63.0/70.7/75.0; branches and lines
+thresholds raised to 63 and 75); `pnpm build` passes as
+part of the browser run; 16 browser tests pass. In the first full run the
+conversations test file failed while starting its database (20 tests
+skipped); it passed alone (20/20) and in the full rerun above.

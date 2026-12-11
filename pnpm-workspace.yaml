@@ -1,2 +1,4 @@
 allowBuilds:
   esbuild: true
+  # Only prints a version-scheme warning; not needed (pulled in by @google/genai).
+  protobufjs: false

@@ -58,7 +58,7 @@ This is a Make It Count Cross-Border submission. Buyer Checkout and Payment Link
 - Tailwind CSS, shadcn/ui, ESLint, Vitest, Playwright.
 - Postgres with Drizzle ORM: embedded PGlite locally and in tests, Neon on Vercel (pooled URL, `prepare: false` with `postgres-js`).
 - Seller: `DEMO_PASSWORD` plus a signed, HTTP-only cookie protects `/dashboard/*`. Buyers: email and password accounts (DW-20) with their own signed cookie.
-- Anthropic SDK (Claude with tool use); scripted mode when no key is set.
+- Anthropic SDK (Claude with tool use); or, when only a Gemini key is set, the Google Gen AI SDK (`@google/genai`, Gemini with function calling) behind the same `ModelClient` (owner's decision, 11 Dec 2026); scripted mode when no key is set.
 - Official Stripe Node SDK for Checkout, Payment Links, webhooks and Billing meters.
 - Meta WhatsApp Cloud API through `fetch`, behind one mock/Meta adapter.
 - Vercel hosting. No Redis, queue, microservice or second backend.
@@ -72,7 +72,7 @@ This is a Make It Count Cross-Border submission. Buyer Checkout and Payment Link
 
 ## Integrations and current docs
 
-Check current official Stripe, WhatsApp Cloud API and Anthropic SDK docs before writing integration code. Do not guess parameter names, capabilities, or version-specific APIs. Keep link citations or API decisions in `docs/ARCHITECTURE.md`.
+Check current official Stripe, WhatsApp Cloud API, Anthropic SDK and Google Gen AI SDK docs before writing integration code. Do not guess parameter names, capabilities, or version-specific APIs. Keep link citations or API decisions in `docs/ARCHITECTURE.md`.
 
 For Next.js, read the relevant local guide under `node_modules/next/dist/docs/` before using unfamiliar or changed APIs. The generated Next.js agent-rules block above is framework-managed; leave it intact.
 

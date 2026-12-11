@@ -25,6 +25,7 @@
     "@anthropic-ai/sdk": "^1.17.0",
     "@base-ui/react": "^1.9.0",
     "@electric-sql/pglite": "^0.6.0",
+    "@google/genai": "^3.8.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "drizzle-orm": "^0.45.4",

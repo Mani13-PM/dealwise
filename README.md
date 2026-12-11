@@ -105,7 +105,7 @@ Buyer (web chat / WhatsApp)
 
 More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Product spec: [docs/PRODUCT-SPEC.md](docs/PRODUCT-SPEC.md).
 
-**Stack:** Next.js 16, TypeScript, Drizzle ORM on Postgres (embedded PGlite locally, Neon on Vercel), Anthropic SDK, Stripe Node SDK, Vitest, Playwright, Tailwind and shadcn/ui.
+**Stack:** Next.js 16, TypeScript, Drizzle ORM on Postgres (embedded PGlite locally, Neon on Vercel), Anthropic SDK (or Google Gen AI SDK for Gemini), Stripe Node SDK, Vitest, Playwright, Tailwind and shadcn/ui.
 
 ## Run it locally
 
@@ -120,7 +120,7 @@ pnpm dev
 
 Open <http://localhost:3000> for the shop and <http://localhost:3000/dashboard> for the seller.
 
-- Without `ANTHROPIC_API_KEY`, the assistant runs in a labelled scripted mode.
+- The assistant uses Claude when `ANTHROPIC_API_KEY` is set, otherwise Gemini when `GOOGLE_GENERATIVE_AI_API_KEY` is set (model `GEMINI_MODEL`, default `gemini-3.8-flash`). With neither, it runs in a labelled scripted mode.
 - With `STRIPE_MODE=mock` and `WHATSAPP_MODE=mock`, payments and WhatsApp are simulated and labelled on screen. In mock mode a checkout ends on "Payment is being confirmed": only Stripe's signed webhook marks an order paid.
 - Set `DEMO_BUYER_PASSWORD` before `pnpm db:setup` to sign in as the demo buyers (for example priya.shah@mail.example).
 - Setup details: [docs/LOCAL-SETUP.md](docs/LOCAL-SETUP.md).
