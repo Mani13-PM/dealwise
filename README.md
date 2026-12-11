@@ -82,7 +82,7 @@ The AI talks; code decides money.
 | Public deployment | Live on Vercel with a Neon database |
 | The sandbox runs with real test cards | In progress |
 
-Every part is merged into `feat/dw-20-buyer-accounts`. The full plan is in [docs/TICKETS.md](docs/TICKETS.md); the evidence for each acceptance criterion is in [docs/TEST-PLAN.md](docs/TEST-PLAN.md).
+Every part is merged into `main`. The full plan is in [docs/TICKETS.md](docs/TICKETS.md); the evidence for each acceptance criterion is in [docs/TEST-PLAN.md](docs/TEST-PLAN.md).
 
 ## Architecture
 

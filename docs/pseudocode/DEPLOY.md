@@ -6,7 +6,7 @@ It needs your OK to push, which you gave ("11. Sure").
 ## Steps
 
 ```
-1. Merge the ticket branches in order into `feat/dw-20-buyer-accounts` (06, 07, 08, 20, 09, 11). All checks green. This is the code integration/release branch; `master` is an older `mini-pim` baseline. It is the repository's default branch (since 6 Dec 2026).
+1. Merge the ticket branches in order into `main` (06, 07, 08, 20, 09, 11). All checks green. This is the code integration/release branch and the repository's default branch; it was named `feat/dw-20-buyer-accounts` until 11 Dec 2026, when the old `mini-pim` baseline `master` was deleted.
 2. Neon: create a project in a US region close to Vercel's.
    Copy two URLs: the pooled one (for the app) and the direct one (for migrations).
 3. Migrations, from your PC, never at runtime:                                   // G16
@@ -17,7 +17,7 @@ It needs your OK to push, which you gave ("11. Sure").
      ANTHROPIC_API_KEY, ANTHROPIC_MODEL, STRIPE_MODE=test,
      STRIPE_SHOP_SECRET_KEY, STRIPE_BILLING_SECRET_KEY (same sandbox key),
      APP_BASE_URL=https://<app>.vercel.app, WHATSAPP_MODE=mock
-5. Configure Vercel's Production Branch as `feat/dw-20-buyer-accounts`. After the owner's deployment approval, push that branch; Vercel builds and deploys. Do not use the old planning branch `docs/dw-00-ticket-plan` or the stale `master` baseline.
+5. Configure Vercel's Production Branch as `main`. After the owner's deployment approval, merge into `main`; Vercel builds and deploys. Do not use the old planning branch `docs/dw-00-ticket-plan`.
 6. Webhook: APP_BASE_URL=<public url> pnpm stripe:setup
      → creates one endpoint at /api/webhooks/stripe with the DW-11 + DW-12 events
      → put its whsec_ in Vercel as STRIPE_SHOP_WEBHOOK_SECRET and STRIPE_BILLING_WEBHOOK_SECRET
