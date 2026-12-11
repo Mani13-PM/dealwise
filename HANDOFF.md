@@ -1,7 +1,7 @@
 # Handoff: where the build stands
 
 Written 5 Dec 2026 when the build moved to Claude Code on the owner's PC.
-Update this file at the end of each ticket. Last updated 10 Dec 2026: DW-18, DW-19, DW-14, DW-13, DW-12, DW-10, DW-17, DW-15 and DW-16 merged into `feat/dw-20-buyer-accounts` (now the default branch). Every coding ticket is merged. The site is deployed at https://dealwise-fi9j.vercel.app with its Neon database migrated and seeded (see "Deployment" below); what remains is the Stripe webhook and sandbox runs, WhatsApp, the video and the submission.
+Update this file at the end of each ticket. Last updated 11 Dec 2026: DW-18, DW-19, DW-14, DW-13, DW-12, DW-10, DW-17, DW-15 and DW-16 merged into `main` (named `feat/dw-20-buyer-accounts` until 11 Dec 2026), then the scripted chat fix (PR #22) and Gemini support (PR #23). Every coding ticket is merged. The site is deployed at https://dealwise-fi9j.vercel.app with its Neon database migrated and seeded (see "Deployment" below); what remains is the Stripe webhook and sandbox runs, WhatsApp, the video and the submission.
 
 ## State
 
@@ -25,12 +25,15 @@ Update this file at the end of each ticket. Last updated 10 Dec 2026: DW-18, DW-
 | DW-18 Catalogue of 50 | `feat/dw-18-catalogue-50` | **Done; PR #5 merged** into `feat/dw-20-buyer-accounts` as `5f5ffeb`; 29 tests; migration `0009_dw18_search_description`; 321 tests with coverage, build and 5 browser tests pass. Built ahead of the documented order at the owner's request (5 Dec 2026) |
 | DW-19 Smarter search | `feat/dw-19-smart-search` | **Done; PR #6 merged** into `feat/dw-20-buyer-accounts` as `ca879f5`; 37 tests + 1 browser test; migration `0010_dw19_synonyms`; 359 tests with coverage, build and 6 browser tests pass; not deployed. Built ahead of order at the owner's request (5 Dec 2026) |
 
-The code integration and planned Vercel Production Branch is
-`feat/dw-20-buyer-accounts`, matching DW-09 PR #2's merge target. Since 6 Dec
-2026 it is also the repository's default branch (it was the planning branch
-`docs/dw-00-ticket-plan`, which still showed the ExportQuote README). Do not
-target `docs/dw-00-ticket-plan` or the stale `master` baseline for feature code
-or deployment. The first deployment was made by the owner on 10 Dec 2026
+The repository's one long-lived branch is `main`: the default branch, the
+target of every PR and Vercel's Production Branch. It began as the DW-20 ticket
+branch and became the integration branch (DW-09 PR #2's merge target); it was
+named `feat/dw-20-buyer-accounts` until 11 Dec 2026, so the PR records in this
+file use that name. It has been the default branch since 6 Dec 2026 (before
+that, the planning branch `docs/dw-00-ticket-plan`, which still showed the
+ExportQuote README). The stale `master` baseline (the old `mini-pim` commit)
+was deleted on 11 Dec 2026. Do not target `docs/dw-00-ticket-plan` for feature
+code or deployment. The first deployment was made by the owner on 10 Dec 2026
 (see "Deployment"). DW-18, DW-19 and DW-14 were merged on 6 Dec 2026
 through stacked PRs #5, #6 and #7, DW-13 through PR #9, DW-12 through
 PR #11, DW-10 through PR #13, DW-17 through PR #15, DW-15 through PR #17 and DW-16 (local part) through PR #19. No feature worktrees remain. Docs PR #1 was closed unmerged on 5 Dec 2026: its commits were already
@@ -39,8 +42,10 @@ in `feat/dw-20-buyer-accounts` through the stacked DW-06 to DW-11 branches.
 ## Deployment
 
 - **Site:** https://dealwise-fi9j.vercel.app (Vercel project `dealwise-fi9j`,
-  team `maverick-b09d`, function region iad1), built from
-  `feat/dw-20-buyer-accounts`. The team also holds two unused projects,
+  team `maverick-b09d`, function region iad1), built from `main`. Vercel's
+  Production Branch must be `main` (project Settings → Environments →
+  Production). It was `master` until 11 Dec 2026, so merges only built
+  previews and production had to be deployed by hand. The team also holds two unused projects,
   `dealwise` and `dealwise-5wyc`.
 - **Database:** Neon `dealwise-db`, free plan, region iad1, added on 10 Dec 2026
   through the Vercel Marketplace and connected to Production and Preview.
@@ -149,14 +154,13 @@ webhooks, cart and pay links, the Stripe gateway, identity, money and chat
 cards it is 66.3/55.3/65.4/67.1 with 293 tests, and 93.5/88.6/92.9/95.1 for
 `src/lib/{commerce,stripe,buyers,auth,money,rules}`. Thresholds sit just under
 those. `.github/workflows/ci.yml` runs typecheck, lint and coverage once per
-PR push and on pushes to `feat/dw-20-buyer-accounts`; a branch without a PR
+PR push and on pushes to `main`; a branch without a PR
 can be run by hand from the Actions tab. Details: the Coverage section of
 `docs/TEST-PLAN.md`. Raise thresholds as tickets add tests; never lower them.
 
-DW-11 PR #3 is merged. The integration and planned Vercel Production Branch
-is `feat/dw-20-buyer-accounts` (now also the default branch); `master`
-remains the old `mini-pim` baseline. Before any deployment, confirm
-Vercel's Production Branch and get the owner's approval. Deploy needs `STRIPE_SHOP_WEBHOOK_SECRET`,
+DW-11 PR #3 is merged. The integration branch and Vercel Production Branch
+is `main` (renamed from `feat/dw-20-buyer-accounts` on 11 Dec 2026; the old
+`master` baseline is deleted). Before any deployment, get the owner's approval. Deploy needs `STRIPE_SHOP_WEBHOOK_SECRET`,
 `STRIPE_BILLING_WEBHOOK_SECRET` and `APP_BASE_URL` in the host's settings.
 
 ## Decisions already made (don't re-ask)

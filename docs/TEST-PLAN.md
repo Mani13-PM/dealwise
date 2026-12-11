@@ -29,7 +29,7 @@ below in the same commit.
   or raw webhook bodies appear in tests.
 - **CI** (`.github/workflows/ci.yml`) runs typecheck, lint and
   `pnpm test:coverage` once for every pull request (on each push to it) and on
-  pushes to the integration branch `feat/dw-20-buyer-accounts`. A branch
+  pushes to `main` (named `feat/dw-20-buyer-accounts` until 11 Dec 2026). A branch
   without a PR can be checked with "Run workflow" in the Actions tab. The
   coverage report is kept as a build artifact for 14 days.
 

@@ -21,7 +21,7 @@ working, so stopping at any point still leaves something to submit.
 | 4 | DW-20 | Buyer sign up and sign in; signed-in buyer recognised in chat | Typed identity shows nothing; signed-in buyer sees own history |
 | 5 | DW-09 | Cart and Stripe Checkout: free delivery, address limited to countries served, `/pay/<code>` link | Session built from saved lines only (Stripe mocked) |
 | 6 | DW-11 | Stripe webhook: paid, failed, expired, duplicates skipped, stock re-check | Replayed event changes nothing |
-| 7 | — | After owner approval, deploy the `feat/dw-20-buyer-accounts` integration branch on Vercel with Neon, set webhook URL, pay once with a test card | **First submittable point** |
+| 7 | — | After owner approval, deploy the `main` integration branch (named `feat/dw-20-buyer-accounts` until 11 Dec 2026) on Vercel with Neon, set webhook URL, pay once with a test card | **First submittable point** |
 | 8 | DW-12 | Seller signs up via Checkout (subscription mode); $0.50 meter event when each buyer payment succeeds; billing webhooks; usage view | One meter event per paid order |
 | 9 | DW-10 | Quotes, seller approval, one-payment Payment Links | Rejected quote never sent |
 | 10 | DW-13 | WhatsApp on the Meta test number; repeat-buyer scenario | Real message gets a reply; recorded for the video |
