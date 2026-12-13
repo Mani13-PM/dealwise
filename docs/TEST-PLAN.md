@@ -1113,7 +1113,7 @@ Notes:
 `dealwise-db`): passed.
 
 Still to do by hand (owner): the "Manual" column above on the public URL
-(https://dealwise-fi9j.vercel.app), the video and the submission.
+(https://kipsell.vercel.app), the video and the submission.
 
 ## Fix: scripted chat loops and a New chat button (11 Dec 2026)
 

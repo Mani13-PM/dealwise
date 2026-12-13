@@ -1,13 +1,15 @@
 # Handoff: where the build stands
 
 Written 5 Dec 2026 when the build moved to Claude Code on the owner's PC.
-Update this file at the end of each ticket. Last updated 11 Dec 2026: DW-18, DW-19, DW-14, DW-13, DW-12, DW-10, DW-17, DW-15 and DW-16 merged into `main` (named `feat/dw-20-buyer-accounts` until 11 Dec 2026), then the scripted chat fix (PR #22) and Gemini support (PR #23). Every coding ticket is merged. The site is deployed at https://dealwise-fi9j.vercel.app with its Neon database migrated and seeded (see "Deployment" below); what remains is the Stripe webhook and sandbox runs, WhatsApp, the video and the submission.
+Update this file at the end of each ticket. Last updated 11 Dec 2026: DW-18, DW-19, DW-14, DW-13, DW-12, DW-10, DW-17, DW-15 and DW-16 merged into `main` (named `feat/dw-20-buyer-accounts` until 11 Dec 2026), then the scripted chat fix (PR #22) and Gemini support (PR #23). Every coding ticket is merged. The site is deployed at https://kipsell.vercel.app with its Neon database migrated and seeded (see "Deployment" below); what remains is the Stripe webhook and sandbox runs, WhatsApp, the video and the submission.
 
 **Name and licence (13 Dec 2026):** the product's public name is **Kipsell**
 (chosen by the owner after a name check). The README, page titles, dashboard
-header, sign-in page, shop footer and billing text say Kipsell. The repository
-(`dealwise`), the Vercel project and address, internal docs (including this
-one), code comments and Stripe identifiers (`dealwise_order_paid` and so on)
+header, sign-in page, shop footer and billing text say Kipsell. The GitHub repository
+(`Mani13-PM/kipsell`), the Vercel project (`kipsell`) and the site address
+(https://kipsell.vercel.app) were renamed the same day; GitHub redirects the
+old repository address and Vercel the old site address. Internal docs
+(including this one), code comments and Stripe identifiers (`dealwise_order_paid` and so on)
 still say Dealwise, on purpose. The licence is "All rights reserved"
 (Mani13-PM), replacing the MIT file that came with the ExportQuote starter;
 `package.json` says `UNLICENSED`.
@@ -50,8 +52,10 @@ in `feat/dw-20-buyer-accounts` through the stacked DW-06 to DW-11 branches.
 
 ## Deployment
 
-- **Site:** https://dealwise-fi9j.vercel.app (Vercel project `dealwise-fi9j`,
-  team `maverick-b09d`, function region iad1), built from `main`. Vercel's
+- **Site:** https://kipsell.vercel.app (Vercel project `kipsell`,
+  team `maverick-b09d`, function region iad1), built from `main`. Until
+  13 Dec 2026 the project was `dealwise-fi9j` at https://dealwise-fi9j.vercel.app;
+  that address now redirects (308) to the new one. Vercel's
   Production Branch must be `main` (project Settings → Environments →
   Production). It was `master` until 11 Dec 2026, so merges only built
   previews and production had to be deployed by hand. The team also holds two unused projects,
@@ -75,7 +79,7 @@ in `feat/dw-20-buyer-accounts` through the stacked DW-06 to DW-11 branches.
   owner's local `.env`); it is only read when seeding. `APP_BASE_URL` and
   `SETTINGS_ENCRYPTION_KEY` are not set, by the owner's choice: pay links use
   the request's origin, and the Settings page cannot save keys.
-- **Still to do:** set `APP_BASE_URL=https://dealwise-fi9j.vercel.app` in the
+- **Still to do:** set `APP_BASE_URL=https://kipsell.vercel.app` in the
   shell before `pnpm stripe:setup` (the script skips the webhook without a
   public https URL), add the webhook secrets to Vercel, redeploy, then the
   paid test order and the sandbox runs.
