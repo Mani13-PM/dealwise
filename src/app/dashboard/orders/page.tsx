@@ -5,7 +5,7 @@ import { getDb, getDemoMerchant } from "@/server/db";
 import { dateTime, FLAG_LABELS, ORDER_STATUS_LABELS } from "../labels";
 import { CancelButton } from "./cancel-button";
 
-export const metadata = { title: "Orders · Dealwise AI Assistant" };
+export const metadata = { title: "Orders · Kipsell" };
 
 const FILTERS = [
   { value: "all", label: "All" },

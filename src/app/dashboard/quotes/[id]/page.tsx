@@ -6,7 +6,7 @@ import { getDb, getDemoMerchant } from "@/server/db";
 import { CHANNEL_LABELS, dateTime } from "../../labels";
 import { DecideQuote, EditQuoteForm, SendLinkForm } from "../quote-forms";
 
-export const metadata = { title: "Quote · Dealwise AI Assistant" };
+export const metadata = { title: "Quote · Kipsell" };
 
 /** What happened, shown after the decision (the approve and reject forms are gone by then). */
 const OUTCOMES: Partial<Record<string, string>> = {

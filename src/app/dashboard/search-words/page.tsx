@@ -3,7 +3,7 @@ import { getDb, getDemoMerchant } from "@/server/db";
 import { deleteSearchWordAction } from "./actions";
 import { SearchWordForm } from "./search-word-form";
 
-export const metadata = { title: "Search words · Dealwise AI Assistant" };
+export const metadata = { title: "Search words · Kipsell" };
 
 export default async function SearchWordsPage() {
   const merchant = await getDemoMerchant();

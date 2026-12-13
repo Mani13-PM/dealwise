@@ -13,8 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Dealwise AI Assistant",
-  description: "From overseas enquiry to paid sample order.",
+  title: "Kipsell: AI sales assistant for online businesses",
+  description:
+    "Kipsell answers buyers on your website and WhatsApp, recommends real products, builds carts and quotes within your rules, and takes payment with Stripe. Includes a mini CRM and a mini PIM.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

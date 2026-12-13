@@ -6,7 +6,7 @@ import { getDb, getDemoMerchant } from "@/server/db";
 import { dateTime } from "../labels";
 import { AdvanceClockButton, StartPlanButton } from "./plan-buttons";
 
-export const metadata = { title: "Billing · Dealwise AI Assistant" };
+export const metadata = { title: "Billing · Kipsell" };
 
 const PLAN_LABELS: Record<string, string> = {
   active: "Active",
@@ -59,7 +59,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/dashboar
     <div className="flex flex-col gap-4">
       <div>
         <h1 className="text-xl font-semibold">Billing</h1>
-        <p className="text-sm text-muted-foreground">Dealwise costs {formatMoney(USAGE_PRICE_MINOR, "USD")} per paid order, billed by Stripe.</p>
+        <p className="text-sm text-muted-foreground">Kipsell costs {formatMoney(USAGE_PRICE_MINOR, "USD")} per paid order, billed by Stripe.</p>
       </div>
 
       {mock ? (
@@ -74,12 +74,12 @@ export default async function BillingPage({ searchParams }: PageProps<"/dashboar
       ) : null}
       {started === "1" && !view.plan?.active ? (
         <p role="status" className="rounded-lg border p-3 text-sm">
-          Thanks. Stripe is confirming your plan; this page shows it once Stripe tells Dealwise.
+          Thanks. Stripe is confirming your plan; this page shows it once Stripe tells Kipsell.
         </p>
       ) : null}
       {view.warning ? (
         <p role="alert" className="rounded-lg border border-destructive p-3 text-sm text-destructive" data-testid="billing-warning">
-          {view.warning === "past_due" ? "Your Dealwise payment is overdue." : "Your last Dealwise invoice payment failed."} Update your card to keep your plan. (Changing the card from this page isn&apos;t built yet.)
+          {view.warning === "past_due" ? "Your Kipsell payment is overdue." : "Your last Kipsell invoice payment failed."} Update your card to keep your plan. (Changing the card from this page isn&apos;t built yet.)
         </p>
       ) : null}
       {view.stripeUnavailable ? (

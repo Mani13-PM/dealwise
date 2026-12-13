@@ -9,8 +9,8 @@ test.describe("DW-12 billing", () => {
     await page.getByRole("button", { name: /sign in/i }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
 
-    const usage = page.getByRole("link", { name: /Dealwise usage/ });
-    await expect(usage).toContainText("No Dealwise plan yet");
+    const usage = page.getByRole("link", { name: /Kipsell usage/ });
+    await expect(usage).toContainText("No Kipsell plan yet");
     await usage.click();
 
     await expect(page.getByRole("heading", { level: 1, name: "Billing" })).toBeVisible();

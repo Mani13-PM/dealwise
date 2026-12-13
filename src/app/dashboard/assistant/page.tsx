@@ -4,7 +4,7 @@ import { getDb, getDemoMerchant } from "@/server/db";
 import { SettingsForm } from "./settings-form";
 import { TestChat, type TestChatMessage } from "./test-chat";
 
-export const metadata = { title: "Assistant setup · Dealwise AI Assistant" };
+export const metadata = { title: "Assistant setup · Kipsell" };
 
 /** System notes are for the inbox; the test chat shows what a buyer would see. */
 const shown = (m: Message): m is Message & { role: TestChatMessage["role"] } => m.role !== "system";

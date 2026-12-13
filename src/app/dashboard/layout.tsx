@@ -30,7 +30,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
       <header className="border-b bg-background">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
           <Link href="/dashboard" className="font-semibold">
-            Dealwise AI Assistant
+            Kipsell
           </Link>
           <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
             {NAV.map((item) => (

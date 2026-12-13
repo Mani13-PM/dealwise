@@ -85,7 +85,7 @@ describe("DW-15 saved keys", () => {
     await expect(saveSecret(handle.db, merchantId, "stripe_secret_key", `sk_live_${"x".repeat(30)}`, ENC)).rejects.toMatchObject({ issues: [TEST_KEYS_ONLY] });
     await expect(saveSecret(handle.db, merchantId, "whatsapp_phone_number_id", "12ab", ENC)).rejects.toMatchObject({ issues: ["WhatsApp phone number ID: 5 to 20 digits"] });
     await expect(saveSecret(handle.db, merchantId, "whatsapp_verify_token", VERIFY, {})).rejects.toMatchObject({
-      issues: ["Saving keys needs SETTINGS_ENCRYPTION_KEY on the server. Ask whoever runs Dealwise to set it."],
+      issues: ["Saving keys needs SETTINGS_ENCRYPTION_KEY on the server. Ask whoever runs Kipsell to set it."],
     });
     await expect(saveSecret(handle.db, merchantId, "nonsense" as never, VERIFY, ENC)).rejects.toMatchObject({ issues: ["Unknown key type."] });
     expect(await handle.db.select().from(merchantSecrets)).toHaveLength(0);
