@@ -58,8 +58,9 @@ in `feat/dw-20-buyer-accounts` through the stacked DW-06 to DW-11 branches.
   that address now redirects (308) to the new one. Vercel's
   Production Branch must be `main` (project Settings → Environments →
   Production). It was `master` until 11 Dec 2026, so merges only built
-  previews and production had to be deployed by hand. The team also holds two unused projects,
-  `dealwise` and `dealwise-5wyc`.
+  previews and production had to be deployed by hand. `kipsell` is the team's
+  only project: the unused `dealwise` and `dealwise-5wyc` were deleted on
+  14 Dec 2026.
 - **Database:** Neon `dealwise-db`, free plan, region iad1, added on 10 Dec 2026
   through the Vercel Marketplace and connected to Production and Preview.
   Vercel manages `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED`.
