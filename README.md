@@ -2,7 +2,7 @@
 
 **Your shop keeps selling while you sleep. Kipsell is an AI sales assistant for small online businesses: it answers buyers on the website and WhatsApp, recommends real products from the catalogue, builds carts and quotes within the seller's rules, and takes payment with Stripe, at home or across borders.**
 
-[Live demo](https://dealwise-fi9j.vercel.app) · Next.js · TypeScript · Claude / Gemini · Stripe · WhatsApp Cloud API
+[Live demo](https://kipsell.vercel.app) · Next.js · TypeScript · Claude / Gemini · Stripe · WhatsApp Cloud API
 
 > The demo shop, Saffron Thread, is a fictional fashion boutique in Jaipur, India, that sells to the US, UK, Canada and Australia. Everything in it is fictional: products, buyers, emails and phone numbers. Payments run in Stripe test mode only.
 
@@ -119,8 +119,8 @@ flowchart LR
 
 ## Try it
 
-- **Shop with the assistant:** https://dealwise-fi9j.vercel.app
-- **Seller dashboard:** https://dealwise-fi9j.vercel.app/dashboard (demo sign-in details on request)
+- **Shop with the assistant:** https://kipsell.vercel.app
+- **Seller dashboard:** https://kipsell.vercel.app/dashboard (demo sign-in details on request)
 - **Test card:** `4242 4242 4242 4242`, any future date, any CVC
 
 ## Run it locally
@@ -148,7 +148,7 @@ Tests: `pnpm test` (unit and integration on an in-memory Postgres), `pnpm test:e
 
 [Product spec](docs/PRODUCT-SPEC.md) · [Architecture](docs/ARCHITECTURE.md) · [Mini PIM](docs/PIM.md) · [Mini CRM](docs/CRM.md) · [Sales rules](docs/RULES.md) · [Test plan](docs/TEST-PLAN.md)
 
-The project's earlier working name was Dealwise, which the repository name, the demo address and the internal documents still use.
+The project's earlier working name was Dealwise, which the internal documents still use.
 
 ## Licence
 
