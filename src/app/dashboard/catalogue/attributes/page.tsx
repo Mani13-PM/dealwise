@@ -2,7 +2,7 @@ import { listFamilies } from "@/lib/pim";
 import { getDb, getDemoMerchant } from "@/server/db";
 import { AttributeForm } from "./attribute-form";
 
-export const metadata = { title: "Attributes · Dealwise AI Assistant" };
+export const metadata = { title: "Attributes · Kipsell" };
 
 export default async function AttributesPage() {
   const merchant = await getDemoMerchant();

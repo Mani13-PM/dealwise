@@ -2,7 +2,7 @@ import { getSalesPolicy } from "@/lib/rules";
 import { getDb, getDemoMerchant } from "@/server/db";
 import { RulesForm } from "./rules-form";
 
-export const metadata = { title: "Sales rules · Dealwise AI Assistant" };
+export const metadata = { title: "Sales rules · Kipsell" };
 
 const percent = (bps: number) => (bps % 100 === 0 ? String(bps / 100) : (bps / 100).toFixed(2).replace(/0$/, ""));
 

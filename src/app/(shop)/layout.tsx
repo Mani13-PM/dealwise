@@ -98,7 +98,7 @@ export default function ShopLayout({ children }: LayoutProps<"/">) {
       </main>
       <footer className="flex flex-wrap justify-between gap-6 bg-[#F6F1EA] px-5 py-8 text-sm text-[#4A433D] sm:px-10">
         <span className="font-[family-name:var(--font-display)] text-xl text-[#1E1A17]">Saffron Thread, Jaipur</span>
-        <span>A fictional demo shop for Dealwise AI Assistant</span>
+        <span>A fictional demo shop for Kipsell</span>
         <span className="flex gap-4">
           <span>Secure payments by Stripe</span>
           <Link href="/dashboard" className="text-[#4A433D]">

@@ -79,8 +79,8 @@ describe("startPlanAction", () => {
   });
 
   it("shows a billing refusal and reports a Stripe failure without redirecting", async () => {
-    m.startPlan.mockRejectedValueOnce(new BillingError("already_on_plan", "This shop already has a Dealwise plan."));
-    expect(await startPlanAction()).toEqual({ errors: ["This shop already has a Dealwise plan."] });
+    m.startPlan.mockRejectedValueOnce(new BillingError("already_on_plan", "This shop already has a Kipsell plan."));
+    expect(await startPlanAction()).toEqual({ errors: ["This shop already has a Kipsell plan."] });
     m.startPlan.mockRejectedValueOnce(new Error("api_connection_error"));
     expect(await startPlanAction()).toEqual({ errors: [expect.stringMatching(/Stripe didn't accept/)] });
     expect(m.redirect).not.toHaveBeenCalled();

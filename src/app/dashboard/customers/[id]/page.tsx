@@ -6,7 +6,7 @@ import { getDb, getDemoMerchant } from "@/server/db";
 import { CustomerForm } from "../customer-form";
 import { TYPE_LABELS } from "../labels";
 
-export const metadata = { title: "Customer · Dealwise AI Assistant" };
+export const metadata = { title: "Customer · Kipsell" };
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const STATUS: Record<string, string> = { paid: "Paid", pending_payment: "Awaiting payment" };

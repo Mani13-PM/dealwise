@@ -5,7 +5,7 @@ import { formatMoney, isCurrency } from "@/lib/money";
 import { getDb, getDemoMerchant } from "@/server/db";
 import { STAGE_LABELS } from "./labels";
 
-export const metadata = { title: "Overview · Dealwise AI Assistant" };
+export const metadata = { title: "Overview · Kipsell" };
 
 function Stat({ label, value, hint, href }: { label: string; value: ReactNode; hint?: string; href?: string }) {
   const body = (
@@ -59,9 +59,9 @@ export default async function OverviewPage() {
           <Stat label="Paid in 7 days" value={o.paid7Days} />
           <Stat label="Revenue in 7 days" value={formatMoney(o.revenue7Days, currency)} />
           <Stat
-            label="Dealwise usage"
+            label="Kipsell usage"
             value={o.usageThisPeriod ? formatMoney(o.usageThisPeriod.amountMinor, "USD") : "—"}
-            hint={o.usageThisPeriod ? `${o.usageThisPeriod.paidOrders} paid orders this period` : "No Dealwise plan yet"}
+            hint={o.usageThisPeriod ? `${o.usageThisPeriod.paidOrders} paid orders this period` : "No Kipsell plan yet"}
             href="/dashboard/billing"
           />
         </div>

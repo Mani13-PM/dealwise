@@ -5,7 +5,7 @@ import { getDb, getDemoMerchant } from "@/server/db";
 import { AutoRefresh } from "../auto-refresh";
 import { CHANNEL_LABELS, dateTime, STAGE_LABELS } from "../labels";
 
-export const metadata = { title: "Inbox · Dealwise AI Assistant" };
+export const metadata = { title: "Inbox · Kipsell" };
 
 const FILTERS: { value: InboxFilter; label: string }[] = [
   { value: "all", label: "All" },

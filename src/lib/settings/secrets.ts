@@ -47,7 +47,7 @@ export const SECRET_LABELS: Record<SecretKind, string> = {
 };
 
 export const TEST_KEYS_ONLY = "This demo accepts test keys only.";
-const NO_ENCRYPTION_KEY = "Saving keys needs SETTINGS_ENCRYPTION_KEY on the server. Ask whoever runs Dealwise to set it.";
+const NO_ENCRYPTION_KEY = "Saving keys needs SETTINGS_ENCRYPTION_KEY on the server. Ask whoever runs Kipsell to set it.";
 
 export class SecretError extends Error {
   constructor(readonly issues: string[]) {

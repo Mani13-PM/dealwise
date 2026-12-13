@@ -61,7 +61,7 @@ export async function startPlan(db: Db, merchantId: string, gateway: BillingGate
   if (!merchant) throw new BillingError("not_found", "Shop not found");
 
   let account = await getBillingAccount(db, merchantId);
-  if (isBillable(account?.subscriptionStatus)) throw new BillingError("already_on_plan", "This shop already has a Dealwise plan.");
+  if (isBillable(account?.subscriptionStatus)) throw new BillingError("already_on_plan", "This shop already has a Kipsell plan.");
 
   if (!account) {
     let testClockId: string | null = null;

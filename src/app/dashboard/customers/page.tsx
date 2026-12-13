@@ -4,7 +4,7 @@ import { formatMoney, isCurrency } from "@/lib/money";
 import { getDb, getDemoMerchant } from "@/server/db";
 import { TYPE_LABELS } from "./labels";
 
-export const metadata = { title: "Customers · Dealwise AI Assistant" };
+export const metadata = { title: "Customers · Kipsell" };
 
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });

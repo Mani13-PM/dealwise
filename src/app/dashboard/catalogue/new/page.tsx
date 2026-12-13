@@ -4,7 +4,7 @@ import { getDb, getDemoMerchant } from "@/server/db";
 import { ProductForm } from "../product-form";
 import { editorLocales, EMPTY_PRODUCT } from "../values";
 
-export const metadata = { title: "New product · Dealwise AI Assistant" };
+export const metadata = { title: "New product · Kipsell" };
 
 export default async function NewProductPage() {
   const merchant = await getDemoMerchant();

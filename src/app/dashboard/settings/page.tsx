@@ -2,7 +2,7 @@ import { settingsView, type SecretKind, type SecretStatus } from "@/lib/settings
 import { getDb, getDemoMerchant } from "@/server/db";
 import { KeyRow, TestButton } from "./key-forms";
 
-export const metadata = { title: "Settings · Dealwise AI Assistant" };
+export const metadata = { title: "Settings · Kipsell" };
 
 const HINTS: Record<SecretKind, string> = {
   stripe_secret_key: "Starts with sk_test_. Used for buyer Checkout and quote payment links. Live keys are refused.",

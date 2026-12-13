@@ -9,7 +9,7 @@ import { CHANNEL_LABELS, dateTime } from "../../labels";
 import { handBackAction, takeOverAction, translateAction } from "../actions";
 import { ReplyForm } from "./reply-form";
 
-export const metadata = { title: "Chat · Dealwise AI Assistant" };
+export const metadata = { title: "Chat · Kipsell" };
 
 const ROLE_LABELS = { buyer: "Buyer", assistant: "Assistant", seller: "You", system: "" } as const;
 

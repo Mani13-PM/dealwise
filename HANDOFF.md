@@ -3,6 +3,15 @@
 Written 5 Dec 2026 when the build moved to Claude Code on the owner's PC.
 Update this file at the end of each ticket. Last updated 11 Dec 2026: DW-18, DW-19, DW-14, DW-13, DW-12, DW-10, DW-17, DW-15 and DW-16 merged into `main` (named `feat/dw-20-buyer-accounts` until 11 Dec 2026), then the scripted chat fix (PR #22) and Gemini support (PR #23). Every coding ticket is merged. The site is deployed at https://dealwise-fi9j.vercel.app with its Neon database migrated and seeded (see "Deployment" below); what remains is the Stripe webhook and sandbox runs, WhatsApp, the video and the submission.
 
+**Name and licence (13 Dec 2026):** the product's public name is **Kipsell**
+(chosen by the owner after a name check). The README, page titles, dashboard
+header, sign-in page, shop footer and billing text say Kipsell. The repository
+(`dealwise`), the Vercel project and address, internal docs (including this
+one), code comments and Stripe identifiers (`dealwise_order_paid` and so on)
+still say Dealwise, on purpose. The licence is "All rights reserved"
+(Mani13-PM), replacing the MIT file that came with the ExportQuote starter;
+`package.json` says `UNLICENSED`.
+
 ## State
 
 | Ticket | Branch | Status |

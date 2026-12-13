@@ -4,7 +4,7 @@ import { formatMoney, type Currency } from "@/lib/money";
 import { listProducts } from "@/lib/pim";
 import { getDb, getDemoMerchant } from "@/server/db";
 
-export const metadata = { title: "Products · Dealwise AI Assistant" };
+export const metadata = { title: "Products · Kipsell" };
 
 const AVAILABILITY: Record<string, string> = { in_stock: "In stock", made_to_order: "Made to order", out_of_stock: "Out of stock" };
 
